@@ -246,12 +246,12 @@ function render(g) {
   <meta property="og:title" content="${g.title}">
   <meta property="og:description" content="${g.description}">
   <meta property="og:url" content="${url}">
-  <meta property="og:image" content="https://naver1.cloud/og.png?v=6">
+  <meta property="og:image" content="https://naver1.cloud/og.png?v=7">
   <meta property="og:locale" content="ko_KR">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${g.title}">
   <meta name="twitter:description" content="${g.description}">
-  <meta name="twitter:image" content="https://naver1.cloud/og.png?v=6">
+  <meta name="twitter:image" content="https://naver1.cloud/og.png?v=7">
   <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../../icon-192.png?v=6">
