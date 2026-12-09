@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>오늘의 급식·학식 - 우리학교 급식표 조회 | 성적 계산기</title>
-  <meta name="description" content="학교 이름만 검색하면 오늘의 급식(조식·중식·석식) 메뉴를 바로 확인하고, 서울대·KAIST·부산대 학식도 볼 수 있는 무료 급식표 조회 서비스입니다.">
+  <meta name="description" content="학교 이름만 검색하면 오늘의 급식(조식·중식·석식) 메뉴를 바로 확인하고, 국내 주요 대학 학식도 볼 수 있는 무료 급식표 조회 서비스입니다.">
   <meta name="keywords" content="오늘의 급식, 급식표, 학교 급식, 급식 메뉴 조회, 우리학교 급식, 대학 학식, 학식 메뉴">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://naver1.cloud/todayfood/">
@@ -81,7 +81,7 @@
       <h2>급식 정보는 어디서 오나요?</h2>
       <p>초·중·고등학교 급식은 나이스(NEIS) 교육정보 개방 포털에 학교가 올린 식단을 그대로 보여 줍니다. 학교가 식단을 늦게 올리거나 바꾸면 실제 메뉴와 다를 수 있습니다.</p>
       <h2>대학 학식과 급식 알림</h2>
-      <p>'대학 학식'을 누르면 서울대학교·KAIST·부산대학교 학생식당 메뉴를 볼 수 있습니다. 급식 알림을 켜면 매일 오전 11시 30분에 고른 학교의 오늘 중식 메뉴를 알려 드립니다.</p>
+      <p>'대학 학식'을 누르면 서울대·KAIST·부산대·고려대·중앙대 등 9개 대학 학생식당 메뉴를 볼 수 있습니다. 급식 알림을 켜면 매일 오전 11시 30분에 고른 학교의 오늘 중식 메뉴를 알려 드립니다.</p>
       <a class="more-link" href="/guide/">급식·시간표 사용법 자세히 보기</a>
     </section>
   </main>
@@ -103,7 +103,12 @@
       let slots = [];
       let requestId = 0;
       // 대학 학식: 서버(feedback-api)가 학교 홈페이지 식단을 읽어 식당별로 모아 준다
-      const CAMPUSES = [['snu', '서울대학교'], ['kaist', 'KAIST'], ['pnu', '부산대학교']];
+      // [id, 이름, 검색 별칭] — id는 서버(feedback-api/src/campus.js)의 키와 같아야 한다
+      const CAMPUSES = [
+        ['snu', '서울대학교', '서울대 SNU'], ['kaist', 'KAIST', '카이스트'], ['pnu', '부산대학교', '부산대 부대'],
+        ['cnu', '충남대학교', '충남대 충남'], ['jnu', '전남대학교', '전남대 전남'], ['cbnu', '충북대학교', '충북대 충북'],
+        ['uos', '서울시립대학교', '시립대'], ['korea', '고려대학교', '고대 고려'], ['cau', '중앙대학교', '중대 중앙']
+      ];
       const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
       const store = (key, value) => { try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key); } catch {} };
       const queryCampus = new URLSearchParams(location.search).get('u');
@@ -274,14 +279,27 @@
         $('mealBox').hidden = !name;
         if (!name) {
           document.title = '오늘의 학식 - 대학 학식 메뉴 조회 | 성적 계산기';
+          // 학교가 많아 검색칸으로 거른다. 줄임말("연대", "성대")도 찾히게 별칭을 같이 본다
+          const search = el('div', 'school-search mt');
+          const input = Object.assign(el('input', 'input'), { id: 'campusSearchInput', type: 'search', placeholder: '대학 이름 (예: 연세대, 카이스트)', autocomplete: 'off', enterKeyHint: 'search' });
+          const label = Object.assign(el('label', 'sr-only', '대학 이름'), { htmlFor: 'campusSearchInput' });
+          search.append(label, input);
           const picks = el('div', 'seg mt');
-          for (const [id, label] of CAMPUSES) {
-            const button = el('button', '', label);
-            button.type = 'button';
+          const buttons = CAMPUSES.map(([id, name, alias = '']) => {
+            const button = Object.assign(el('button', '', name), { type: 'button' });
+            button.dataset.find = `${name} ${alias}`.replace(/\s|대학교/g, '').toLowerCase();
             button.onclick = () => { campus = id; store('campus', id); renderCampusPicker(); };
-            picks.append(button);
-          }
-          box.replaceChildren(el('h2', 'card-title', '대학 고르기'), picks, el('p', 'campus-note', '지금은 이 세 학교의 학식을 볼 수 있어요. 다른 대학이 필요하면 문의하기로 알려 주세요.'));
+            return button;
+          });
+          picks.append(...buttons);
+          const empty = el('p', 'status', '아직 없는 대학이에요. 문의하기로 알려 주시면 추가를 검토할게요.');
+          empty.hidden = true;
+          input.oninput = () => {
+            const q = input.value.replace(/\s|대학교/g, '').toLowerCase();
+            buttons.forEach(button => { button.hidden = !!q && !button.dataset.find.includes(q); });
+            empty.hidden = buttons.some(button => !button.hidden);
+          };
+          box.replaceChildren(el('h2', 'card-title', '대학 고르기'), search, picks, empty, el('p', 'campus-note', `지금은 ${CAMPUSES.length}개 대학의 학식을 볼 수 있어요. 다른 대학이 필요하면 문의하기로 알려 주세요.`));
           return;
         }
         const card = el('div', 'school-card');

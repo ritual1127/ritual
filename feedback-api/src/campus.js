@@ -3,40 +3,28 @@
 //   → { u, name, date, link, places: [{ name, meals: [{ label: '중식', time, menus: [{ name, price, dishes }] }] }] }
 // 학교 페이지는 Cloudflare 캐시에 1시간 두어 같은 페이지를 거듭 받지 않는다(학교 서버 부담 줄이기).
 import { DAY, allowed, ipOf, json } from './lib.js';
+import { LABELS, cells, each, lines, menusOf, page } from './campus-lib.js';
+import cbnu from './campus/cbnu.js';
+import cnu from './campus/cnu.js';
+import dongguk from './campus/dongguk.js';
+import ajou from './campus/ajou.js';
+import ewha from './campus/ewha.js';
+import hongik from './campus/hongik.js';
+import hufs from './campus/hufs.js';
+import inha from './campus/inha.js';
+import jbnu from './campus/jbnu.js';
+import jnu from './campus/jnu.js';
+import kookmin from './campus/kookmin.js';
+import sejong from './campus/sejong.js';
+import ssu from './campus/ssu.js';
+import uos from './campus/uos.js';
+import cau from './campus/cau.js';
+import hanyang from './campus/hanyang.js';
+import korea from './campus/korea.js';
+import skku from './campus/skku.js';
+import yonsei from './campus/yonsei.js';
 
-const UA = 'Mozilla/5.0 (compatible; SeongjeokMeal/1.0; +https://naver1.cloud/todayfood/)';
-const LABELS = ['조식', '중식', '석식'];
-
-const decode = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
-// HTML 조각을 줄 목록으로: <br>과 문단·목록 끝을 줄바꿈으로 보고 태그를 지운다
-export const lines = html => decode(String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<br\s*\/?>|<\/(p|li|h\d|div)>/gi, '\n').replace(/<[^>]+>/g, ''))
-  .split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
-const cells = (html, tag) => [...String(html || '').matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'gi'))].map(m => m[1]);
-
-// "갈비탕 : 6,000원"·"자율코너(5,500원)"·"일품[6,500원]"·"[일품:6,500원]"·"<셀프코너> 7,000원"·"<+세미뷔페>"·"(한식)"은 메뉴(묶음) 이름,
-// 가격만 있는 줄("자율배식" 다음 "(5,500원)")은 바로 앞 줄을 그 가격의 메뉴 이름으로 올린다. 나머지 줄은 앞 메뉴의 반찬이고,
-// 이름 붙은 줄보다 앞에 나온 반찬은 이름 없는 메뉴 하나로 묶는다. 이름 앞의 "<A코너>"는 "A코너 · "로
-export function menusOf(list) {
-  const menus = [];
-  for (const line of list) {
-    const last = menus[menus.length - 1];
-    const alone = line.match(/^\(?([\d,]+)\s*원\)?$/);
-    if (alone) {
-      if (last && !last.dishes.length && !last.price) last.price = `${alone[1]}원`;
-      else if (last && last.dishes.length) {
-        menus.push({ name: last.dishes.pop(), price: `${alone[1]}원`, dishes: [] });
-        if (!last.name && !last.dishes.length) menus.splice(menus.length - 2, 1);
-      }
-      continue;
-    }
-    const head = line.match(/^[<[](.+?)(?:\s*:\s*([\d,]+)\s*원)?[>\]]\s*(?:([\d,]+)\s*원)?$/) || line.match(/^(.+?)\s*(?::|\(|\[)\s*([\d,]+)\s*원[)\]]?$/) || line.match(/^\(([^()]+)\)$/);
-    const price = head && (head[2] || head[3]);
-    if (head) menus.push({ name: head[1].replace(/^<([^<>]+)>\s*/, '$1 · ').trim(), price: price ? `${price}원` : '', dishes: [] });
-    else if (last) last.dishes.push(line);
-    else menus.push({ name: '', price: '', dishes: [line] });
-  }
-  return menus;
-}
+export { lines, menusOf };
 
 // 서울대: 하루 한 장에 모든 식당이 줄로, 아침·점심·저녁이 칸으로.
 // 이름이 *로 시작하는 곳은 날마다 같은 메뉴판(버거·분식 가게)이라 빼고, "<뷔페 특성상 …>" 같은 안내는 지운다
@@ -88,23 +76,12 @@ export function parsePnu(html, date) {
   }).filter(meal => meal && meal.menus.length);
 }
 
-async function page(url) {
-  const res = await fetch(url, { headers: { 'User-Agent': UA }, cf: { cacheTtl: 3600, cacheEverything: true } });
-  if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
-  return res.text();
-}
-
-// 식당 여러 곳을 한꺼번에 받는다. 실패하거나 빈 식당은 빼고, 모두 실패하면 오류로 본다
-async function each(list, load) {
-  const results = await Promise.allSettled(list.map(load));
-  if (results.every(r => r.status === 'rejected')) throw results[0].reason;
-  return results.filter(r => r.status === 'fulfilled' && r.value.meals.length).map(r => r.value);
-}
-
 const KAIST = 'https://www.kaist.ac.kr/kr/html/campus/053001.html';
 const PNU = 'https://www.pusan.ac.kr/kor/CMS/MenuMgr/menuListOnBuilding.do?mCode=MN202';
 
 export const CAMPUSES = {
+  // 학교마다 파일 하나(src/campus/*.js): { name, link, load }
+  cau, cbnu, cnu, dongguk, ajou, ewha, hanyang, hongik, hufs, inha, jbnu, jnu, kookmin, korea, sejong, skku, ssu, uos, yonsei,
   snu: {
     name: '서울대학교',
     link: date => `https://snuco.snu.ac.kr/foodmenu/?date=${date}`,

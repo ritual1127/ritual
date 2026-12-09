@@ -286,4 +286,7 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
   assert.match(pre.headers.get('Access-Control-Allow-Headers'), /Authorization/);
 }
 
+// ── 학교별 파서: test/campus-*.mjs를 불러오면 그 안의 assert가 돈다 ──
+for (const file of fs.readdirSync(new URL('test/', dir)).filter(name => name.startsWith('campus-'))) await import(new URL(`test/${file}`, dir));
+
 console.log('Worker 자체 점검 통과');
