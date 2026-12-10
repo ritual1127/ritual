@@ -82,6 +82,8 @@ p, li { text-wrap: pretty; }
 ul, ol { padding: 0; }
 a { color: var(--primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
+/* 문장 속 링크는 파란색만으로는 본문 글자와 구분되지 않아(대비 3:1 미만) 얇은 밑줄을 둔다. */
+p a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .stepper, .seg, .grade-pick, .chip-grid { -webkit-user-select: none; user-select: none; }
