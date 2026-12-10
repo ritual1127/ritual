@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>오늘의 급식·학식 - 우리학교 급식표 조회 | 성적 계산기</title>
-  <meta name="description" content="학교 이름만 검색하면 오늘의 급식(조식·중식·석식) 메뉴를 바로 확인하고, 국내 주요 대학 학식도 볼 수 있는 무료 급식표 조회 서비스입니다.">
+  <meta name="description" content="학교 이름만 검색하면 오늘의 급식(조식·중식·석식)과 대학 학식 메뉴를 바로 확인하고, 매일 급식 알림도 받을 수 있는 무료 급식표 조회 서비스입니다.">
   <meta name="keywords" content="오늘의 급식, 급식표, 학교 급식, 급식 메뉴 조회, 우리학교 급식, 대학 학식, 학식 메뉴">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://naver1.cloud/todayfood/">
@@ -247,6 +247,7 @@
         await saveNotifySchool(school);
         await fetch(`${PUSH_API}/subscribe`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: subscription.toJSON() }) }).catch(() => {});
         setNotify(true);
+        window.gaEvent?.('meal_alert_on');
         $('notifyHint').textContent = DEFAULT_HINT;
       }
 

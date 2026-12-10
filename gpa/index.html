@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <title>학점 계산기 - 평점평균(GPA) 4.5·4.3·4.0 자동 계산 | 성적 계산기</title>
+  <title>학점 계산기 - 학점 평균(평점평균) 4.5·4.3·4.0 계산 | 성적 계산기</title>
   <meta name="description" content="과목별 학점과 성적만 입력하면 평점평균(GPA)을 바로 계산해주는 무료 학점 계산기. 4.5 / 4.3 / 4.0 만점 기준을 모두 지원합니다.">
   <meta name="keywords" content="학점 계산기, 평점평균 계산기, GPA 계산기, 4.5 만점, 4.3 만점, 만점 대비 비율">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://naver1.cloud/gpa/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="학점 계산기 - 평점평균(GPA) 자동 계산">
+  <meta property="og:title" content="학점 계산기 - 학점 평균(평점평균) 계산">
   <meta property="og:description" content="과목별 학점과 성적만 입력하면 평점평균이 바로 나와요.">
   <meta property="og:url" content="https://naver1.cloud/gpa/">
   <meta property="og:site_name" content="성적계산기">
   <meta property="og:image" content="https://naver1.cloud/og.png?v=7">
-  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="학점 계산기 - GPA 평균"><meta name="twitter:description" content="P/F와 학점을 반영해 평점평균을 계산합니다."><meta name="twitter:image" content="https://naver1.cloud/og.png?v=7">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="학점 계산기 - 학점 평균(평점평균) 계산"><meta name="twitter:description" content="P/F와 학점을 반영해 평점평균을 계산합니다."><meta name="twitter:image" content="https://naver1.cloud/og.png?v=7">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"학점 계산기","url":"https://naver1.cloud/gpa/","applicationCategory":"EducationalApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
   <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -109,11 +109,15 @@
       <h2 id="howTitle">평점평균(GPA) 계산법</h2>
       <p>평점평균은 Σ(과목 평점 × 학점) ÷ Σ평점 반영 학점입니다. F는 0점으로 분모에 포함되고 P는 평점 평균에서 제외됩니다.</p>
       <div class="examples"><article><h3>가중평균 예시</h3><p>3학점 A+(4.5), 2학점 B0(3.0)이면 (13.5 + 6.0) ÷ 5 = 3.90입니다.</p></article><article><h3>P/F 예시</h3><p>2학점 P는 총 이수학점에는 보이지만 평점의 분자와 분모에서는 제외됩니다.</p></article></div>
+      <h2>성적별 평점표</h2>
+      <p>많이 쓰는 기준입니다. A+ 점수나 마이너스(−) 성적은 대학마다 다를 수 있으니 학교 학사 규정을 확인하세요.</p>
+      <div class="table-wrap"><table class="table"><thead><tr><th scope="col">성적</th><th scope="col" class="num">4.5 만점</th><th scope="col" class="num">4.3 만점</th><th scope="col" class="num">4.0 만점</th></tr></thead><tbody><tr><td>A+</td><td class="num">4.5</td><td class="num">4.3</td><td class="num">4.0</td></tr><tr><td>A0</td><td class="num">4.0</td><td class="num">4.0</td><td class="num">4.0</td></tr><tr><td>A-</td><td class="num">—</td><td class="num">3.7</td><td class="num">3.7</td></tr><tr><td>B+</td><td class="num">3.5</td><td class="num">3.3</td><td class="num">3.3</td></tr><tr><td>B0</td><td class="num">3.0</td><td class="num">3.0</td><td class="num">3.0</td></tr><tr><td>B-</td><td class="num">—</td><td class="num">2.7</td><td class="num">2.7</td></tr><tr><td>C+</td><td class="num">2.5</td><td class="num">2.3</td><td class="num">2.3</td></tr><tr><td>C0</td><td class="num">2.0</td><td class="num">2.0</td><td class="num">2.0</td></tr><tr><td>C-</td><td class="num">—</td><td class="num">1.7</td><td class="num">1.7</td></tr><tr><td>D+</td><td class="num">1.5</td><td class="num">1.3</td><td class="num">1.3</td></tr><tr><td>D0</td><td class="num">1.0</td><td class="num">1.0</td><td class="num">1.0</td></tr><tr><td>D-</td><td class="num">—</td><td class="num">0.7</td><td class="num">0.7</td></tr><tr><td>F</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td></tr></tbody></table></div>
       <h2>재수강과 만점 체계</h2>
       <p>재수강 성적의 대체·상한 규정, A+ 점수, P/F 반영 방식은 대학마다 다릅니다. 이 계산기는 입력한 성적표만 계산하므로 학교 학사 규정을 함께 확인하세요.</p>
       <details class="faq"><summary>만점 대비 비율은 백분위인가요?</summary><p>아닙니다. GPA ÷ 만점 × 100인 단순 비율이며 학생 집단 내 위치를 뜻하는 백분위와 다릅니다.</p></details>
       <details class="faq"><summary>P 과목만 있으면 계산되나요?</summary><p>평점에 반영되는 학점이 없으므로 GPA를 계산하지 않습니다.</p></details>
       <a class="more-link" href="/gpa-converter/">다른 만점으로 바꿔 보기 (GPA 환산)</a>
+      <a class="more-link" href="/blog/gpa-average/">학점 평균 계산법 자세히 보기</a>
     </section>
   </main>
 
