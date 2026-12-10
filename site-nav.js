@@ -11,7 +11,53 @@
   // 브라우저에서 '추적 안 함'이나 GPC를 켰거나, 내 컴퓨터·같은 와이파이에서 띄운 미리보기면 보내지 않는다.
   const local = location.protocol === 'file:' || /^(localhost|127\.|10\.|192\.168\.|\[::1\])/.test(location.hostname);
   const optOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || local;
-  window.track = data => { if (optOut) return; try { navigator.sendBeacon(`${API}/t`, JSON.stringify({ path: location.pathname, ...data })); } catch {} };
+
+  // 외부 분석(구글 애널리틱스 4·네이버 애널리틱스): ID가 비어 있으면 아무것도 불러오지 않는다.
+  // 켤 때는 ID와 함께 개인정보처리방침(수집 항목·국외 이전·거부 방법)과 AI 도우미 쿠키 답변을 고친다(docs/seo/playbook.md).
+  const GA4_ID = '', NAVER_WA = '';
+  const EXPERIMENTS = { cta: ['a', 'b'] }; // 화면 실험: 이름 → 변형 목록
+  const analytics = !optOut && !location.pathname.startsWith('/admin');
+  const ga = analytics && Boolean(GA4_ID);
+  const gtag = function () { window.dataLayer.push(arguments); };
+  window.gaEvent = (name, params = {}) => { if (ga) gtag('event', name, params); };
+  // A/B: 기기마다 변형 하나를 고정해 <html data-ab-이름>에 적는다. 화면 차이는 CSS가 맡아 깜박임이 없다.
+  window.ab = name => {
+    const options = EXPERIMENTS[name] || ['a', 'b'];
+    let variant = null;
+    try { variant = localStorage.getItem(`ab-${name}`); } catch {}
+    if (!options.includes(variant)) {
+      variant = options[Math.floor(Math.random() * options.length)];
+      try { localStorage.setItem(`ab-${name}`, variant); } catch {}
+    }
+    root.setAttribute(`data-ab-${name}`, variant);
+    return variant;
+  };
+  const variants = Object.fromEntries(Object.keys(EXPERIMENTS).map(name => [`ab_${name}`, window.ab(name)]));
+  if (ga) {
+    window.dataLayer = window.dataLayer || [];
+    gtag('js', new Date());
+    gtag('set', 'user_properties', variants);
+    gtag('config', GA4_ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  }
+  if (analytics && (GA4_ID || NAVER_WA)) {
+    // 첫 화면을 그린 뒤 한가할 때 불러온다.
+    const load = (src, onload) => { const script = document.createElement('script'); script.async = true; script.src = src; script.onload = onload; document.head.append(script); };
+    addEventListener('load', () => (window.requestIdleCallback || (fn => setTimeout(fn, 2000)))(() => {
+      if (GA4_ID) load(`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`);
+      if (NAVER_WA) load('https://wcs.naver.net/wcslog.js', () => { window.wcs_add = window.wcs_add || {}; window.wcs_add.wa = NAVER_WA; window.wcs_do?.(); });
+    }));
+  }
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('[data-cta]')) window.gaEvent('cta_click', { variant: root.getAttribute('data-ab-cta'), page: location.pathname });
+  });
+
+  window.track = data => {
+    // GA4에는 종류만 보낸다. AI 질문 내용은 보내지 않는다.
+    if (data.type === 'calc') window.gaEvent('calculate', { tool: location.pathname });
+    if (data.type === 'chat') window.gaEvent('ai_question', { route: data.route });
+    if (optOut) return;
+    try { navigator.sendBeacon(`${API}/t`, JSON.stringify({ path: location.pathname, ...data })); } catch {}
+  };
   if (!location.pathname.startsWith('/admin')) window.track({ type: 'view', ref: document.referrer });
   // 계산 완료는 사용자가 직접 입력한 뒤 결과가 처음 나올 때 한 번만 센다(저장된 값을 불러온 건 빼고).
   let typed = false, counted = false;
