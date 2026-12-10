@@ -573,6 +573,11 @@ details.faq p { padding: 0 0 16px; margin: 0; font-size: 15px; line-height: 1.6;
 .formula-box { margin-top: 32px; padding: 24px; border-radius: 18px; background: var(--canvas); border: 1px solid var(--hairline); }
 .formula-box h2 { margin-top: 0; }
 .cta { margin-top: 32px; }
+/* CTA 문구 실험(site-nav.js의 ab('cta')가 <html data-ab-cta>를 정한다): 두 문구를 모두 그려 두고 CSS로 하나만 보인다 */
+.ab-b { display: none; }
+[data-ab-cta="b"] .ab-a { display: none; }
+[data-ab-cta="b"] .ab-b { display: inline; }
+.prose .sources li { font-size: 15px; color: var(--ink-2); }
 .link-list { list-style: none; padding: 0 !important; border-radius: 18px; overflow: hidden; background: var(--canvas); border: 1px solid var(--hairline); }
 .link-list li + li { margin-top: 0; border-top: 1px solid var(--hairline); }
 .link-list a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 20px; color: var(--ink); }

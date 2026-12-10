@@ -218,20 +218,27 @@ const FOOTER = `  <footer class="site-footer">
 function render(g) {
   const url = `https://naver1.cloud/blog/${g.slug}/`;
   const date = g.date || '2026-08-09';
+  const updated = g.updated || date;
   // 표처럼 이미 블록인 본문은 <p>로 감싸지 않는다.
   const block = body => (body.startsWith('<p>') ? body : `<p>${body}</p>`);
   const sections = g.sections.map(([heading, body]) => heading.includes('공식')
     ? `      <section class="formula-box">\n        <h2>${heading}</h2>\n        ${block(body)}\n      </section>`
     : `      <h2>${heading}</h2>\n      ${block(body)}`).join('\n\n');
   const related = g.related.map(([href, label]) => `        <li><a href="${href}">${label}</a></li>`).join('\n');
+  const sources = (g.sources || []).map(([href, label]) => `        <li>${href ? `<a href="${href}" rel="noopener">${label}</a>` : label}</li>`).join('\n');
   const faqs = g.faqs.map(([q, a]) => `      <details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join('\n');
   const schema = JSON.stringify({
     '@context': 'https://schema.org', '@type': 'BlogPosting', headline: g.title,
     description: g.description, url, image: 'https://naver1.cloud/og.png',
     mainEntityOfPage: {'@type': 'WebPage', '@id': url},
-    datePublished: date, dateModified: date,
+    datePublished: date, dateModified: updated,
     author: {'@type': 'Organization', name: '성적 계산기'},
     publisher: {'@type': 'Organization', name: '성적 계산기'}
+  });
+  const crumbs = JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [['홈', 'https://naver1.cloud/'], ['계산 가이드', 'https://naver1.cloud/blog/'], [g.title, url]]
+      .map(([name, item], i) => ({'@type': 'ListItem', position: i + 1, name, item}))
   });
   return `<!doctype html>
 <html lang="ko">
@@ -263,6 +270,7 @@ function render(g) {
   <script src="../../site-nav.js?v=20261211"></script>
   <script src="../../assistant.js?v=20261211" defer></script>
   <script type="application/ld+json">${schema}</script>
+  <script type="application/ld+json">${crumbs}</script>
 </head>
 <body>
 ${SHELL}
@@ -272,12 +280,12 @@ ${SHELL}
       <a class="back-link" href="/blog/">← 계산 가이드</a>
       <h1>${g.title}</h1>
       <p class="lede">${g.tagline}</p>
-      <p class="updated">게시·수정 ${date}</p>
-      <p class="article-lead">${g.intro}</p>
+      <p class="updated">${updated === date ? `게시·수정 ${date}` : `게시 ${date} · 수정 ${updated}`}</p>
+${g.widget ? g.widget + '\n' : ''}      <p class="article-lead">${g.intro}</p>
 
 ${sections}
 
-      <p class="cta"><a class="btn" href="${g.cta}">${g.ctaText}</a></p>
+      <p class="cta"><a class="btn" href="${g.cta}" data-cta><span class="ab-a">${g.ctaText}</span><span class="ab-b">지금 바로 계산해 보기</span></a></p>
 
       <h2>이어서 확인하기</h2>
       <ul class="link-list">
@@ -286,7 +294,12 @@ ${related}
 
       <h2>자주 묻는 질문</h2>
 ${faqs}
-    </article>
+${sources ? `
+      <h2>참고 자료</h2>
+      <ul class="sources">
+${sources}
+      </ul>
+` : ''}    </article>
   </main>
 
 ${FOOTER}
