@@ -14,6 +14,7 @@
 
   // 외부 분석(구글 애널리틱스 4·네이버 애널리틱스): ID가 비어 있으면 아무것도 불러오지 않는다.
   // 켤 때는 ID와 함께 개인정보처리방침(수집 항목·국외 이전·거부 방법)과 AI 도우미 쿠키 답변을 고친다(docs/seo/playbook.md).
+  // 켜기 전에 feat/seo-ga4 브랜치(개인정보처리방침, 학교 정보가 담긴 주소·제목 정리, 끄기 버튼)를 먼저 합친다. docs/seo/playbook.md 11장.
   const GA4_ID = '', NAVER_WA = '';
   const EXPERIMENTS = { cta: ['a', 'b'] }; // 화면 실험: 이름 → 변형 목록
   const analytics = !optOut && !location.pathname.startsWith('/admin');

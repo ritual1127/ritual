@@ -83,14 +83,18 @@
             const invalid = [...box.querySelectorAll('input')].some(input => input.value !== '' && !input.checkValidity());
             const rows = [...box.querySelectorAll('.row')].map(row => { const [score, weight] = row.querySelectorAll('input'); return { score: num(score), weight: num(weight) }; });
             const result = invalid ? null : quickScore(rows);
-            value.textContent = result ? formatNumber(result.score) : '—';
+            const hasScore = result?.score != null;
+            value.textContent = hasScore ? formatNumber(result.score) : '—';
             grade.textContent = result?.grade || '';
             grade.hidden = !result?.grade;
-            box.dataset.state = invalid || (result && !result.grade) ? 'warn' : result ? 'done' : 'empty';
+            box.dataset.state = invalid ? 'warn' : !result ? 'empty' : result.grade ? 'done' : result.blanks ? 'partial' : 'warn';
             note.textContent = invalid ? '점수와 비율은 0~100 사이로 넣어 주세요.'
               : !result ? '점수와 반영비율을 넣으면 바로 계산돼요.'
-              : result.grade ? '비율 합계 100%' : `비율 합계 ${formatNumber(result.total)}% · 100%가 되게 맞춰 주세요.`;
-            window.setMiniResult?.(result ? formatNumber(result.score) + (result.grade ? ' · ' + result.grade : '') : '');
+              : result.blanks ? `${hasScore ? '지금까지 반영된 점수예요. ' : ''}빈칸 ${result.blanks}개 · 다 채우면 최종 점수와 등급이 나와요.`
+              : result.grade ? '비율 합계 100%'
+              : `비율 합계 ${formatNumber(result.total)}% · 100%가 되게 맞춰 주세요.`;
+            // 등급까지 나온 최종 결과만 하단 바에 보낸다(계산 완료 집계도 이때만).
+            window.setMiniResult?.(result?.grade ? formatNumber(result.score) + ' · ' + result.grade : '');
           });
         });
       </script>

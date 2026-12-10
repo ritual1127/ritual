@@ -27,14 +27,20 @@ assert.equal(c.fixedNumber(3.6), '3.60');
 assert.equal(c.fixedNumber(-0.001), '0.00');
 assert.equal(c.formatNumber(86.125), '86.13');
 
-// 빠른 계산(가이드 글 위젯): 유효한 행만 반영하고, 비율 합계가 100일 때만 등급을 낸다.
-assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 40 }, { score: 80, weight: 30 }, { score: 70, weight: 30 }])), { score: 81, total: 100, grade: 'B' });
-assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 40 }, { score: 80, weight: 30 }, { score: null, weight: 30 }])), { score: 60, total: 70, grade: null });
-assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 40 }, { score: 80, weight: 40 }, { score: 70, weight: 30 }])), { score: 89, total: 110, grade: null });
+// 빠른 계산: 점수·비율이 둘 다 빈 행은 없는 평가, 하나만 빈 행은 빈칸. 빈칸이 있거나 비율 합계가 100이 아니면 등급이 없다.
+assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 40 }, { score: 80, weight: 30 }, { score: 70, weight: 30 }])), { score: 81, total: 100, blanks: 0, grade: 'B' });
+// 기말고사 점수만 아직 없음: 비율 합계는 입력한 비율 전부(100), 점수는 지금까지 반영된 값
+assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 40 }, { score: 80, weight: 30 }, { score: null, weight: 30 }])), { score: 60, total: 100, blanks: 1, grade: null });
+assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 40 }, { score: 80, weight: 40 }, { score: 70, weight: 30 }])), { score: 89, total: 110, blanks: 0, grade: null });
+// 중간고사가 없는 과목: 통째로 빈 행은 빼고 계산
+assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 60 }, { score: null, weight: null }, { score: 70, weight: 40 }])), { score: 82, total: 100, blanks: 0, grade: 'B' });
+// 점수만 넣고 비율을 안 넣음: 계산할 행이 없고 빈칸만 있다
+assert.deepEqual(plain(c.quickScore([{ score: 90, weight: null }, { score: 80, weight: null }])), { score: null, total: 0, blanks: 2, grade: null });
+assert.deepEqual(plain(c.quickScore([{ score: null, weight: 40 }, { score: null, weight: 60 }])), { score: null, total: 100, blanks: 2, grade: null });
+assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 0 }])), { score: 0, total: 0, blanks: 0, grade: null });
 assert.equal(c.quickScore([{ score: 120, weight: 40 }]), null);
 assert.equal(c.quickScore([{ score: 90, weight: -5 }]), null);
-assert.equal(c.quickScore([{ score: 90, weight: 0 }]), null);
-assert.equal(c.quickScore([{ score: null, weight: 40 }, { score: null, weight: 60 }]), null);
+assert.equal(c.quickScore([{ score: null, weight: null }, { score: null, weight: null }]), null);
 assert.equal(c.quickScore([]), null);
 
 // 목표점수
