@@ -7,6 +7,7 @@ const errors = [];
 const warnings = [];
 const titles = new Map();
 const descriptions = new Map();
+const inbound = new Map(); // 대상 경로 → 링크한 다른 페이지들
 
 function walk(dir) {
   for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -106,8 +107,20 @@ for (const file of htmlFiles) {
   if (!sitemap.includes(`<loc>${expectedCanonical}</loc>`)) warnings.push(`${route}: sitemap 누락`);
   for (const match of html.matchAll(/href=["'](\/[^"'#?]*)/gi)) {
     const href = match[1];
+    if (href !== route) inbound.set(href, (inbound.get(href) || new Set()).add(route));
     const local = path.join(root, href.replace(/^\//, ''), href.endsWith('/') ? 'index.html' : '');
     if (!fs.existsSync(local)) errors.push(`${route}: 깨진 내부 링크 ${href}`);
+  }
+
+  for (const [img] of html.matchAll(/<img\b[^>]*>/gi)) {
+    const src = first(img, /src=["']([^"']+)/i);
+    if (!/\salt=/i.test(img)) errors.push(`${route}: 이미지 alt 누락 (${src})`);
+    if (!/\swidth=/i.test(img) || !/\sheight=/i.test(img)) warnings.push(`${route}: 이미지 크기(width·height) 누락 (${src})`);
+  }
+  // 도구 페이지는 스크립트가 그리기 전 HTML에도 설명 글이 있어야 검색이 무슨 도구인지 안다.
+  if (/<body\s[^>]*data-app=/i.test(html)) {
+    const length = textContent(first(html, /<main\b[^>]*>([\s\S]*?)<\/main>/i)).length;
+    if (length < 400) warnings.push(`${route}: 도구 페이지 정적 본문이 짧음 (${length}자)`);
   }
 
   if (/^\/blog\/[^/]+\/$/.test(route)) {
@@ -117,6 +130,12 @@ for (const file of htmlFiles) {
     articleTokens.push({ route, words });
     if (articleText.length < 700) warnings.push(`${route}: 본문이 짧음 (${articleText.length}자)`);
   }
+}
+
+// 가이드 글은 다른 페이지 3곳 이상에서 링크되어야 검색 로봇이 자주 찾는다.
+for (const { route } of articleTokens) {
+  const count = inbound.get(route)?.size || 0;
+  if (count < 3) warnings.push(`${route}: 이 글로 오는 내부 링크 ${count}곳(3곳 이상 권장)`);
 }
 
 for (let i = 0; i < articleTokens.length; i++) {
