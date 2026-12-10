@@ -376,7 +376,8 @@
     if (action) {
       const button = make('button', '', action);
       button.type = 'button';
-      button.addEventListener('click', () => { hideToast(); onAction(); });
+      // 사라지는 동안 두 번 눌려도 한 번만 실행한다(되돌리기가 두 번 돌면 다른 데이터를 지운다)
+      button.addEventListener('click', () => { hideToast(); onAction(); }, { once: true });
       toast.append(button);
     }
     toast.classList.add('is-shown');

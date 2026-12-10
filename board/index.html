@@ -64,7 +64,7 @@
       <p class="result-meta" id="topMeta"></p>
     </section>
 
-    <div class="board-list" id="subjectList" aria-live="polite"></div>
+    <div class="board-list" id="subjectList"></div>
 
     <section class="card mt" aria-labelledby="addTitle">
       <h2 class="card-title" id="addTitle">과목 추가</h2>
@@ -126,7 +126,8 @@
       const KINDS = [['performance', '수행'], ['exam', '지필']];
       const newSubject = name => ({ name, performance: [{ score: '', weight: '20' }, { score: '', weight: '20' }], exam: [{ score: '', weight: '30' }, { score: '', weight: '30' }] });
       const text = value => (typeof value === 'string' ? value : '').slice(0, 30);
-      const tidyRows = rows => (Array.isArray(rows) ? rows : []).slice(0, 10).map(row => ({ score: text(row?.score), weight: text(row?.weight) }));
+      const numeric = value => (typeof value === 'string' && /^\s*(\d+(\.\d*)?|\.\d+)?\s*$/.test(value) ? value.trim() : '');
+      const tidyRows = rows => (Array.isArray(rows) ? rows : []).slice(0, 10).map(row => ({ score: numeric(row?.score), weight: numeric(row?.weight) }));
 
       function load() {
         try {
@@ -210,9 +211,13 @@
             if (count < 0 || count > 10) return;
             delta > 0 ? subject[kind].push({ score: '', weight: '' }) : subject[kind].pop();
             save(); opened.add(subject); render();
+            // 카드를 다시 그리면 누른 버튼이 사라지므로 새 카드의 같은 버튼으로 포커스를 옮긴다
+            $('subjectList').children[subjects.indexOf(subject)]?.querySelector(`[data-step="${kind}${delta}"]`)?.focus();
           };
           const minus = el('button', { type: 'button', textContent: '−', onclick: step(-1) });
           const plus = el('button', { type: 'button', textContent: '+', onclick: step(1) });
+          minus.dataset.step = `${kind}-1`;
+          plus.dataset.step = `${kind}1`;
           minus.setAttribute('aria-label', `${subject.name} ${label} 개수 줄이기`);
           plus.setAttribute('aria-label', `${subject.name} ${label} 개수 늘리기`);
           const stepper = el('div', { className: 'stepper' }, minus, el('output', { textContent: String(subject[kind].length) }), plus);
@@ -289,7 +294,7 @@
         const have = new Set(subjects.map(s => s.name));
         const fresh = [...new Set(names.map(name => name.trim().slice(0, 30)).filter(name => name && !have.has(name)))];
         const room = MAX_SUBJECTS - subjects.length;
-        if (!fresh.length) return showToast(names.length ? '이미 있는 과목이에요.' : '과목 이름을 넣어 주세요.');
+        if (!fresh.length) return showToast(names.some(name => name.trim()) ?'이미 있는 과목이에요.' : '과목 이름을 넣어 주세요.');
         if (room <= 0) return showToast(`과목은 ${MAX_SUBJECTS}개까지 넣을 수 있어요.`);
         const added = fresh.slice(0, room).map(newSubject);
         subjects.push(...added);
@@ -312,7 +317,9 @@
         if (!old) {
           if (subjects.length < MAX_SUBJECTS) {
             subjects.push(shared); opened.add(shared); save();
-            setTimeout(() => showToast(`${shared.name} 반영비율을 받았어요. 점수만 넣으면 돼요.`, { action: '되돌리기', onAction: () => { subjects.splice(subjects.indexOf(shared), 1); save(); render(); } }), 300);
+            setTimeout(() => showToast(`${shared.name} 반영비율을 받았어요. 점수만 넣으면 돼요.`, { action: '되돌리기', onAction: () => { const at = subjects.indexOf(shared); if (at >= 0) { subjects.splice(at, 1); save(); render(); } } }), 300);
+          } else {
+            setTimeout(() => showToast(`과목이 ${MAX_SUBJECTS}개라 ${shared.name} 과목을 받지 못했어요. 하나 지우고 링크를 다시 열어 주세요.`), 300);
           }
         } else {
           setTimeout(() => showToast(`${shared.name} 과목이 이미 있어요.`, {
@@ -343,7 +350,7 @@
         $('neisStatus').textContent = '시간표를 확인하는 중…';
         const [lessons, events] = await Promise.all([
           fetchNeisTimetableRange(school, addDays(today, -42), addDays(today, 35), grade, classNum, department).catch(() => null),
-          fetchNeisSchedule(school, today, addDays(today, 120), grade).catch(() => null)
+          fetchNeisSchedule(school, addDays(today, -7), addDays(today, 120), grade).catch(() => null)
         ]);
         if (id !== requestId) return;
         suggested = timetableSubjects((lessons || []).map(item => item.name));

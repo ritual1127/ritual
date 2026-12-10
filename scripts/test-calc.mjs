@@ -184,6 +184,10 @@ assert.equal(b.subjectOutlook([row(90, null), row(80, 100)]).best, null);
 assert.equal(b.subjectOutlook([row(120, 50), row(80, 50)]), null);
 assert.equal(b.subjectOutlook([]), null);
 
+// 비율 0%인 빈 평가는 없는 평가로 본다(NaN을 보여 주지 않는다)
+assert.deepEqual(plain(b.subjectOutlook([row(90, 40), row(80, 30), row(70, 30), row(null, 0)])), { score: 81, total: 100, blanks: 0, grade: 'B', remaining: 0, floor: 'B', best: null });
+assert.deepEqual(plain(b.subjectOutlook([row(90, 40), row(80, 30), row(null, 30), row(null, 0)])).best, { grade: 'A', need: 100 });
+
 // 시간표에서 성적이 나오는 과목만: 보강 표시는 떼고, 창체·휴업·시험·한 번뿐인 행사는 뺀다. 많이 든 과목부터.
 const names = (name, n) => Array(n).fill(name);
 assert.deepEqual(plain(b.timetableSubjects([...names('통합사회2', 18), ...names('미술', 14), ...names('한국사2', 12), '[보강]한국사2', ...names('자율·자치활동', 11), '[보강]자율·자치활동', '동아리활동', ...names('재량휴업일', 13), ...names('기말고사', 6), '수능장행행사', ...names('과학탐구실험2', 4), ...names('진로와 직업', 3)])),
@@ -204,9 +208,14 @@ assert.equal(b.nextExam([exam('20270104', '2학기 2차 지필평가')], '202612
 // 모의고사·행사는 시험으로 세지 않고, 지난 시험은 건너뛴다
 assert.deepEqual(plain(b.nextExam([exam('20261014', '중간고사'), exam('20261124', '11월 모의고사'), exam('20261125', '수능장행행사'), exam('20261215', '2학기 2회고사')], '20261120')), { name: '2학기 2회고사', start: '20261215', end: '20261215', dday: 25, ongoing: false });
 assert.equal(b.nextExam([], '20261201'), null);
+// 시험 낱말이 다른 일정 안에 들어 있으면 시험이 아니다
+for (const name of ['학기말 방학식', '기말고사 성적 이의신청', '중간놀이', '중간 수행평가 마감', '지필평가 결과 확인', '3월 모의고사']) assert.equal(b.nextExam([exam('20261215', name)], '20261201'), null, name);
+for (const name of ['기말고사', '1학기 2차 지필평가', '중간 고사', '2학기 기말평가', '정기고사', '2회고사']) assert.equal(b.nextExam([exam('20261215', name)], '20261201')?.name, name, name);
 
 // 반영비율 공유 링크: 과목 이름과 비율만 담는다(점수는 담지 않는다)
 const setup = { name: '공통수학2', performance: [{ score: '95', weight: '20' }, { score: '', weight: '20' }], exam: [{ score: '88', weight: '30' }, { score: '', weight: '30' }] };
+// 비율은 반올림하지 않고 그대로 보낸다(33.333 셋이 99.99가 되면 안 된다)
+assert.equal(b.decodeSetup(b.encodeSetup({ name: 'x', performance: [{ weight: '33.333' }, { weight: '33.333' }, { weight: '33.334' }], exam: [] })).performance.map(r => r.weight).join(), '33.333,33.333,33.334');
 assert.equal(b.encodeSetup(setup), 'n=%EA%B3%B5%ED%86%B5%EC%88%98%ED%95%992&p=20,20&e=30,30');
 assert.deepEqual(plain(b.decodeSetup('?' + b.encodeSetup(setup))), { name: '공통수학2', performance: [{ score: '', weight: '20' }, { score: '', weight: '20' }], exam: [{ score: '', weight: '30' }, { score: '', weight: '30' }] });
 assert.deepEqual(plain(b.decodeSetup('n=%EC%B2%B4%EC%9C%A1&p=40,60&e=')), { name: '체육', performance: [{ score: '', weight: '40' }, { score: '', weight: '60' }], exam: [] });

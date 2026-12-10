@@ -154,6 +154,7 @@ function suneungMinimum(grades, rule) {
 // 남은 평가에서 노릴 수 있는 가장 높은 등급과 그때 필요한 평균 점수(best)를 더한다.
 // 비율 합계가 100이 아니거나 비율이 빈 행이 있으면 전망은 내지 않는다(틀린 숫자를 보여주지 않는다).
 function subjectOutlook(rows) {
+  rows = rows.filter(({ score, weight }) => !(score === null && weight === 0));
   const quick = quickScore(rows);
   if (!quick) return null;
   const open = rows.filter(({ score, weight }) => score === null && weight !== null);
@@ -184,11 +185,12 @@ function timetableSubjects(names) {
 }
 
 // 시간표·학사일정 항목({ ymd: 'YYYYMMDD', name })에서 아직 끝나지 않은 가장 가까운 내신 시험 기간.
-// 주말을 사이에 둔 날짜(4일 이내)는 한 기간으로 묶는다. 모의고사는 내신 시험이 아니다.
-const SCHOOL_EXAM = /중간|기말|지필|정기\s*(시험|고사)|\d\s*(차|회)\s*고사/;
+// 주말을 사이에 둔 날짜(4일 이내)는 한 기간으로 묶는다. 모의고사와 성적 확인·이의신청 같은 시험 뒤 일정은 뺀다.
+const SCHOOL_EXAM = /(중간|기말)\s*(고사|평가)|지필\s*(고사|평가)|정기\s*(시험|고사)|\d\s*(차|회)\s*고사/;
+const NOT_EXAM = /모의|성적|이의|확인|결과|마감|발표|안내/;
 function ymdDays(ymd) { return Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8)) / 86400000; }
 function nextExam(entries, todayYmd) {
-  const days = entries.filter(({ name }) => SCHOOL_EXAM.test(name) && !/모의/.test(name)).sort((a, b) => a.ymd.localeCompare(b.ymd));
+  const days = entries.filter(({ name }) => SCHOOL_EXAM.test(name) && !NOT_EXAM.test(name)).sort((a, b) => a.ymd.localeCompare(b.ymd));
   const spans = [];
   for (const { ymd, name } of days) {
     const last = spans[spans.length - 1];
@@ -203,7 +205,7 @@ function nextExam(entries, todayYmd) {
 
 // 반영비율 공유 링크. 과목 이름과 비율만 담고 점수는 담지 않는다: n=이름&p=수행 비율들&e=지필 비율들
 function encodeSetup({ name, performance, exam }) {
-  const list = rows => rows.map(({ weight }) => formatNumber(Number(weight) || 0)).join(',');
+  const list = rows => rows.map(({ weight }) => String(Number(weight) || 0)).join(',');
   return `n=${encodeURIComponent(name)}&p=${list(performance)}&e=${list(exam)}`;
 }
 
@@ -220,7 +222,7 @@ function decodeSetup(search) {
   const rows = text => {
     if (!text) return [];
     const weights = text.split(',').map(Number);
-    return weights.length <= 10 && weights.every(w => Number.isFinite(w) && w >= 0 && w <= 100) ? weights.map(w => ({ score: '', weight: formatNumber(w) })) : null;
+    return weights.length <= 10 && weights.every(w => Number.isFinite(w) && w >= 0 && w <= 100) ? weights.map(w => ({ score: '', weight: String(w) })) : null;
   };
   const performance = rows(params.p), exam = rows(params.e);
   if (!performance || !exam || !(performance.length + exam.length)) return null;
