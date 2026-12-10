@@ -935,17 +935,17 @@ a.season::after { content: ""; flex: none; width: 7px; height: 7px; margin-left:
 .board-top .result-value { font-size: clamp(44px, 13vw, 56px); }
 .board-list { display: grid; gap: 12px; margin-top: 16px; }
 .board-list:empty { display: none; }
-.page-narrow > .subject { padding: 0; overflow: hidden; }
-.subject > summary {
+.board-subject { overflow: hidden; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 18px; }
+.board-subject > summary {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px;
   min-height: 72px; padding: 16px 20px; cursor: pointer; list-style: none;
 }
-.subject > summary::-webkit-details-marker { display: none; }
-.subject > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 18px; }
+.board-subject > summary::-webkit-details-marker { display: none; }
+.board-subject > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 18px; }
 .subject-name { font-size: 17px; font-weight: 600; letter-spacing: -.016em; overflow-wrap: anywhere; }
 .subject-line { grid-column: 1; font-size: 14px; line-height: 1.4; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.subject > summary .grade { grid-column: 2; grid-row: 1 / span 2; height: 32px; padding: 0 12px; font-size: 15px; white-space: nowrap; }
-.subject > summary .grade[data-tone="open"] { background: var(--fill); color: var(--ink); text-shadow: none; box-shadow: none; }
+.board-subject > summary .grade { grid-column: 2; grid-row: 1 / span 2; height: 32px; padding: 0 12px; font-size: 15px; white-space: nowrap; }
+.board-subject > summary .grade[data-tone="open"] { background: var(--fill); color: var(--ink); text-shadow: none; box-shadow: none; }
 .subject-body { display: grid; gap: 14px; padding: 16px 20px 20px; border-top: 1px solid var(--hairline); }
 .board-kind { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .board-kind h3 { font-size: 15px; font-weight: 600; }

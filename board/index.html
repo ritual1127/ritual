@@ -200,7 +200,7 @@
       }
 
       function subjectCard(subject) {
-        const card = el('details', { className: 'card subject', open: opened.has(subject) });
+        const card = el('details', { className: 'card board-subject', open: opened.has(subject) });
         card.addEventListener('toggle', () => { card.open ? opened.add(subject) : opened.delete(subject); });
         card.append(el('summary', {}, el('strong', { className: 'subject-name', textContent: subject.name }), el('span', { className: 'grade', hidden: true }), el('span', { className: 'subject-line' })));
         const body = el('div', { className: 'subject-body' });
