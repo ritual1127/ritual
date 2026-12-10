@@ -87,6 +87,9 @@ for (const file of htmlFiles) {
 
   // 늦게 끼워 넣는 줄은 화면을 밀어낸다(CLS): 도구 탭은 정적 마크업, 시즌 줄 스크립트는 본문 제목 뒤에서 바로 실행.
   if (/<head>[\s\S]*season\.js[\s\S]*<\/head>/i.test(html)) errors.push(`${route}: season.js는 head가 아니라 본문 제목 뒤에(CLS)`);
+  // 입력 줄은 calc-core.js가 온 뒤에 그려진다. 계산기 뒤에서 불러오면 느린 망에서 빈 계산기가 먼저 보였다가 아래가 밀린다.
+  const calcAt = html.search(/<div class="calc">/i), coreAt = html.search(/<script src="[^"]*calc-core\.js/i);
+  if (calcAt >= 0 && coreAt > calcAt) errors.push(`${route}: calc-core.js는 계산기(div.calc) 앞에서 불러오기(CLS)`);
   if (/<body\s[^>]*data-app=/i.test(html)) {
     const seg = first(html, /<nav class="tool-seg"[^>]*>([\s\S]*?)<\/nav>/i);
     const current = [...seg.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map(m => m[1]);
