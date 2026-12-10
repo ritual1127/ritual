@@ -12,6 +12,7 @@
   <meta property="og:title" content="수능 최저 계산기 - 가채점 등급으로 최저 충족 확인">
   <meta property="og:description" content="가채점 등급을 고르면 수시 최저 충족 여부를 바로 확인해요. 영어·한국사 원점수 자동 등급, D-day·시간표 포함.">
   <meta property="og:url" content="https://naver1.cloud/suneung/">
+  <meta property="og:site_name" content="성적계산기">
   <meta property="og:image" content="https://naver1.cloud/og.png?v=7">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="수능 최저 계산기 - 가채점 등급으로 최저 충족 확인"><meta name="twitter:description" content="등급만 고르면 수시 최저 충족 여부를 바로 확인해요."><meta name="twitter:image" content="https://naver1.cloud/og.png?v=7">
   <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"수능 최저 계산기","url":"https://naver1.cloud/suneung/","applicationCategory":"EducationalApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"가채점 등급은 어떻게 알아요?","acceptedAnswer":{"@type":"Answer","text":"시험이 끝나면 정답과 입시기관의 예상 등급컷이 나와요. 국어·수학·탐구는 내 점수를 그 컷과 비교해 예상 등급을 고르고, 영어·한국사는 원점수를 넣으면 등급이 바로 정해져요. 예상 등급컷은 실제와 다를 수 있어요."}},{"@type":"Question","name":"탐구 ‘평균 버림’이 뭐예요?","acceptedAnswer":{"@type":"Answer","text":"탐구 2과목 등급의 평균에서 소수점을 버린 값을 한 영역 등급으로 쓰는 방식이에요. 2등급과 3등급이면 평균 2.5, 버리면 2예요. 버리지 않는 대학도 있으니 모집요강을 확인하세요."}},{"@type":"Question","name":"성적표에는 원점수가 없는데요?","acceptedAnswer":{"@type":"Answer","text":"맞아요. 성적표에는 표준점수·백분위·등급이 나오고, 영어·한국사는 등급만 나와요. 성적표를 받은 뒤에는 원점수 칸을 비우고 등급만 고르면 돼요."}},{"@type":"Question","name":"모의고사 등급으로도 쓸 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 학력평가나 모의평가 등급을 넣으면 지금 성적으로 최저를 채우는지 미리 볼 수 있어요."}},{"@type":"Question","name":"결과를 믿어도 되나요?","acceptedAnswer":{"@type":"Answer","text":"입력한 등급과 조건으로 계산한 참고 결과예요. 실제 충족 여부는 지원 대학의 모집요강과 성적통지표로 확인하세요. 제2외국어·한문을 탐구 한 과목으로 인정하는 규칙은 계산에 넣지 않았어요."}}]}]</script>
@@ -20,10 +21,9 @@
   <link rel="icon" href="../icon-192.png?v=6">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20261105b">
-  <script src="../site-nav.js?v=20261105b"></script>
-  <script src="../season.js?v=20261105b" defer></script>
-  <script src="../assistant.js?v=20261105b" defer></script>
+  <link rel="stylesheet" href="../styles.css?v=20261211">
+  <script src="../site-nav.js?v=20261211"></script>
+  <script src="../assistant.js?v=20261211" defer></script>
 </head>
 <body data-app="suneung">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -55,6 +55,7 @@
       <h1>수능 최저 계산기</h1>
       <button type="button" class="btn-ghost btn-sm reset-btn" id="resetBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3"/><path d="M3.5 4v5h5"/></svg>초기화</button>
     </header>
+    <nav class="tool-seg" aria-label="같은 종류 도구" style="--n:6"><a href="/">수행·지필</a><a href="/target-score/">목표점수</a><a href="/rank/">내신등급</a><a href="/suneung/" aria-current="page">수능</a><a href="/gpa/">학점</a><a href="/gpa-converter/">GPA 환산</a></nav>
     <p class="season" id="dday"><span class="season-tag">2027학년도 수능</span><span class="season-text">2026년 11월 19일(목) · 성적 통지 12월 11일(금)</span></p>
 
     <div class="calc">
@@ -180,11 +181,13 @@
 
   <footer class="site-footer">
     <p>입력값은 이 기기에만 저장돼요. 계산 결과는 참고용이에요. 실제 최저 기준은 대학 모집요강을 확인하세요.</p>
+    <nav class="footer-links" aria-label="도구 전체"><a href="/">수행평가 점수 계산기</a><a href="/target-score/">목표점수 계산기</a><a href="/rank/">내신 석차등급 계산기</a><a href="/suneung/">수능 최저 계산기</a><a href="/gpa/">학점 계산기</a><a href="/gpa-converter/">GPA 환산기</a><a href="/todayfood/">오늘의 급식</a><a href="/todayclass/">오늘의 시간표</a></nav>
     <nav class="footer-links" aria-label="사이트 정보"><a href="/blog/">계산 가이드</a><a href="/faq/">자주 묻는 질문</a><a href="/guide/">사용법</a><a href="/privacy/">개인정보처리방침</a><a href="/service-intro.pdf" download="성적계산기_서비스소개서.pdf">서비스 소개서(PDF)</a></nav>
     <p class="copyright">© 2026 성적 계산기</p>
   </footer>
 
-  <script src="../calc-core.js?v=20261105b"></script>
+  <script src="../season.js?v=20261211"></script>
+  <script src="../calc-core.js?v=20261211"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);

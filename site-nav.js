@@ -342,27 +342,6 @@
   }
 
   // 길찾기(휴대폰): 제목 아래에 같은 묶음(계산기 6개, 급식·시간표 2개)만 글자로 보여 준다. 목록은 내비게이션에서 가져온다.
-  function setupToolLinks() {
-    const nav = document.getElementById('toolMenu');
-    const head = document.querySelector('.page-head');
-    if (!nav || !head || !document.body.dataset.app) return;
-    const items = [...nav.children].filter(el => el.matches('.tool, .tools-sep')); // AI 도우미 줄(.tools-extra)은 뺀다
-    const cut = items.findIndex(el => el.classList.contains('tools-sep'));
-    const groups = cut < 0 ? [items] : [items.slice(0, cut), items.slice(cut + 1)];
-    const group = groups.find(list => list.some(link => link.hasAttribute('aria-current')));
-    if (!group || group.length < 2) return;
-    const strip = make('nav', 'tool-seg');
-    strip.setAttribute('aria-label', '같은 종류 도구');
-    strip.style.setProperty('--n', group.length);
-    strip.append(...group.map(link => {
-      const a = make('a', '', link.querySelector('.tool-name').textContent);
-      a.href = link.getAttribute('href');
-      if (link.hasAttribute('aria-current')) a.setAttribute('aria-current', 'page');
-      return a;
-    }));
-    head.after(strip);
-  }
-
   // 하단 바 뒤로 결과 카드가 지나갈 때만 유리를 더 흐리게 한다. 화면 아래 16%(바가 떠 있는 띠)만 지켜본다.
   // 비율로 잡아 두면 주소창이 숨었다 나타나 화면 높이가 바뀌어도 다시 만들 필요가 없다.
   function setupBarGlass() {
@@ -397,7 +376,7 @@
     main.append(card);
   }
 
-  function init() { setupThemeToggle(); setupToolMenu(); setupBarSize(); setupBarGlass(); setupToolLinks(); setupAppPromo(); lens(document.querySelector('.appbar-inner'), 14, 30); }
+  function init() { setupThemeToggle(); setupToolMenu(); setupBarSize(); setupBarGlass(); setupAppPromo(); lens(document.querySelector('.appbar-inner'), 14, 30); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

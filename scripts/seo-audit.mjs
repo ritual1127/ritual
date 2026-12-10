@@ -82,6 +82,15 @@ for (const file of htmlFiles) {
     ['og:url', meta(html, 'og:url', 'property')]
   ]) if (!value) errors.push(`${route}: ${property} 누락`);
   if (meta(html, 'og:url', 'property') && meta(html, 'og:url', 'property') !== expectedCanonical) errors.push(`${route}: og:url 불일치`);
+  if (!meta(html, 'og:site_name', 'property')) warnings.push(`${route}: og:site_name 누락`);
+
+  // 늦게 끼워 넣는 줄은 화면을 밀어낸다(CLS): 도구 탭은 정적 마크업, 시즌 줄 스크립트는 본문 제목 뒤에서 바로 실행.
+  if (/<head>[\s\S]*season\.js[\s\S]*<\/head>/i.test(html)) errors.push(`${route}: season.js는 head가 아니라 본문 제목 뒤에(CLS)`);
+  if (/<body\s[^>]*data-app=/i.test(html)) {
+    const seg = first(html, /<nav class="tool-seg"[^>]*>([\s\S]*?)<\/nav>/i);
+    const current = [...seg.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map(m => m[1]);
+    if (!seg || current.length !== 1 || current[0] !== route) errors.push(`${route}: tool-seg 정적 마크업 (현재 탭 ${current.join(',') || '없음'})`);
+  }
 
   const jsonBlocks = [...html.matchAll(/<script\s+type=["']application\/ld\+json["']>([\s\S]*?)<\/script>/gi)];
   for (const block of jsonBlocks) {
