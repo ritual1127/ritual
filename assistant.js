@@ -9,7 +9,7 @@
   const SUGGEST = ['200명 중 15등이면 몇 등급?', '5등급제 등급 비율 알려줘', '내일 급식 뭐야?', '기말에서 몇 점 받아야 A야?'];
   const PLACES = {
     '/': '성적 계산기', '/target-score/': '목표 점수 계산기', '/rank/': '석차등급 계산기', '/suneung/': '수능 최저 계산기', '/gpa/': '학점 계산기',
-    '/gpa-converter/': 'GPA 환산기', '/todayfood/': '오늘의 급식', '/todayclass/': '오늘의 시간표', '/board/': '내 성적판', '/blog/': '계산법 가이드',
+    '/gpa-converter/': 'GPA 환산기', '/todayfood/': '오늘의 급식', '/todayclass/': '오늘의 시간표', '/board/': '내 성적판', '/study/': '공부자료 정리', '/blog/': '계산법 가이드',
     '/faq/': 'FAQ', '/guide/': '사용법 안내', '/privacy/': '개인정보처리방침'
   };
   const ICON = {
@@ -68,7 +68,7 @@
   const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(messages.slice(-30))); } catch {} };
 
   // ── 답 글자: **굵게**, - 목록, [글](/경로), 사이트 경로만 링크로 만든다(HTML은 해석하지 않는다) ──
-  const PATH = /\/(?:target-score|rank|suneung|gpa-converter|gpa|todayfood|todayclass|board|faq|guide|privacy|blog(?:\/[a-z-]+)?)\//;
+  const PATH = /\/(?:target-score|rank|suneung|gpa-converter|gpa|todayfood|todayclass|board|study|faq|guide|privacy|blog(?:\/[a-z-]+)?)\//;
   function inline(parent, text) {
     const re = new RegExp(String.raw`\*\*(.+?)\*\*|\[([^\]]+)\]\((\/(?!\/)[\w\-/#]*)\)|(` + PATH.source + ')', 'g');
     let last = 0, m;
@@ -506,6 +506,12 @@
       b.addEventListener('click', () => toggle(undefined, view));
       dock.append(b);
     }
+    // 공부자료 정리는 패널이 아니라 페이지로 간다
+    const study = make('a', 'assist-dock-btn');
+    study.href = '/study/';
+    study.innerHTML = '<span class="app-icon" data-app="study" aria-hidden="true"></span><span class="assist-dock-label">공부자료 정리</span>';
+    study.setAttribute('aria-label', '공부자료 정리');
+    dock.firstElementChild.after(study);
     document.body.append(dock);
 
     const menu = document.querySelector('.tools');
@@ -520,6 +526,10 @@
         });
         rows.append(b);
       }
+      const link = make('a', 'tools-row');
+      link.href = '/study/';
+      link.innerHTML = `<span class="app-icon" data-app="study" aria-hidden="true"></span><span class="tools-row-text"><span class="tools-row-title">공부자료 정리</span><span class="tools-row-hint">AI 요약·예상 문제 만들기</span></span>${ICON.chevron}`;
+      rows.firstElementChild.after(link);
       menu.append(rows);
     }
   }
