@@ -578,6 +578,16 @@ details.faq p { padding: 0 0 16px; margin: 0; font-size: 15px; line-height: 1.6;
 [data-ab-cta="b"] .ab-a { display: none; }
 [data-ab-cta="b"] .ab-b { display: inline; }
 .prose .sources li { font-size: 15px; color: var(--ink-2); }
+/* 가이드 글의 빠른 계산: 홈 계산기의 줄·입력칸·등급 알약을 그대로 쓴다 */
+.quick-calc { margin-top: 24px; }
+.prose .quick-calc h2 { margin: 0 0 12px; font-size: 21px; }
+.quick-row { grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr); }
+.prose .quick-result { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 16px; }
+.quick-value { font-size: 34px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.quick-calc:not([data-state="done"]) .quick-value { color: var(--ink-3); }
+.quick-unit { margin-left: -6px; font-size: 18px; font-weight: 600; color: var(--ink-2); }
+.prose .quick-note { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.prose .quick-calc[data-state="warn"] .quick-note { color: var(--bad); }
 .link-list { list-style: none; padding: 0 !important; border-radius: 18px; overflow: hidden; background: var(--canvas); border: 1px solid var(--hairline); }
 .link-list li + li { margin-top: 0; border-top: 1px solid var(--hairline); }
 .link-list a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 20px; color: var(--ink); }

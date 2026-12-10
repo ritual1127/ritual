@@ -7,11 +7,50 @@ function gradeTable(cuts, max) {
   return `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">등급</th><th scope="col" class="num">원점수</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+// 수행평가 글의 빠른 계산: 홈 계산기의 줄·입력칸 모양을 그대로 쓰고, 계산은 calc-core.js의 quickScore가 한다.
+// 비율은 placeholder만 둔다. 값을 미리 채우면 학교 비율과 다를 때 틀린 결과가 조용히 나온다.
+const quickRow = (name, weight, last) => `<div class="row quick-row"><span class="row-name">${name}</span><span class="input-wrap"><input class="input" type="number" min="0" max="100" step="any" inputmode="decimal" enterkeyhint="next" placeholder="점수" aria-label="${name} 받은 점수"><span class="unit">점</span></span><span class="input-wrap"><input class="input" type="number" min="0" max="100" step="any" inputmode="decimal" enterkeyhint="${last ? 'done' : 'next'}" placeholder="${weight}" aria-label="${name} 반영비율"><span class="unit">%</span></span></div>`;
+const QUICK_CALC = `      <section class="card quick-calc result-card" id="quickCalc" data-app="score" data-state="empty" aria-labelledby="quickTitle">
+        <h2 id="quickTitle">빠른 계산</h2>
+        <div class="rows-head quick-row" aria-hidden="true"><span>평가</span><span>받은 점수</span><span>반영비율</span></div>
+        <div class="rows">
+          ${quickRow('수행평가', 40)}
+          ${quickRow('중간고사', 30)}
+          ${quickRow('기말고사', 30, true)}
+        </div>
+        <p class="quick-result"><span class="quick-value">—</span><span class="quick-unit">점</span><span class="grade" hidden></span></p>
+        <p class="quick-note" aria-live="polite">점수와 반영비율을 넣으면 바로 계산돼요.</p>
+        <a class="more-link" href="/">평가가 더 많으면 전체 계산기로</a>
+      </section>
+      <script src="../../calc-core.js?v=20261211" defer></script>
+      <script>
+        addEventListener('DOMContentLoaded', () => {
+          const box = document.getElementById('quickCalc');
+          const value = box.querySelector('.quick-value'), grade = box.querySelector('.grade'), note = box.querySelector('.quick-note');
+          const num = input => (input.value.trim() === '' ? null : Number(input.value));
+          box.addEventListener('input', () => {
+            const invalid = [...box.querySelectorAll('input')].some(input => input.value !== '' && !input.checkValidity());
+            const rows = [...box.querySelectorAll('.row')].map(row => { const [score, weight] = row.querySelectorAll('input'); return { score: num(score), weight: num(weight) }; });
+            const result = invalid ? null : quickScore(rows);
+            value.textContent = result ? formatNumber(result.score) : '—';
+            grade.textContent = result?.grade || '';
+            grade.hidden = !result?.grade;
+            box.dataset.state = invalid || (result && !result.grade) ? 'warn' : result ? 'done' : 'empty';
+            note.textContent = invalid ? '점수와 비율은 0~100 사이로 넣어 주세요.'
+              : !result ? '점수와 반영비율을 넣으면 바로 계산돼요.'
+              : result.grade ? '비율 합계 100%' : \`비율 합계 \${formatNumber(result.total)}% · 100%가 되게 맞춰 주세요.\`;
+            window.setMiniResult?.(result ? formatNumber(result.score) + (result.grade ? ' · ' + result.grade : '') : '');
+          });
+        });
+      </script>`;
+
 const guides = [
   {
     slug: 'performance-exam-weight',
-    title: '수행평가·지필고사 반영비율 계산법',
-    description: '수행평가와 지필고사의 반영비율을 최종 성적으로 합치는 공식, 두 가지 계산 예시와 합계 오류를 쉽게 설명합니다.',
+    updated: '2026-12-11',
+    title: '수행평가·지필고사 반영비율 계산법과 점수 계산기',
+    description: '수행평가·지필고사 반영비율로 최종 점수를 구하는 공식과 예시를 설명하고, 점수를 넣으면 바로 계산해 드립니다.',
+    widget: QUICK_CALC,
     tagline: '각 점수에 반영 비율을 곱한 뒤 더하면 최종 반영 점수가 나옵니다.',
     intro: '수행평가와 시험 점수를 합칠 때는 단순 평균이 아니라 각각의 반영 비율을 적용해야 합니다. 수행 80점과 지필 90점이라고 해서 무조건 85점이 되는 것은 아닙니다.',
     sections: [
@@ -22,7 +61,7 @@ const guides = [
       ['반올림은 마지막에', '중간 항목마다 반올림하면 최종값이 달라질 수 있습니다. 계산 과정에서는 소수값을 유지하고, 학교가 정한 자릿수에서 마지막 결과만 반올림하는 편이 안전합니다.']
     ],
     cta: '/', ctaText: '수행·지필 점수 바로 계산하기',
-    related: [['/blog/target-exam-score/','남은 시험에서 필요한 점수'], ['/target-score/','목표점수 계산기']],
+    related: [['/blog/target-exam-score/','남은 시험에서 필요한 점수'], ['/target-score/','목표점수 계산기'], ['/rank/','내신 석차등급 계산기']],
     faqs: [['반영 비율이 모두 같으면 어떻게 되나요?','모든 항목 비율이 같을 때만 단순 평균과 같은 결과가 나옵니다.'], ['시험이 100점 만점이 아니면요?','학교가 안내한 환산 점수 또는 만점 대비 점수로 바꾼 뒤 반영해야 합니다.']]
   },
   {
