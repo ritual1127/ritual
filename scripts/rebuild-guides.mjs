@@ -47,7 +47,7 @@ const QUICK_CALC = `      <section class="card quick-calc result-card" id="quick
         <p class="quick-note" aria-live="polite">점수와 반영비율을 넣으면 바로 계산돼요.</p>
         <a class="more-link" href="/">평가가 더 많으면 전체 계산기로</a>
       </section>
-      <script src="../../calc-core.js?v=20261211" defer></script>
+      <script src="../../calc-core.js?v=20261211b" defer></script>
       <script>
         addEventListener('DOMContentLoaded', () => {
           const box = document.getElementById('quickCalc');
@@ -297,6 +297,7 @@ const SHELL = `  <a class="skip-link" href="#main">본문 바로가기</a>
         <span class="tools-sep" aria-hidden="true"></span>
         <a class="tool" href="/todayfood/"><span class="app-icon" data-app="food" aria-hidden="true"></span><span class="tool-name">급식</span></a>
         <a class="tool" href="/todayclass/"><span class="app-icon" data-app="class" aria-hidden="true"></span><span class="tool-name">시간표</span></a>
+      <a class="tool" href="/board/"><span class="app-icon" data-app="board" aria-hidden="true"></span><span class="tool-name">성적판</span></a>
       </nav>
       <button type="button" class="bar-main" data-label="성적계산기"><span class="bar-text"><span class="bar-label">성적계산기</span><span class="bar-value"></span></span><span class="bar-badge" hidden></span></button>
       <button type="button" class="theme-toggle" aria-pressed="false" aria-label="다크 모드">
@@ -308,7 +309,7 @@ const SHELL = `  <a class="skip-link" href="#main">본문 바로가기</a>
 
 const FOOTER = `  <footer class="site-footer">
     <p>계산 결과는 참고용이며 학교·대학의 공식 성적 처리 규정을 우선 확인하세요.</p>
-    <nav class="footer-links" aria-label="도구 전체"><a href="/">수행평가 점수 계산기</a><a href="/target-score/">목표점수 계산기</a><a href="/rank/">내신 석차등급 계산기</a><a href="/suneung/">수능 최저 계산기</a><a href="/gpa/">학점 계산기</a><a href="/gpa-converter/">GPA 환산기</a><a href="/todayfood/">오늘의 급식</a><a href="/todayclass/">오늘의 시간표</a></nav>
+    <nav class="footer-links" aria-label="도구 전체"><a href="/">수행평가 점수 계산기</a><a href="/target-score/">목표점수 계산기</a><a href="/rank/">내신 석차등급 계산기</a><a href="/suneung/">수능 최저 계산기</a><a href="/gpa/">학점 계산기</a><a href="/gpa-converter/">GPA 환산기</a><a href="/todayfood/">오늘의 급식</a><a href="/todayclass/">오늘의 시간표</a><a href="/board/">내 성적판</a></nav>
     <nav class="footer-links" aria-label="사이트 정보"><a href="/about/">소개</a><a href="/blog/">계산 가이드</a><a href="/faq/">자주 묻는 질문</a><a href="/guide/">사용법</a><a href="/privacy/">개인정보처리방침</a><a href="/service-intro.pdf" download="성적계산기_서비스소개서.pdf">서비스 소개서(PDF)</a></nav>
     <p class="copyright">© 2026 성적 계산기</p>
   </footer>`;
@@ -364,9 +365,9 @@ function render(g) {
   <link rel="icon" href="../../icon-192.png?v=6">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../../styles.css?v=20261211b">
-  <script src="../../site-nav.js?v=20261211"></script>
-  <script src="../../assistant.js?v=20261211" defer></script>
+  <link rel="stylesheet" href="../../styles.css?v=20261211c">
+  <script src="../../site-nav.js?v=20261211b"></script>
+  <script src="../../assistant.js?v=20261211b" defer></script>
   <script type="application/ld+json">${schema}</script>
   <script type="application/ld+json">${crumbs}</script>
 </head>

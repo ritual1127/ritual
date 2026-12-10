@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>내 성적판 - 전 과목 내신 점수·시험 D-day 한눈에 | 성적 계산기</title>
+  <meta name="description" content="학교와 반을 고르면 시간표 과목이 자동으로 뜨고, 과목마다 수행·지필 반영비율과 점수를 저장해 지금 점수·가능한 등급·기말 필요 점수·시험 D-day를 한 화면에서 봅니다.">
+  <meta name="keywords" content="내신 성적 관리, 과목별 성적 계산, 기말고사 필요 점수, 시험 디데이, 반영비율 공유">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://naver1.cloud/board/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="내 성적판 - 전 과목 내신 한눈에">
+  <meta property="og:description" content="시간표 과목이 자동으로 뜨고, 과목마다 지금 점수·가능한 등급·기말 필요 점수를 보여 줘요.">
+  <meta property="og:url" content="https://naver1.cloud/board/">
+  <meta property="og:site_name" content="성적계산기">
+  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../icon-192.png?v=6">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="../styles.css?v=20261211c">
+  <script src="../site-nav.js?v=20261211b"></script>
+  <script src="../assistant.js?v=20261211b" defer></script>
+</head>
+<body data-app="board">
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <header class="appbar">
+    <div class="appbar-inner glass" data-mini="false">
+      <a class="logo" href="/"><img class="logo-icon" src="/favicon.png?v=6" alt="" width="28" height="28"><span class="logo-text">성적계산기</span></a>
+      <button type="button" class="tool-menu-btn" aria-expanded="false" aria-controls="toolMenu" aria-label="도구 메뉴"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
+      <nav class="tools glass" id="toolMenu" aria-label="도구">
+        <a class="tool" href="/"><span class="app-icon" data-app="score" aria-hidden="true"></span><span class="tool-name">수행·지필</span></a>
+        <a class="tool" href="/target-score/"><span class="app-icon" data-app="target" aria-hidden="true"></span><span class="tool-name">목표점수</span></a>
+        <a class="tool" href="/rank/"><span class="app-icon" data-app="rank" aria-hidden="true"></span><span class="tool-name">내신등급</span></a>
+        <a class="tool" href="/suneung/"><span class="app-icon" data-app="suneung" aria-hidden="true"></span><span class="tool-name">수능</span></a>
+        <a class="tool" href="/gpa/"><span class="app-icon" data-app="gpa" aria-hidden="true"></span><span class="tool-name">학점</span></a>
+        <a class="tool" href="/gpa-converter/"><span class="app-icon" data-app="convert" aria-hidden="true"></span><span class="tool-name">GPA 환산</span></a>
+        <span class="tools-sep" aria-hidden="true"></span>
+        <a class="tool" href="/todayfood/"><span class="app-icon" data-app="food" aria-hidden="true"></span><span class="tool-name">급식</span></a>
+        <a class="tool" href="/todayclass/"><span class="app-icon" data-app="class" aria-hidden="true"></span><span class="tool-name">시간표</span></a>
+      <a class="tool" href="/board/" aria-current="page"><span class="app-icon" data-app="board" aria-hidden="true"></span><span class="tool-name">성적판</span></a>
+      </nav>
+      <button type="button" class="bar-main" data-label="성적판"><span class="bar-text"><span class="bar-label">성적판</span><span class="bar-value"></span></span><span class="bar-badge" hidden></span></button>
+      <button type="button" class="theme-toggle" aria-pressed="false" aria-label="다크 모드">
+        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="page page-narrow">
+    <header class="page-head">
+      <h1>내 성적판</h1>
+    </header>
+    <nav class="tool-seg" aria-label="같은 종류 도구" style="--n:3"><a href="/todayfood/">급식</a><a href="/todayclass/">시간표</a><a href="/board/" aria-current="page">성적판</a></nav>
+    <script src="../season.js?v=20261211b"></script>
+
+    <section class="card result-card board-top" id="topCard" data-state="empty" aria-labelledby="topLabel">
+      <div class="result-head"><p class="result-label" id="topLabel">등록한 과목</p></div>
+      <div class="result-main">
+        <p class="result-number"><span class="result-value" id="topValue">0</span><span class="result-unit" id="topUnit">개</span></p>
+      </div>
+      <p class="result-note" id="topNote">과목을 추가하면 지금 점수와 가능한 등급이 여기에 모여요.</p>
+      <p class="result-meta" id="topMeta"></p>
+    </section>
+
+    <div class="board-list" id="subjectList" aria-live="polite"></div>
+
+    <section class="card mt" aria-labelledby="addTitle">
+      <h2 class="card-title" id="addTitle">과목 추가</h2>
+      <form class="board-add mt" id="addForm">
+        <label class="sr-only" for="subjectInput">과목 이름</label>
+        <input class="input" id="subjectInput" type="text" maxlength="30" placeholder="과목 이름 (예: 수학)" autocomplete="off" enterkeyhint="done">
+        <button type="submit" class="btn">추가</button>
+      </form>
+      <div id="suggestBox" hidden>
+        <p class="board-hint" id="suggestHint"></p>
+        <div class="chip-grid mt" id="suggestChips"></div>
+        <div class="card-foot"><button type="button" class="btn-ghost btn-sm" id="addAllBtn">시간표 과목 모두 추가</button></div>
+      </div>
+      <p class="board-hint" id="schoolHint">아래에서 학교와 반을 고르면 우리 반 시간표 과목이 여기에 떠요.</p>
+    </section>
+
+    <section class="card mt" id="schoolPicker" aria-label="학교 선택"></section>
+
+    <section class="card mt" id="classBox" aria-label="학년·반" hidden>
+      <div class="class-fields">
+        <div class="field"><label class="field-label" for="gradeInput">학년</label><input class="input" id="gradeInput" type="number" min="1" max="6" step="1" inputmode="numeric" enterkeyhint="next"></div>
+        <div class="field"><label class="field-label" for="classInput">반</label><input class="input" id="classInput" type="number" min="1" max="30" step="1" inputmode="numeric" enterkeyhint="done"></div>
+        <div class="field" id="deptField" hidden><label class="field-label" for="deptInput">학과 (선택)</label><input class="input" id="deptInput" type="text" placeholder="예: 전자과" enterkeyhint="done"></div>
+      </div>
+      <p class="board-hint" id="neisStatus" aria-live="polite"></p>
+    </section>
+
+    <section class="note" aria-labelledby="howTitle">
+      <h2 id="howTitle">내 성적판 쓰는 법</h2>
+      <p>과목을 추가하고 수행평가·지필고사의 반영비율과 받은 점수를 넣습니다. 아직 치르지 않은 평가는 점수 칸을 비워 두면 됩니다. 과목마다 지금까지 반영된 점수와, 남은 평가에서 평균 몇 점을 받으면 어느 등급이 되는지를 바로 보여 줍니다. 예를 들어 수행평가 90점(40%), 중간고사 80점(30%)을 받고 기말고사(30%)가 남았다면 지금 점수는 60점이고, 기말고사에서 100점을 받아야 A(90점)가 됩니다.</p>
+      <h2>시간표 과목과 시험 날짜가 자동으로</h2>
+      <p>학교와 학년·반을 고르면 나이스(NEIS)에 올라온 우리 반 시간표에서 과목 이름을 찾아 추가할 과목으로 보여 줍니다. 시간표나 학사일정에 중간고사·기말고사 같은 시험이 올라와 있으면 가장 가까운 시험까지 남은 날짜(D-day)도 맨 위에 표시합니다. 학교가 아직 일정을 올리지 않았다면 과목 이름을 직접 입력해 쓸 수 있습니다.</p>
+      <h2>반영비율은 친구와 링크로 공유</h2>
+      <p>같은 반 친구는 과목별 반영비율이 같습니다. 과목을 열어 '반영비율 링크 복사'를 누르고 링크를 보내면, 친구는 반영비율이 채워진 과목을 그대로 받아 자기 점수만 넣으면 됩니다. 링크에는 과목 이름과 반영비율만 들어가고 내 점수는 들어가지 않습니다.</p>
+      <h2>점수는 내 기기에만 저장</h2>
+      <p>입력한 과목과 점수는 이 기기의 브라우저에만 저장되고 서버로 보내지 않습니다. 로그인도 필요 없습니다. 브라우저 데이터를 지우거나 다른 기기에서 열면 보이지 않으니, 중요한 점수는 따로 적어 두세요.</p>
+      <h2>등급 기준</h2>
+      <p>90점 이상 A, 80점 이상 B, 70점 이상 C, 60점 이상 D, 60점 미만 E를 참고용으로 표시합니다. 필요한 점수는 모자라지 않게 소수 둘째 자리에서 올림합니다. 실제 성취도 기준과 반영비율은 학교의 과목별 평가계획을 확인하세요.</p>
+      <a class="more-link" href="/blog/performance-exam-weight/">반영비율 계산법 자세히 보기</a>
+      <a class="more-link" href="/target-score/">목표점수 계산기</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>NEIS 교육정보 개방포털 데이터를 기반으로 제공돼요.</p>
+    <nav class="footer-links" aria-label="도구 전체"><a href="/">수행평가 점수 계산기</a><a href="/target-score/">목표점수 계산기</a><a href="/rank/">내신 석차등급 계산기</a><a href="/suneung/">수능 최저 계산기</a><a href="/gpa/">학점 계산기</a><a href="/gpa-converter/">GPA 환산기</a><a href="/todayfood/">오늘의 급식</a><a href="/todayclass/">오늘의 시간표</a><a href="/board/">내 성적판</a></nav>
+    <nav class="footer-links" aria-label="사이트 정보"><a href="/about/">소개</a><a href="/blog/">계산 가이드</a><a href="/faq/">자주 묻는 질문</a><a href="/guide/">사용법</a><a href="/privacy/">개인정보처리방침</a><a href="/service-intro.pdf" download="성적계산기_서비스소개서.pdf">서비스 소개서(PDF)</a></nav>
+    <p class="copyright">© 2026 성적 계산기</p>
+  </footer>
+
+  <script src="../calc-core.js?v=20261211b"></script>
+  <script src="../neis-common.js?v=20261211b"></script>
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+      const STORE = 'gradeBoard';
+      const MAX_SUBJECTS = 20;
+      const KINDS = [['performance', '수행'], ['exam', '지필']];
+      const newSubject = name => ({ name, performance: [{ score: '', weight: '20' }, { score: '', weight: '20' }], exam: [{ score: '', weight: '30' }, { score: '', weight: '30' }] });
+      const text = value => (typeof value === 'string' ? value : '').slice(0, 30);
+      const tidyRows = rows => (Array.isArray(rows) ? rows : []).slice(0, 10).map(row => ({ score: text(row?.score), weight: text(row?.weight) }));
+
+      function load() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
+          return (Array.isArray(saved.subjects) ? saved.subjects : []).slice(0, MAX_SUBJECTS)
+            .map(s => ({ name: text(s?.name).trim(), performance: tidyRows(s?.performance), exam: tidyRows(s?.exam) })).filter(s => s.name);
+        } catch { return []; }
+      }
+      let subjects = load();
+      const opened = new Set();
+      let suggested = [];
+      let exam = null;
+      const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ subjects })); } catch {} };
+
+      const number = value => value.trim() === '' ? null : Number(value);
+      const outlookOf = subject => subjectOutlook([...subject.performance, ...subject.exam].map(row => ({ score: number(row.score), weight: number(row.weight) })));
+
+      // 한 과목의 한 줄 설명과 등급 알약. tone: done(확정) · open(가능) · ''(없음)
+      function describe(outlook, blank) {
+        if (!outlook) return { line: blank ? '반영비율을 넣어 주세요.' : '점수와 반영비율은 0~100 사이로 넣어 주세요.', badge: '', tone: '' };
+        if (!outlook.total) return { line: '반영비율을 넣어 주세요.', badge: '', tone: '' };
+        if (Math.abs(outlook.total - 100) > 1e-9) return { line: `반영비율 합계가 ${formatNumber(outlook.total)}%예요. 100%로 맞춰 주세요.`, badge: '', tone: '' };
+        if (outlook.grade) return { line: `최종 ${formatNumber(outlook.score)}점`, badge: outlook.grade, tone: 'done' };
+        if (!outlook.best) return { line: '반영비율이 빈 평가가 있어요.', badge: '', tone: '' };
+        const now = `지금 ${formatNumber(outlook.score ?? 0)}점`;
+        if (outlook.best.need === 0) return { line: `${now} · 남은 평가와 상관없이 ${outlook.best.grade}`, badge: `${outlook.best.grade} 확정`, tone: 'done' };
+        return { line: `${now} · 남은 ${formatNumber(outlook.remaining)}%에서 평균 ${formatNumber(outlook.best.need)}점이면 ${outlook.best.grade}`, badge: `${outlook.best.grade} 가능`, tone: 'open' };
+      }
+
+      // 남은 평가에서 등급마다 필요한 평균 점수
+      function ladder(outlook) {
+        if (!outlook?.best) return [];
+        return GRADE_CUTS.map(([grade, min]) => {
+          const need = requiredScore(min, outlook.score ?? 0, outlook.remaining);
+          const label = need.status === 'impossible' ? '불가' : need.status === 'reached' ? '확정' : `${formatNumber(ceil2(need.score))}점`;
+          return el('span', { className: 'chip' }, el('b', { textContent: grade }), label);
+        });
+      }
+
+      function paintSummary(card, subject) {
+        const outlook = outlookOf(subject);
+        const { line, badge, tone } = describe(outlook, [...subject.performance, ...subject.exam].every(row => !row.score.trim() && !row.weight.trim()));
+        card.querySelector('.subject-line').textContent = line;
+        const pill = card.querySelector('summary .grade');
+        pill.hidden = !badge;
+        pill.textContent = badge;
+        pill.dataset.tone = tone;
+        const steps = ladder(outlook);
+        const box = card.querySelector('.ladder-box');
+        box.hidden = !steps.length;
+        box.querySelector('.ladder').replaceChildren(...steps);
+      }
+
+      function rowsOf(card, subject, kind, label) {
+        const wrap = el('div', { className: 'rows' });
+        subject[kind].forEach((row, i) => {
+          const input = (field, unit, what) => {
+            const node = el('input', { className: 'input', type: 'number', min: '0', max: '100', step: 'any', inputMode: 'decimal', value: row[field], placeholder: field === 'score' ? '아직' : '' });
+            node.setAttribute('aria-label', `${subject.name} ${label} ${i + 1} ${what}`);
+            node.addEventListener('input', () => {
+              row[field] = node.value;
+              const value = number(node.value);
+              node.setAttribute('aria-invalid', String(value !== null && !(value >= 0 && value <= 100)));
+              save(); paintSummary(card, subject); paintTop();
+            });
+            return el('div', { className: 'input-wrap' }, node, el('span', { className: 'unit', textContent: unit }));
+          };
+          wrap.append(el('div', { className: 'board-row' }, el('span', { className: 'row-name', textContent: `${label} ${i + 1}` }), input('score', '점', '점수'), input('weight', '%', '반영비율')));
+        });
+        return wrap;
+      }
+
+      function subjectCard(subject) {
+        const card = el('details', { className: 'card subject', open: opened.has(subject) });
+        card.addEventListener('toggle', () => { card.open ? opened.add(subject) : opened.delete(subject); });
+        card.append(el('summary', {}, el('strong', { className: 'subject-name', textContent: subject.name }), el('span', { className: 'grade', hidden: true }), el('span', { className: 'subject-line' })));
+        const body = el('div', { className: 'subject-body' });
+        KINDS.forEach(([kind, label]) => {
+          const step = delta => () => {
+            const count = subject[kind].length + delta;
+            if (count < 0 || count > 10) return;
+            delta > 0 ? subject[kind].push({ score: '', weight: '' }) : subject[kind].pop();
+            save(); opened.add(subject); render();
+          };
+          const minus = el('button', { type: 'button', textContent: '−', onclick: step(-1) });
+          const plus = el('button', { type: 'button', textContent: '+', onclick: step(1) });
+          minus.setAttribute('aria-label', `${subject.name} ${label} 개수 줄이기`);
+          plus.setAttribute('aria-label', `${subject.name} ${label} 개수 늘리기`);
+          const stepper = el('div', { className: 'stepper' }, minus, el('output', { textContent: String(subject[kind].length) }), plus);
+          stepper.setAttribute('role', 'group');
+          stepper.setAttribute('aria-label', `${subject.name} ${label} 개수`);
+          body.append(el('div', { className: 'board-kind' }, el('h3', { textContent: kind === 'performance' ? '수행평가' : '지필고사' }), stepper));
+          if (subject[kind].length) body.append(rowsOf(card, subject, kind, label));
+        });
+        const ladderBox = el('div', { className: 'ladder-box', hidden: true }, el('p', { className: 'field-label', textContent: '남은 평가에서 필요한 평균 점수' }), el('div', { className: 'ladder mt' }));
+        const share = el('button', { type: 'button', className: 'btn-ghost btn-sm', textContent: '반영비율 링크 복사' });
+        share.onclick = async () => {
+          const ok = await copyText(`${location.origin}/board/?${encodeSetup(subject)}`);
+          showToast(ok ? '링크를 복사했어요. 점수는 담기지 않아요.' : '복사하지 못했어요.');
+        };
+        const remove = el('button', { type: 'button', className: 'btn-ghost btn-sm btn-danger', textContent: '과목 삭제' });
+        remove.onclick = () => {
+          const at = subjects.indexOf(subject);
+          subjects.splice(at, 1);
+          save(); render();
+          showToast(`${subject.name} 과목을 지웠어요.`, { action: '되돌리기', onAction: () => { subjects.splice(Math.min(at, subjects.length), 0, subject); save(); render(); } });
+        };
+        body.append(ladderBox, el('div', { className: 'subject-actions' }, share, remove));
+        card.append(body);
+        paintSummary(card, subject);
+        return card;
+      }
+
+      const md = ymd => `${+ymd.slice(4, 6)}월 ${+ymd.slice(6, 8)}일`;
+
+      function paintTop() {
+        const outlooks = subjects.map(subject => ({ subject, outlook: outlookOf(subject) }));
+        const done = outlooks.filter(({ outlook }) => outlook && (outlook.grade || outlook.best?.need === 0)).length;
+        // 가장 수월한 등급 올리기: 지금 지키는 등급보다 높은 등급을 노릴 수 있는 과목 중 필요한 평균 점수가 가장 낮은 과목
+        const climb = outlooks.filter(({ outlook }) => outlook?.best && outlook.best.need > 0 && outlook.best.grade !== outlook.floor)
+          .sort((a, b) => a.outlook.best.need - b.outlook.best.need)[0];
+        $('topCard').dataset.state = subjects.length || exam ? 'done' : 'empty';
+        if (exam) {
+          $('topLabel').textContent = `다음 시험 · ${exam.name}`;
+          $('topValue').textContent = exam.ongoing ? '진행 중' : `D-${exam.dday}`;
+          $('topUnit').textContent = '';
+        } else {
+          $('topLabel').textContent = '등록한 과목';
+          $('topValue').textContent = String(subjects.length);
+          $('topUnit').textContent = '개';
+        }
+        $('topNote').textContent = climb
+          ? `${climb.subject.name}: 남은 평가 평균 ${formatNumber(climb.outlook.best.need)}점이면 ${climb.outlook.best.grade}`
+          : subjects.length ? '과목을 눌러 점수와 반영비율을 넣어 보세요.' : '과목을 추가하면 지금 점수와 가능한 등급이 여기에 모여요.';
+        if (subjects.length && !climb && done === subjects.length) $('topNote').textContent = '모든 과목의 등급이 정해졌어요.';
+        const parts = [];
+        if (exam) parts.push(exam.start === exam.end ? md(exam.start) : `${md(exam.start)} ~ ${md(exam.end)}`);
+        if (subjects.length) parts.push(`과목 ${subjects.length}개`, `등급 확정 ${done}개`);
+        $('topMeta').textContent = parts.join(' · ');
+        setMiniResult(exam ? (exam.ongoing ? '시험 중' : `D-${exam.dday}`) : subjects.length ? `${subjects.length}과목` : '');
+      }
+
+      function paintSuggest() {
+        const have = new Set(subjects.map(s => s.name));
+        const rest = suggested.filter(name => !have.has(name));
+        $('suggestBox').hidden = !rest.length;
+        $('suggestHint').textContent = '우리 반 시간표에서 찾은 과목이에요. 눌러서 추가하세요.';
+        $('suggestChips').replaceChildren(...rest.map(name => el('button', { type: 'button', className: 'chip chip-btn', textContent: `+ ${name}`, onclick: () => add([name]) })));
+        $('addAllBtn').hidden = rest.length < 2;
+        $('addAllBtn').onclick = () => add(rest);
+      }
+
+      function render() {
+        $('subjectList').replaceChildren(...subjects.map(subjectCard));
+        paintTop();
+        paintSuggest();
+      }
+
+      function add(names) {
+        const have = new Set(subjects.map(s => s.name));
+        const fresh = [...new Set(names.map(name => name.trim().slice(0, 30)).filter(name => name && !have.has(name)))];
+        const room = MAX_SUBJECTS - subjects.length;
+        if (!fresh.length) return showToast(names.length ? '이미 있는 과목이에요.' : '과목 이름을 넣어 주세요.');
+        if (room <= 0) return showToast(`과목은 ${MAX_SUBJECTS}개까지 넣을 수 있어요.`);
+        const added = fresh.slice(0, room).map(newSubject);
+        subjects.push(...added);
+        if (added.length === 1) opened.add(added[0]);
+        save(); render();
+        if (added.length === 1) $('subjectList').lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+
+      $('addForm').addEventListener('submit', event => {
+        event.preventDefault();
+        add([$('subjectInput').value]);
+        $('subjectInput').value = '';
+      });
+
+      // 공유 링크(?n=&p=&e=)로 들어오면 과목과 반영비율을 받는다. 점수는 링크에 없다.
+      const shared = decodeSetup(location.search);
+      if (shared) {
+        history.replaceState(null, '', location.pathname);
+        const old = subjects.find(s => s.name === shared.name);
+        if (!old) {
+          if (subjects.length < MAX_SUBJECTS) {
+            subjects.push(shared); opened.add(shared); save();
+            setTimeout(() => showToast(`${shared.name} 반영비율을 받았어요. 점수만 넣으면 돼요.`, { action: '되돌리기', onAction: () => { subjects.splice(subjects.indexOf(shared), 1); save(); render(); } }), 300);
+          }
+        } else {
+          setTimeout(() => showToast(`${shared.name} 과목이 이미 있어요.`, {
+            action: '받은 비율로 바꾸기',
+            onAction: () => {
+              // 같은 자리의 점수는 남기고 비율만 바꾼다
+              KINDS.forEach(([kind]) => { old[kind] = shared[kind].map((row, i) => ({ score: old[kind][i]?.score || '', weight: row.weight })); });
+              opened.add(old); save(); render();
+            }
+          }), 300);
+        }
+      }
+
+      // 학교·반이 있으면 시간표에서 과목과 시험 날짜를 찾는다
+      let school = null;
+      let requestId = 0;
+      const clampInt = (value, min, max) => Math.min(max, Math.max(min, Math.round(Number(value)) || min));
+      const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+
+      async function loadSchoolData() {
+        if (!school) return;
+        const grade = clampInt($('gradeInput').value, 1, 6);
+        const classNum = clampInt($('classInput').value, 1, 30);
+        const department = $('deptInput').value.trim();
+        saveNeisClass({ grade, classNum, department });
+        const id = ++requestId;
+        const today = new Date();
+        $('neisStatus').textContent = '시간표를 확인하는 중…';
+        const [lessons, events] = await Promise.all([
+          fetchNeisTimetableRange(school, addDays(today, -42), addDays(today, 35), grade, classNum, department).catch(() => null),
+          fetchNeisSchedule(school, today, addDays(today, 120), grade).catch(() => null)
+        ]);
+        if (id !== requestId) return;
+        suggested = timetableSubjects((lessons || []).map(item => item.name));
+        exam = nextExam([...(lessons || []), ...(events || [])], neisYmd(today));
+        $('neisStatus').textContent = !lessons ? '시간표를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+          : suggested.length ? `${grade}학년 ${classNum}반 시간표에서 과목 ${suggested.length}개를 찾았어요.`
+          : '이 반의 최근 시간표가 없어요. (방학이거나 학교가 아직 올리지 않았어요.) 과목 이름을 직접 넣어 주세요.';
+        paintTop();
+        paintSuggest();
+      }
+
+      ['gradeInput', 'classInput', 'deptInput'].forEach(id => $(id).addEventListener('change', loadSchoolData));
+      render();
+      renderSchoolPicker($('schoolPicker'), picked => {
+        school = picked;
+        $('classBox').hidden = !picked;
+        $('schoolHint').hidden = Boolean(picked);
+        if (!picked) { requestId++; suggested = []; exam = null; paintTop(); paintSuggest(); return; }
+        const saved = loadNeisClass();
+        $('gradeInput').value = saved.grade || 1;
+        $('classInput').value = saved.classNum || 1;
+        $('deptInput').value = saved.department || '';
+        $('deptField').hidden = picked.kind !== 'HIGH';
+        loadSchoolData();
+      });
+    })();
+  </script>
+</body>
+</html>
