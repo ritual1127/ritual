@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://naver1.cloud/</loc><lastmod>2026-10-25</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://naver1.cloud/</loc><lastmod>2026-12-11</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://naver1.cloud/rank/</loc><lastmod>2026-12-11</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://naver1.cloud/suneung/</loc><lastmod>2026-11-05</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://naver1.cloud/suneung/</loc><lastmod>2026-12-11</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://naver1.cloud/gpa/</loc><lastmod>2026-12-11</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://naver1.cloud/target-score/</loc><lastmod>2026-12-11</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://naver1.cloud/gpa-converter/</loc><lastmod>2026-12-11</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://naver1.cloud/faq/</loc><lastmod>2026-11-05</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://naver1.cloud/blog/</loc><lastmod>2026-12-11</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://naver1.cloud/blog/suneung-minimum/</loc><lastmod>2026-11-05</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://naver1.cloud/blog/suneung-minimum/</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://naver1.cloud/blog/suneung-absolute-grade/</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://naver1.cloud/blog/performance-exam-weight/</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://naver1.cloud/blog/target-exam-score/</loc><lastmod>2026-10-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -16,8 +16,8 @@
   <url><loc>https://naver1.cloud/blog/five-grade-system/</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://naver1.cloud/blog/five-vs-nine-grade/</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://naver1.cloud/blog/nine-grade-system/</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://naver1.cloud/blog/rank-percentile/</loc><lastmod>2026-10-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://naver1.cloud/blog/tied-rank/</loc><lastmod>2026-10-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://naver1.cloud/blog/rank-percentile/</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://naver1.cloud/blog/tied-rank/</loc><lastmod>2026-12-11</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://naver1.cloud/blog/gpa-average/</loc><lastmod>2026-10-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://naver1.cloud/blog/gpa-scale-conversion/</loc><lastmod>2026-10-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://naver1.cloud/blog/grade-calculation/</loc><lastmod>2026-10-25</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
