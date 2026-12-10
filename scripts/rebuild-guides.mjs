@@ -1,10 +1,35 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 
 // 절대평가 등급표: 1~8등급 원점수 하한과 만점으로 표를 만든다. 함수 선언이라 아래 guides에서 바로 쓸 수 있다.
 function gradeTable(cuts, max) {
   const rows = [...cuts, 0].map((min, i) => `<tr><td>${i + 1}등급</td><td class="num">${min}~${i ? cuts[i - 1] - 1 : max}</td></tr>`).join('');
   return `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">등급</th><th scope="col" class="num">원점수</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+// 5등급제·9등급제 표는 calc-core.js의 RANK_CUTS(계산기와 같은 경계)로 만든다. 숫자를 손으로 옮겨 적지 않는다.
+const core = vm.createContext({});
+vm.runInContext(fs.readFileSync(new URL('../calc-core.js', import.meta.url), 'utf8'), core);
+const RANK_CUTS = vm.runInContext('RANK_CUTS', core);
+const bands = cuts => cuts.map((hi, i) => [i ? cuts[i - 1] : 0, hi]);
+
+function gradeShareTable() {
+  const [nine, five] = [bands(RANK_CUTS[9]), bands(RANK_CUTS[5])];
+  const cell = band => (band ? `${band[1] - band[0]}% (누적 ${band[1]}%)` : '—');
+  const rows = nine.map((band, i) => `<tr><td>${i + 1}등급</td><td class="num">${cell(band)}</td><td class="num">${cell(five[i])}</td></tr>`).join('');
+  return `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">등급</th><th scope="col" class="num">9등급제</th><th scope="col" class="num">5등급제</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function gradeOverlapTable() {
+  const five = bands(RANK_CUTS[5]);
+  const rows = bands(RANK_CUTS[9]).map(([lo, hi], i) => {
+    const hits = five.map(([flo, fhi], j) => ({ j, flo, fhi })).filter(({ flo, fhi }) => lo < fhi && hi > flo);
+    const match = hits.length === 1 ? `${hits[0].j + 1}등급`
+      : hits.map(({ j, flo, fhi }, k) => `${j + 1}등급(${k ? `${flo}% 초과` : `${fhi}% 이하`})`).join('<br>');
+    return `<tr><td>${i + 1}등급</td><td class="num">${lo ? `${lo}% 초과 ` : ''}${hi}% 이하</td><td>${match}</td></tr>`;
+  }).join('');
+  return `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">9등급제</th><th scope="col" class="num">석차백분율</th><th scope="col">겹치는 5등급제 등급</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 // 수행평가 글의 빠른 계산: 홈 계산기의 줄·입력칸 모양을 그대로 쓰고, 계산은 calc-core.js의 quickScore가 한다.
@@ -83,6 +108,7 @@ const guides = [
   },
   {
     slug: 'five-grade-system',
+    updated: '2026-12-11',
     title: '내신 5등급제 구간과 경계 계산법',
     description: '내신 5등급제의 누적 비율 10·34·66·90·100% 구간과 경계값을 석차백분율 예시로 설명합니다.',
     tagline: '5등급제는 석차백분율의 누적 경계 10·34·66·90·100%를 확인합니다.',
@@ -95,11 +121,13 @@ const guides = [
       ['단위수 평균과 개인 과목 등급은 다릅니다', '여러 과목 평균을 낼 때는 과목별 등급에 단위수를 곱해 합산한 뒤 총 단위수로 나눕니다. 한 과목의 석차등급 경계 계산과는 별도 과정입니다.']
     ],
     cta: '/rank/', ctaText: '5등급제로 계산하기',
-    related: [['/blog/nine-grade-system/','내신 9등급제 경계'], ['/blog/tied-rank/','동점자 중간석차 계산']],
+    related: [['/blog/five-vs-nine-grade/','5등급제·9등급제 비교와 대응표'], ['/blog/nine-grade-system/','내신 9등급제 경계'], ['/blog/tied-rank/','동점자 중간석차 계산']],
+    sources: [['https://www.korea.kr/briefing/policyBriefingView.do?newsId=156607888', '교육부, 2028 대학입시제도 개편안 발표(2023-12-27)'], [null, '교육부, 2028 대학입시제도 개편 시안(2023-10-10)']],
     faqs: [['10.0%는 1등급인가요?','이 계산 기준에서는 누적 10% 이하이므로 1등급 구간입니다.'], ['모든 학생에게 5등급제가 적용되나요?','적용 교육과정과 과목에 따라 다를 수 있으므로 학교의 공식 안내를 확인해야 합니다.']]
   },
   {
     slug: 'nine-grade-system',
+    updated: '2026-12-11',
     title: '내신 9등급제 석차백분율 경계표',
     description: '내신 9등급제 누적 경계 4·11·23·40·60·77·89·96·100%와 경계 바로 앞뒤 사례를 정리합니다.',
     tagline: '9등급제는 4%부터 100%까지 아홉 개 누적 구간으로 나눕니다.',
@@ -112,8 +140,29 @@ const guides = [
       ['등급 평균은 단위수를 반영', '국어 2등급 4단위와 영어 4등급 2단위를 단순 평균하면 3이지만, 단위수 가중평균은 (2×4 + 4×2)÷6 = 2.67입니다.']
     ],
     cta: '/rank/', ctaText: '9등급제로 계산하기',
-    related: [['/blog/five-grade-system/','내신 5등급제 구간'], ['/blog/rank-percentile/','석차백분율 구하는 법']],
+    related: [['/blog/five-vs-nine-grade/','5등급제·9등급제 비교와 대응표'], ['/blog/five-grade-system/','내신 5등급제 구간'], ['/blog/rank-percentile/','석차백분율 구하는 법']],
+    sources: [[null, '시·도교육청 고등학교 학업성적관리 시행지침(석차등급 산출 기준)']],
     faqs: [['상위 4%는 모두 1등급인가요?','이 계산 기준에서는 중간석차 백분율이 4% 이하인 구간을 1등급으로 봅니다.'], ['등급 경계에서 반올림하나요?','임의로 먼저 반올림하지 말고 계산된 백분율과 학교의 공식 처리 기준을 확인하세요.']]
+  },
+  {
+    slug: 'five-vs-nine-grade',
+    date: '2026-12-11',
+    title: '내신 5등급제·9등급제 비교와 백분율 대응표',
+    description: '내신 5등급제와 9등급제의 등급별 비율을 비교하고, 공식 환산표 대신 석차백분율로 두 제도의 등급이 어디서 겹치는지 대응표로 보여 줍니다.',
+    tagline: '두 등급을 바꿔 주는 공식 환산표는 없지만, 같은 석차백분율이 각 제도에서 몇 등급인지는 비교할 수 있습니다.',
+    intro: '2025년에 고등학교에 입학한 학생부터 내신 석차등급이 9등급에서 5등급으로 바뀌었습니다. 형제나 선배의 9등급 성적과 내 5등급 성적을 견주고 싶을 때가 많은데, 한쪽을 다른 쪽으로 바꾸는 공식 환산표는 없습니다. 대신 두 등급의 바탕인 석차백분율로 보면 어느 구간이 서로 겹치는지 확인할 수 있습니다.',
+    sections: [
+      ['두 제도의 등급별 비율', `<p>9등급제는 상위 4%까지가 1등급이고, 5등급제는 상위 10%까지가 1등급입니다. 등급 수가 줄어든 만큼 한 등급에 들어가는 학생 비율이 커졌습니다.</p>${gradeShareTable()}`],
+      ['석차백분율로 본 대응표', `<p>9등급제의 각 등급 구간이 5등급제의 어느 등급과 겹치는지 정리했습니다. 한 구간이 두 등급에 걸치면 갈리는 경계 백분율을 함께 적었습니다.</p>${gradeOverlapTable()}`],
+      ['예시 1: 석차백분율 8%', '수강자 100명 중 중간석차가 8등이면 석차백분율은 8%입니다. 9등급제로는 4% 초과 11% 이하라 2등급이고, 5등급제로는 10% 이하라 1등급입니다.'],
+      ['예시 2: 석차백분율 35%', '수강자 200명 중 중간석차가 70등이면 35%입니다. 9등급제로는 23% 초과 40% 이하인 4등급, 5등급제로는 34% 초과 66% 이하인 3등급입니다. 34% 경계 바로 뒤라 한두 명 차이로 5등급제 등급이 갈립니다.'],
+      ['어느 제도가 누구에게 적용되나요?', '2025년 고등학교 입학생부터 5등급 상대평가 등급과 성취도(A~E)를 함께 적습니다. 그 전에 입학한 학생은 9등급제로 졸업합니다. 사회·과학 융합선택 과목처럼 석차등급 없이 성취도만 적는 과목도 있습니다.'],
+      ['대학은 두 등급을 어떻게 보나요?', '5등급 성적을 어떻게 반영할지, 원점수·성취도·이수 과목을 얼마나 함께 볼지는 대학이 정합니다. 이 글의 대응표는 위치를 비교하는 참고용이니, 지원할 대학의 모집요강을 꼭 확인하세요.']
+    ],
+    cta: '/rank/', ctaText: '내 석차로 등급 계산하기',
+    related: [['/blog/five-grade-system/','내신 5등급제 구간과 경계'], ['/blog/nine-grade-system/','내신 9등급제 경계표'], ['/blog/rank-percentile/','석차백분율 구하는 법']],
+    faqs: [['9등급제 2등급은 5등급제 몇 등급인가요?','석차백분율이 10% 이하면 5등급제 1등급, 10% 초과 11% 이하면 2등급 구간과 겹칩니다. 같은 2등급이라도 백분율에 따라 다릅니다.'], ['5등급제 1등급은 9등급제로 몇 등급인가요?','5등급제 1등급(10% 이하)은 9등급제 1등급(4% 이하)이나 2등급(4% 초과 11% 이하)과 겹칩니다. 석차백분율을 알아야 정확히 말할 수 있습니다.'], ['대학은 5등급을 9등급으로 바꿔서 보나요?','정해진 환산 방식은 없습니다. 대학마다 모집요강에서 내신 반영 방법을 따로 정하니 지원할 대학의 요강을 확인하세요.']],
+    sources: [['https://www.korea.kr/briefing/policyBriefingView.do?newsId=156607888', '교육부, 2028 대학입시제도 개편안 발표(2023-12-27)'], [null, '교육부, 2028 대학입시제도 개편 시안(2023-10-10)']]
   },
   {
     slug: 'rank-percentile',
@@ -205,6 +254,8 @@ const guides = [
   {
     slug: 'suneung-absolute-grade',
     date: '2026-11-05',
+    updated: '2026-12-11',
+    sources: [[null, '한국교육과정평가원, 대학수학능력시험 시행 기본계획(영어·한국사 절대평가 등급 구분 점수)']],
     title: '수능 영어·한국사 절대평가 등급표',
     description: '수능 영어는 원점수 10점 간격, 한국사는 5점 간격으로 등급이 정해집니다. 등급별 원점수 구간표와 제2외국어·한문 기준, 표준점수가 없는 이유, 대학 반영 방식을 정리합니다.',
     tagline: '영어·한국사는 다른 수험생 성적과 상관없이 원점수 구간만으로 등급이 정해집니다.',

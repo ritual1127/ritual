@@ -5,7 +5,14 @@
     <link>https://naver1.cloud/blog/</link>
     <description>내신, 목표점수, 석차백분율, 수능 최저와 GPA 계산을 숫자 예시로 설명합니다.</description>
     <language>ko</language>
-    <lastBuildDate>Thu, 05 Nov 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Fri, 11 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <item>
+      <title>내신 5등급제·9등급제 비교와 백분율 대응표</title>
+      <link>https://naver1.cloud/blog/five-vs-nine-grade/</link>
+      <guid>https://naver1.cloud/blog/five-vs-nine-grade/</guid>
+      <pubDate>Fri, 11 Dec 2026 09:00:00 +0900</pubDate>
+      <description>내신 5등급제와 9등급제의 등급별 비율을 비교하고, 석차백분율로 두 제도의 등급이 어디서 겹치는지 대응표로 보여 줍니다.</description>
+    </item>
     <item>
       <title>수능 최저학력기준 계산법: 등급 합·탐구 평균·한국사</title>
       <link>https://naver1.cloud/blog/suneung-minimum/</link>
@@ -21,7 +28,7 @@
       <description>영어 10점 간격, 한국사 5점 간격 원점수 등급표와 제2외국어·한문 기준을 정리합니다.</description>
     </item>
     <item>
-      <title>수행평가·지필고사 반영비율 계산법</title>
+      <title>수행평가·지필고사 반영비율 계산법과 점수 계산기</title>
       <link>https://naver1.cloud/blog/performance-exam-weight/</link>
       <guid>https://naver1.cloud/blog/performance-exam-weight/</guid>
       <pubDate>Sun, 09 Aug 2026 20:00:00 +0900</pubDate>
