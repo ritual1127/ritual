@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <title>목표점수 계산기 - 남은 시험에서 몇 점 받아야 할까?</title>
-  <meta name="description" content="지금까지 본 수행평가와 시험의 점수·반영 비율을 입력하면 남은 시험에서 몇 점을 받아야 하는지 계산합니다.">
+  <title>목표점수 계산기 - 기말고사 몇 점 받아야 할까? | 성적 계산기</title>
+  <meta name="description" content="지금까지 본 수행평가·중간고사 점수와 반영비율을 넣으면 기말고사 등 남은 시험에서 목표 점수까지 몇 점이 필요한지 계산합니다.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://naver1.cloud/target-score/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="남은 시험에서 몇 점 받아야 할까?">
-  <meta property="og:description" content="지금까지 받은 점수와 반영 비율을 입력해 남은 시험의 필요 점수를 확인하세요.">
+  <meta property="og:title" content="목표점수 계산기 - 기말고사 몇 점 받아야 할까?">
+  <meta property="og:description" content="지금까지 받은 점수와 반영비율로 기말고사 등 남은 시험의 필요 점수를 확인하세요.">
   <meta property="og:url" content="https://naver1.cloud/target-score/">
   <meta property="og:site_name" content="성적계산기">
   <meta property="og:image" content="https://naver1.cloud/og.png?v=7">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="목표점수 계산기">
-  <meta name="twitter:description" content="남은 시험에서 몇 점을 받아야 하는지 바로 계산합니다.">
+  <meta name="twitter:title" content="목표점수 계산기 - 기말고사 몇 점 받아야 할까?">
+  <meta name="twitter:description" content="기말고사 등 남은 시험에서 몇 점을 받아야 하는지 바로 계산합니다.">
   <meta name="twitter:image" content="https://naver1.cloud/og.png?v=7">
   <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="../styles.css?v=20261211">
   <script src="../site-nav.js?v=20261211"></script>
   <script src="../assistant.js?v=20261211" defer></script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"목표점수 계산기","description":"지금까지 받은 점수로 남은 시험에서 필요한 점수를 계산합니다.","url":"https://naver1.cloud/target-score/","applicationCategory":"EducationalApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"목표점수 계산기","description":"지금까지 받은 점수로 기말고사 등 남은 시험에서 필요한 점수를 계산합니다.","url":"https://naver1.cloud/target-score/","applicationCategory":"EducationalApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
 </head>
 <body data-app="target">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -54,11 +54,12 @@
 
   <main id="main" class="page">
     <header class="page-head">
-      <h1>남은 시험에서 몇 점 받아야 할까?</h1>
+      <h1>목표점수 계산기</h1>
       <button type="button" class="btn-ghost btn-sm reset-btn" id="resetBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3"/><path d="M3.5 4v5h5"/></svg>초기화</button>
     </header>
     <nav class="tool-seg" aria-label="같은 종류 도구" style="--n:6"><a href="/">수행·지필</a><a href="/target-score/" aria-current="page">목표점수</a><a href="/rank/">내신등급</a><a href="/suneung/">수능</a><a href="/gpa/">학점</a><a href="/gpa-converter/">GPA 환산</a></nav>
     <script src="../season.js?v=20261211"></script>
+    <p class="page-lede">지금까지 받은 점수로 남은 시험(중간·기말고사)에서 목표까지 몇 점이 필요한지 계산해요.</p>
 
     <div class="calc">
       <form class="input-stack" id="targetForm" novalidate>
@@ -148,7 +149,15 @@
     <section class="note" aria-labelledby="howTitle">
       <h2 id="howTitle">남은 시험 점수 계산법</h2>
       <p>이미 본 평가의 점수에 각각 반영 비율을 곱해 더한 뒤, 목표 성적까지 모자란 점수를 남은 시험 비율로 나눕니다.</p>
+      <h2 id="useTitle">사용법</h2>
+      <ol>
+        <li>목표 점수나 목표 등급(A~E)을 정해요.</li>
+        <li>이미 본 수행평가·중간고사의 점수와 반영비율을 넣어요.</li>
+        <li>기말고사처럼 남은 시험의 반영비율을 넣으면 필요한 점수가 나와요.</li>
+      </ol>
+      <p>A~E 기준 점수는 학교·과목 평가계획마다 다를 수 있으니 확인하세요.</p>
       <a class="more-link" href="/blog/target-exam-score/">쉬운 계산법 읽기</a>
+      <a class="more-link" href="/rank/">내신 석차등급 계산기</a>
     </section>
   </main>
 

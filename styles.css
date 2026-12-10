@@ -533,6 +533,9 @@ details.formula p { margin-top: 4px; padding: 12px 14px; border-radius: 11px; ba
 .note h2 { margin-top: 24px; font-size: 19px; letter-spacing: -.01em; color: var(--ink); }
 .note h2:first-child { margin-top: 0; }
 .note p { margin-top: 8px; font-size: 15px; line-height: 1.6; }
+.note ol { margin-top: 8px; padding-left: 1.3em; font-size: 15px; line-height: 1.6; max-width: 584px; }
+.note .more-link { margin-right: 20px; }
+.page-lede { margin: 0 0 20px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 .note strong { font-weight: 600; color: var(--ink); }
 /* 긴 글은 한 줄이 너무 길어지지 않게: 넓은 화면에서 줄 끝까지 눈이 멀어지지 않도록. 도구 본문과 표는 입력 칸 폭(584px)에 맞춘다 */
 .note p, .note .table-wrap { max-width: 584px; }
