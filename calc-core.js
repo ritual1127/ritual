@@ -32,6 +32,16 @@ function weightedSum(items) {
   return roundFloat(items.reduce((sum, { score, weight }) => sum + score * weight, 0) / 100);
 }
 
+// 가이드 글의 빠른 계산: 빈 칸·범위 밖 행은 빼고, 비율 합계가 100일 때만 등급을 낸다.
+function quickScore(rows) {
+  const valid = rows.filter(({ score, weight }) => Number.isFinite(score) && Number.isFinite(weight)
+    && score >= 0 && score <= 100 && weight > 0 && weight <= 100);
+  if (!valid.length) return null;
+  const score = weightedSum(valid);
+  const total = roundFloat(valid.reduce((sum, { weight }) => sum + weight, 0));
+  return { score, total, grade: Math.abs(total - 100) < 1e-9 ? gradeFor(score) : null };
+}
+
 // 필요 점수는 덜 보여주면 안 되므로 소수 둘째 자리에서 올림한다.
 function ceil2(value) { return Math.ceil(value * 100 - 1e-7) / 100; }
 
