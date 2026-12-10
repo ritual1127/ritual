@@ -985,8 +985,8 @@ a.tools-row:hover, a.assist-dock-btn:hover { text-decoration: none; }
   border: 1px solid var(--field-line); border-radius: 12px; background: var(--canvas); color: var(--ink); font-size: 15px; line-height: 1.45;
   transition: background-color .15s, border-color .15s;
 }
-.quiz-choice:not(:disabled):hover { background: var(--parchment); }
-.quiz-choice:disabled { cursor: default; color: var(--ink-2); }
+.quiz-choice:not([aria-disabled="true"]):hover { background: var(--parchment); }
+.quiz-choice[aria-disabled="true"] { cursor: default; color: var(--ink-2); }
 .quiz-no { flex: none; font-weight: 600; }
 .quiz-choice[data-state="right"] { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); color: var(--ink); font-weight: 600; }
 .quiz-choice[data-state="wrong"] { border-color: var(--bad); background: var(--bad-soft); color: var(--ink); }

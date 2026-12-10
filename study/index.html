@@ -136,13 +136,23 @@
       async function pdfText(file) {
         const pdfjs = await import(PDFJS + 'pdf.min.mjs');
         pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
-        const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-        let out = '';
-        for (let i = 1; i <= pdf.numPages && out.length < MAX; i++) {
-          const content = await (await pdf.getPage(i)).getTextContent();
-          out += content.items.map(item => item.str + (item.hasEOL ? '\n' : ' ')).join('') + '\n';
+        // 한글 PDF 일부(옛 한컴·워드 내보내기)는 CMap이 있어야 글자를 읽는다. 다 읽으면 작업자를 닫는다.
+        const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer(), cMapUrl: PDFJS.replace('legacy/build/', 'cmaps/'), cMapPacked: true }).promise;
+        try {
+          let out = '';
+          for (let i = 1; i <= Math.min(pdf.numPages, 60) && out.length < MAX; i++) {
+            const content = await (await pdf.getPage(i)).getTextContent();
+            out += content.items.map(item => item.str + (item.hasEOL ? '\n' : ' ')).join('') + '\n';
+          }
+          return out;
+        } finally {
+          pdf.destroy();
         }
-        return out;
+      }
+      // 한글 TXT는 UTF-8이 아니면(메모장 ANSI) EUC-KR로 읽는다
+      async function plainText(file) {
+        const bytes = await file.arrayBuffer();
+        try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('euc-kr').decode(bytes); }
       }
       $('fileBtn').onclick = () => $('fileInput').click();
       $('fileInput').addEventListener('change', async () => {
@@ -155,7 +165,7 @@
         $('fileBtn').disabled = true;
         $('fileBtn').textContent = '읽는 중…';
         try {
-          const text = (isPdf ? await pdfText(file) : await file.text()).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+          const text = (isPdf ? await pdfText(file) : await plainText(file)).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
           if (text.length < 20) showToast(isPdf ? '글자를 읽을 수 없는 PDF예요(스캔본·사진). 글을 직접 붙여 넣어 주세요.' : '파일에 글이 없어요.');
           else { input.value = text.slice(0, MAX * 2); paintCount(); showToast('파일에서 글을 가져왔어요.'); }
         } catch {
@@ -194,9 +204,11 @@
           const why = el('p', { className: 'quiz-why', hidden: true });
           const buttons = item.choices.map((choice, ci) => {
             const b = el('button', { type: 'button', className: 'quiz-choice' }, el('span', { className: 'quiz-no', textContent: '①②③④'[ci] }), el('span', { textContent: choice }));
+            // disabled는 누른 버튼의 키보드 포커스를 잃게 해서 aria-disabled로 막는다
             b.onclick = () => {
+              if (b.getAttribute('aria-disabled') === 'true') return;
               const ok = ci === item.answer;
-              buttons.forEach((other, oi) => { other.disabled = true; if (oi === item.answer) other.dataset.state = 'right'; });
+              buttons.forEach((other, oi) => { other.setAttribute('aria-disabled', 'true'); if (oi === item.answer) other.dataset.state = 'right'; });
               if (!ok) b.dataset.state = 'wrong';
               b.setAttribute('aria-pressed', 'true');
               why.hidden = false;
@@ -246,7 +258,8 @@
         if (data?.mode === 'summary' && Array.isArray(data.points)) showSummary(data);
         else if (data?.mode === 'quiz' && Array.isArray(data.questions)) showQuiz(data);
         else show('만들지 못했어요', [el('p', { className: 'status', textContent: message || '지금은 AI가 자료를 정리하기 어려워요. 잠시 후 다시 해 주세요.' })]);
-        $('resultTitle').focus({ preventScroll: true });
+        // 기다리는 동안 다른 곳(자료 칸 등)으로 옮겨 갔으면 포커스를 빼앗지 않는다
+        if (document.activeElement === document.body || document.activeElement === $('studySubmit')) $('resultTitle').focus({ preventScroll: true });
       });
 
       paintCount();

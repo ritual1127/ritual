@@ -1,6 +1,6 @@
 // 공용 도구: 응답·시간·해시·정리 함수. Workers와 Node(feedback-api/test.mjs) 둘 다에서 돈다.
 export const DAY = 86400000;
-const ALLOWED_ORIGINS = new Set(['https://naver1.cloud', 'http://127.0.0.1:8765', 'http://localhost:8765']);
+export const ALLOWED_ORIGINS = new Set(['https://naver1.cloud', 'http://127.0.0.1:8765', 'http://localhost:8765']);
 
 export function corsHeaders(origin) {
   return {

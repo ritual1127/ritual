@@ -288,6 +288,42 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
   const failed = await call(down, '/study', { body: { mode: 'summary', text: MATERIAL } });
   assert.equal(failed.status, 503);
   assert.match((await failed.json()).error, /잠시 후/);
+  // 모델이 형식을 조금 어겨도 살린다: 앞뒤 설명 속 중괄호, 배열만 낸 답, 정답을 번호·①·마침표로 쓴 답, 보기 앞 번호
+  assert.deepEqual(parseJsonLoose('형식 {예시}입니다. {"a":{"b":1}} 끝'), { a: { b: 1 } });
+  assert.deepEqual(cleanStudy('quiz', parseJsonLoose('[{"q":"q","choices":["a","b","c","d"],"answer":"a"}]')).questions.length, 1);
+  const forms = [['2', '나'], [2, '나'], ['②', '나'], ['2번', '나'], ['나.', '나'], ['② 나', '나']];
+  for (const [answer, want] of forms) {
+    const got = cleanStudy('quiz', { questions: [{ q: 'q', choices: ['가', '나', '다', '라'], answer }] });
+    assert.equal(got?.questions[0].choices[got.questions[0].answer], want, String(answer));
+  }
+  assert.equal(cleanStudy('quiz', { questions: [{ q: 'q', choices: ['가', '나', '다', '라'], answer: 0 }] }), null);
+  const numbered = cleanStudy('quiz', { questions: [{ q: 'q', choices: ['① 엽록체', '② 핵', '③ 리보솜', '④ 액포'], answer: '① 엽록체' }] }).questions[0];
+  assert.deepEqual([...numbered.choices].sort(), ['리보솜', '액포', '엽록체', '핵']);
+  assert.equal(numbered.choices[numbered.answer], '엽록체');
+  assert.deepEqual([...cleanStudy('quiz', { questions: [{ q: 'q', choices: ['1. 가', '2) 나', '(3) 다', 'D. 라'], answer: '가' }] }).questions[0].choices].sort(), ['가', '나', '다', '라']);
+
+  // 다른 사이트에서 부르면 AI를 돌리지 않는다(무료 한도 보호)
+  const guarded = makeEnv({ AI: { calls: [], async run() { this.calls.push(1); return { response: reply }; } } });
+  assert.equal((await call(guarded, '/study', { body: { mode: 'quiz', text: MATERIAL }, origin: 'https://evil.example' })).status, 403);
+  assert.equal(guarded.AI.calls.length, 0);
+  // 하루 전체 한도를 넘으면 AI를 돌리지 않는다
+  const capped = makeEnv({ STUDY_DAILY: '2', AI: { calls: [], async run() { this.calls.push(1); return { response: reply }; } } });
+  for (let i = 0; i < 2; i++) assert.equal((await call(capped, '/study', { body: { mode: 'quiz', text: MATERIAL } })).status, 200);
+  const over = await call(capped, '/study', { body: { mode: 'quiz', text: MATERIAL } });
+  assert.equal(over.status, 503);
+  assert.match((await over.json()).error, /내일/);
+  assert.equal(capped.AI.calls.length, 2);
+  // 추적 안 함(GPC·DNT)이면 통계에 남기지 않는다
+  const quiet = makeEnv({ AI: { async run() { return { response: reply }; } } });
+  const c = ctx();
+  await worker.fetch(new Request('https://api.test/study', { method: 'POST', headers: { 'User-Agent': CHROME, 'CF-Connecting-IP': '1.2.3.4', Origin: 'https://naver1.cloud', 'Sec-GPC': '1' }, body: JSON.stringify({ mode: 'quiz', text: MATERIAL }) }), quiet, c);
+  await c.done();
+  assert.equal(quiet.DB.db.prepare('SELECT COUNT(*) AS n FROM events').get().n, 0);
+  // 첫 모델이 멈추면 정해진 시간 뒤 다음 모델로
+  const hung = makeEnv({ STUDY_TIMEOUT_MS: '30', AI: { calls: [], async run(model) { this.calls.push(model); if (this.calls.length === 1) return new Promise(() => {}); return { response: reply }; } } });
+  assert.equal((await call(hung, '/study', { body: { mode: 'quiz', text: MATERIAL } })).status, 200);
+  assert.equal(hung.AI.calls.length, 2);
+
   // 너무 긴 자료는 6000자까지만 보낸다
   const long = makeEnv({ AI: { calls: [], async run(model, input) { this.calls.push(input); return { response: reply }; } } });
   await call(long, '/study', { body: { mode: 'quiz', text: '가'.repeat(9000) } });
