@@ -19,6 +19,8 @@
 - 🤖 **AI 성적분석 (베타)** — 강점/약점 과목, 성적 추이 자동 요약
 - 🍱 **[오늘의 급식](https://naver1.cloud/todayfood)** — 학교 이름 검색 한 번으로 조식·중식·석식 확인
 - 📅 **[오늘의 시간표](https://naver1.cloud/todayclass)** — 학년·반 입력으로 오늘 시간표 확인
+- 📊 **[내 성적판](https://naver1.cloud/board/)** — 시간표 과목마다 반영비율·점수를 저장해 지금 점수·가능한 등급·시험 D-day를 한 화면에
+- 📖 **[공부자료 정리](https://naver1.cloud/study/)** — 붙여 넣은 글·PDF를 AI가 요약하고 예상 문제로 만들기
 - 🌙 다크모드 자동 대응, 홈 화면에 앱처럼 설치(PWA)
 
 ## 🛠 기술 스택
@@ -33,6 +35,8 @@ styles.css           공용 디자인 시스템
 neis-common.js       NEIS 급식/시간표 공용 로직
 todayfood/           오늘의 급식 페이지
 todayclass/          오늘의 시간표 페이지
+board/               내 성적판 페이지
+study/               공부자료 정리 페이지(AI는 feedback-api Worker의 /study)
 manifest.json        PWA 매니페스트
 ```
 
