@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>한눈에 보는 성적 계산기</title>
+<!-- 홍보용 요약본. node scripts/build-intro.mjs 가 {{…}} 값과 앱 아이콘 CSS를 채워 service-intro-summary.pdf로 굽는다. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  @page { size: 297mm 210mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: 'Pretendard Variable', sans-serif; color: #1d1d1f; letter-spacing: -.02em; word-break: keep-all; }
+  .slide { position: relative; width: 297mm; height: 210mm; padding: 20mm 22mm; overflow: hidden; break-after: page; background: #fff; }
+  .slide:last-child { break-after: auto; }
+  .slide.gray { background: #f5f5f7; }
+  .eyebrow { margin: 0 0 3mm; font-size: 12pt; font-weight: 600; color: #0071e3; }
+  h1 { margin: 0; font-size: 44pt; line-height: 1.12; font-weight: 800; letter-spacing: -.035em; }
+  h2 { margin: 0; font-size: 30pt; line-height: 1.18; font-weight: 800; letter-spacing: -.03em; }
+  .lead { margin: 5mm 0 0; font-size: 15pt; line-height: 1.5; color: #48484d; }
+  .foot { position: absolute; left: 22mm; right: 22mm; bottom: 10mm; display: flex; justify-content: space-between; font-size: 9pt; color: #86868b; }
+  /*{{app-icons}}*/
+  .app-icon { width: 14mm; height: 14mm; }
+
+  .cover { display: grid; grid-template-columns: 1fr 76mm; gap: 12mm; align-items: center; height: 100%; }
+  .brand { display: flex; align-items: center; gap: 3.5mm; margin-bottom: 14mm; font-size: 15pt; font-weight: 700; }
+  .brand img { width: 11mm; height: 11mm; border-radius: 2.6mm; }
+  .chips { display: flex; gap: 2.5mm; margin-top: 9mm; }
+  .chips span { padding: 2mm 4.5mm; border-radius: 99px; background: #f5f5f7; font-size: 12pt; font-weight: 600; }
+  .url { display: flex; align-items: center; gap: 5mm; margin-top: 12mm; }
+  .url img { width: 24mm; height: 24mm; }
+  .url b { display: block; font-size: 20pt; letter-spacing: -.02em; }
+  .url small { font-size: 10.5pt; color: #6e6e73; }
+  .phone { width: 76mm; border-radius: 9mm; border: 2.2mm solid #1d1d1f; box-shadow: 0 6mm 14mm rgba(0,0,0,.16); }
+
+  .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; margin-top: 10mm; }
+  .tool { padding: 6mm 5.5mm; border-radius: 5mm; background: #fff; }
+  .tool b { display: block; margin-top: 4mm; font-size: 14pt; }
+  .tool span { display: block; margin-top: 1.5mm; font-size: 10.5pt; line-height: 1.45; color: #6e6e73; }
+
+  .shots { display: flex; gap: 7mm; justify-content: center; margin-top: 9mm; }
+  .shots figure { margin: 0; width: 44mm; text-align: center; }
+  .shots img { width: 100%; border-radius: 5.5mm; border: 1.4mm solid #1d1d1f; }
+  .shots figcaption { margin-top: 3mm; font-size: 11pt; font-weight: 600; }
+  .shots figcaption small { display: block; margin-top: .6mm; font-size: 9.5pt; font-weight: 400; color: #6e6e73; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; margin-top: 11mm; }
+  .stat { padding: 7mm 6mm; border-radius: 5mm; background: #fff; }
+  .stat b { display: block; font-size: 34pt; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .stat b small { font-size: 15pt; margin-left: .6mm; }
+  .stat span { display: block; margin-top: 3mm; font-size: 11pt; line-height: 1.45; color: #48484d; }
+  .week { margin-top: 7mm; padding: 6mm 7mm 4mm; border-radius: 5mm; background: #fff; }
+  .week p { margin: 0 0 7mm; font-size: 11pt; font-weight: 600; }
+  .week .bars { display: flex; gap: 3mm; height: 30mm; }
+  .week .bars div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .week .bars i { position: relative; width: 100%; border-radius: 1.6mm 1.6mm 0 0; background: #d2d2d7; }
+  .week .bars i.now { background: #0071e3; }
+  .week .bars span { position: absolute; top: -4.5mm; left: 0; right: 0; font-size: 8.5pt; font-style: normal; text-align: center; color: #48484d; }
+  .week .bars small { margin-top: 1.5mm; font-size: 8pt; color: #86868b; }
+  .note { margin-top: 5mm; font-size: 9pt; color: #86868b; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 10mm; }
+  .card { padding: 8mm; border-radius: 5mm; background: #f5f5f7; }
+  .card h3 { display: flex; align-items: center; gap: 3.5mm; margin: 0 0 4mm; font-size: 16pt; }
+  .card h3 .app-icon { width: 10mm; height: 10mm; }
+  .card ul { margin: 0; padding-left: 5mm; font-size: 11.5pt; line-height: 1.7; color: #3a3a3c; }
+  .steps { display: flex; gap: 2.5mm; margin: 0 0 4mm; }
+  .steps span { flex: 1; padding: 2.5mm; border-radius: 3mm; background: #fff; font-size: 10pt; text-align: center; }
+  .steps b { display: block; font-size: 10.5pt; }
+  .cta { display: flex; align-items: center; justify-content: space-between; margin-top: 9mm; padding: 7mm 9mm; border-radius: 5mm; background: #1d1d1f; color: #fff; }
+  .cta b { font-size: 19pt; }
+  .cta span { display: block; margin-top: 1.5mm; font-size: 11pt; color: #c7c7cc; }
+  .cta img { width: 26mm; height: 26mm; border-radius: 2mm; background: #fff; padding: 1.2mm; }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <div class="cover">
+    <div>
+      <div class="brand"><img src="../../icon-192.png" alt="">성적 계산기</div>
+      <h1>성적, 넣는 순간<br>바로 계산.</h1>
+      <p class="lead">수행평가·지필고사·내신 등급·수능 최저·학점,<br>급식·시간표까지 한곳에서.</p>
+      <div class="chips"><span>무료</span><span>가입 없음</span><span>광고 없음</span><span>성적은 내 기기에만</span></div>
+      <div class="url"><img src="img/qr.png" alt="gradecal.kr QR 코드"><div><b>gradecal.kr</b><small>휴대폰 카메라로 QR을 비추면 바로 열려요</small></div></div>
+    </div>
+    <img class="phone" src="img/score.jpg" alt="휴대폰 화면의 수행·지필 계산기">
+  </div>
+</section>
+
+<section class="slide gray">
+  <p class="eyebrow">도구 8가지</p>
+  <h2>학기 내내 필요한 계산, 한곳에.</h2>
+  <div class="tools">
+    <div class="tool"><i class="app-icon" data-app="score"></i><b>수행·지필 계산기</b><span>점수와 반영비율로 최종 점수와 A~E 성취도</span></div>
+    <div class="tool"><i class="app-icon" data-app="target"></i><b>목표점수 계산기</b><span>남은 시험에서 받아야 할 점수</span></div>
+    <div class="tool"><i class="app-icon" data-app="rank"></i><b>석차등급 계산기</b><span>석차로 9·5등급과 평균 등급</span></div>
+    <div class="tool"><i class="app-icon" data-app="suneung"></i><b>수능 최저 계산기</b><span>가채점 등급으로 최저 충족 확인</span></div>
+    <div class="tool"><i class="app-icon" data-app="gpa"></i><b>학점 계산기</b><span>평점평균, 4.5·4.3·4.0 만점</span></div>
+    <div class="tool"><i class="app-icon" data-app="convert"></i><b>GPA 환산기</b><span>만점 기준 사이 비례 환산</span></div>
+    <div class="tool"><i class="app-icon" data-app="food"></i><b>오늘의 급식·학식</b><span>전국 학교 급식, 대학 학식, 매일 알림</span></div>
+    <div class="tool"><i class="app-icon" data-app="class"></i><b>우리학교 시간표</b><span>하루·한 주 시간표, 링크로 공유</span></div>
+  </div>
+  <div class="foot"><span>성적 계산기</span><span>gradecal.kr</span></div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">이렇게 써요</p>
+  <h2>버튼 없이, 입력하면 바로 결과.</h2>
+  <div class="shots">
+    <figure><img src="img/target.jpg" alt=""><figcaption>목표점수<small>기말에서 몇 점 받아야 A?</small></figcaption></figure>
+    <figure><img src="img/rank.jpg" alt=""><figcaption>석차등급<small>과목별 등급과 평균</small></figcaption></figure>
+    <figure><img src="img/suneung.jpg" alt=""><figcaption>수능 최저<small>3합 6 충족 여부</small></figcaption></figure>
+    <figure><img src="img/food.jpg" alt=""><figcaption>급식·학식<small>학교 한 번만 고르면 끝</small></figcaption></figure>
+  </div>
+  <div class="foot"><span>성적 계산기</span><span>gradecal.kr</span></div>
+</section>
+
+<section class="slide gray">
+  <p class="eyebrow">숫자로 보면</p>
+  <h2>학생들이 직접 찾아오는 계산기.</h2>
+  <div class="stats">
+    <div class="stat"><b>238<small>명</small></b><span>이번 주 방문자<br>첫 주 9명에서</span></div>
+    <div class="stat"><b>13<small>배</small></b><span>구글 검색 클릭<br>첫 4주 28 → 최근 4주 364</span></div>
+    <div class="stat"><b>1.5<small>위</small></b><span>'수행평가 점수 계산기'<br>구글 평균 순위</span></div>
+    <div class="stat"><b>56<small>%</small></b><span>휴대폰 이용 비율<br>휴대폰에 맞춘 화면</span></div>
+  </div>
+  <div class="week"><p>주간 방문자(명)</p><div class="bars"><div><i style="height:3.8%"><span>9</span></i><small>9/24</small></div><div><i style="height:10.9%"><span>26</span></i><small>9/28</small></div><div><i style="height:5.5%"><span>13</span></i><small>10/5</small></div><div><i style="height:11.3%"><span>27</span></i><small>10/12</small></div><div><i style="height:19.7%"><span>47</span></i><small>10/19</small></div><div><i style="height:21.4%"><span>51</span></i><small>10/26</small></div><div><i style="height:34.9%"><span>83</span></i><small>11/2</small></div><div><i style="height:26.5%"><span>63</span></i><small>11/9</small></div><div><i style="height:38.2%"><span>91</span></i><small>11/16</small></div><div><i style="height:67.6%"><span>161</span></i><small>11/23</small></div><div><i style="height:76.5%"><span>182</span></i><small>11/30</small></div><div><i style="height:100.0%" class="now"><span>238</span></i><small>12/7</small></div></div></div>
+  <p class="note">자료: 구글 서치 콘솔(2026. 9. 9.~12. 8.), 자체 익명 통계(쿠키·IP 없이 집계, 2026. 9. 24.~{{date_dot}}, 첫 주 4일·마지막 주 5일치)</p>
+  <div class="foot"><span>성적 계산기</span><span>gradecal.kr</span></div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">믿고 쓰도록</p>
+  <h2>물어보면 1초, 성적은 내 기기에만.</h2>
+  <div class="two">
+    <div class="card">
+      <h3><i class="app-icon" data-app="ai"></i>AI 도우미</h3>
+      <div class="steps"><span><b>① 계산</b>숫자 질문은 계산기 함수로</span><span><b>② 문답</b>준비된 {{kb}}건에서</span><span><b>③ AI</b>나머지만 AI가</span></div>
+      <ul><li>"200명 중 15등이면?" 같은 질문에 바로 답하고 계산기로 연결</li><li>계산법 가이드 {{guides}}편으로 이유까지 설명</li></ul>
+    </div>
+    <div class="card">
+      <h3><i class="app-icon" data-app="score"></i>개인정보 최소화</h3>
+      <ul><li>입력한 성적은 서버로 보내지 않고 내 기기에만 저장</li><li>회원가입·쿠키·광고 추적 없음</li><li>통계는 하루마다 바뀌는 익명 값으로만 집계, 기간이 지나면 자동 삭제</li><li>인터넷이 끊겨도 계산기 사용 가능</li></ul>
+    </div>
+  </div>
+  <div class="cta"><div><b>지금 gradecal.kr에서 계산해 보세요</b><span>문의: 사이트 하단 '문의하기' · smilepea@naver.com</span></div><img src="img/qr.png" alt="gradecal.kr QR 코드"></div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>성적 계산기 서비스 소개서</title>
+<!-- 제출용 상세본. node scripts/build-intro.mjs 가 {{…}} 값을 채워 service-intro.pdf로 굽는다. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  @page { size: A4; margin: 20mm 18mm 18mm; @top-left { content: "성적 계산기 서비스 소개서"; font: 9pt 'Pretendard Variable', sans-serif; color: #8a8f98; } @bottom-center { content: "- " counter(page) " -"; font: 9pt 'Pretendard Variable', sans-serif; color: #555; } }
+  @page cover { margin: 0; @top-left { content: none; } @bottom-center { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: 'Pretendard Variable', 'Malgun Gothic', sans-serif; font-size: 10.5pt; line-height: 1.62; color: #1d1d1f; letter-spacing: -.01em; word-break: keep-all; }
+  .page { break-after: page; }
+  .page:last-child { break-after: auto; }
+  .cover { page: cover; height: 297mm; padding: 62mm 22mm 0; position: relative; background: #fff; }
+  .cover .kicker { font-size: 13pt; color: #3a4a66; }
+  .cover h1 { margin: 10mm 0 0; font-size: 34pt; line-height: 1.2; font-weight: 800; letter-spacing: -.03em; }
+  .cover h1 small { display: block; margin-top: 4mm; font-size: 22pt; font-weight: 600; }
+  .cover .rule { margin: 12mm 0 8mm; border-top: 2.5px solid #1f3a68; border-bottom: 1px solid #1f3a68; height: 5px; }
+  .cover .sub { font-size: 12.5pt; color: #3a4a66; }
+  .cover .meta { position: absolute; left: 22mm; right: 22mm; bottom: 40mm; display: flex; align-items: flex-end; justify-content: space-between; }
+  .cover .meta p { margin: 0; font-size: 13pt; line-height: 1.8; }
+  .cover .meta img { width: 30mm; height: 30mm; }
+  .cover .logo { display: flex; align-items: center; gap: 4mm; font-size: 15pt; font-weight: 700; }
+  .cover .logo img { width: 14mm; height: 14mm; border-radius: 3.2mm; }
+  h2.sec { display: flex; align-items: stretch; margin: 0 0 6mm; font-size: 16pt; font-weight: 700; border-bottom: 2px solid #1f3a68; }
+  h2.sec .no { display: inline-flex; align-items: center; justify-content: center; min-width: 13mm; margin-right: 4mm; background: #1f3a68; color: #fff; font-size: 14pt; }
+  h2.sec .t { padding: 1.5mm 0; }
+  h3 { margin: 6mm 0 2.5mm; font-size: 12.5pt; font-weight: 700; color: #1f3a68; }
+  h3 .n { display: inline-block; margin-right: 2mm; color: #1d1d1f; }
+  ul.l1, ul.l2, ul.l3 { margin: 0; padding: 0; list-style: none; }
+  ul.l1 > li { position: relative; margin: 2.2mm 0; padding-left: 6mm; font-weight: 600; }
+  ul.l1 > li::before { content: "□"; position: absolute; left: 0; font-weight: 400; }
+  ul.l2 > li { position: relative; margin: 1.2mm 0; padding-left: 6mm; font-weight: 400; }
+  ul.l2 > li::before { content: "○"; position: absolute; left: 0; }
+  ul.l3 > li { position: relative; margin: .6mm 0; padding-left: 5mm; font-weight: 400; color: #333; }
+  ul.l3 > li::before { content: "-"; position: absolute; left: 1mm; }
+  .box { margin: 3mm 0; padding: 3.5mm 4.5mm; border: 1px solid #8a96a8; background: #f3f6fb; }
+  .box > ul.l1 > li:first-child { margin-top: 0; }
+  .cap { margin: 4mm 0 1.5mm; font-size: 10pt; font-weight: 700; }
+  .src { margin: 1mm 0 0; font-size: 8.5pt; color: #666; text-align: right; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.6pt; line-height: 1.45; }
+  th, td { border: 1px solid #9aa3b2; padding: 1.6mm 2.2mm; vertical-align: middle; }
+  th { background: #e6ebf3; font-weight: 700; text-align: center; }
+  td.c { text-align: center; } td.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #9aa3b2; }
+  .kpi { padding: 3.5mm 2mm; text-align: center; border-right: 1px solid #9aa3b2; }
+  .kpi:last-child { border-right: 0; }
+  .kpi b { display: block; font-size: 19pt; line-height: 1.15; color: #1f3a68; font-variant-numeric: tabular-nums; }
+  .kpi b small { font-size: 10pt; margin-left: .6mm; color: #1d1d1f; }
+  .kpi span { font-size: 9pt; color: #444; }
+  .toc { margin: 0; padding: 0; list-style: none; }
+  .toc li { display: flex; gap: 3mm; padding: 1.2mm 0; border-bottom: 1px dotted #b8bfca; }
+  .toc .no { width: 8mm; } .toc .p { margin-left: auto; }
+  .shots { display: flex; gap: 4mm; justify-content: center; margin: 4mm 0 1mm; }
+  .shots figure { margin: 0; width: 31mm; text-align: center; }
+  .shots img { width: 100%; border: 1px solid #c9ced8; border-radius: 3mm; }
+  .shots figcaption { margin-top: 1.2mm; font-size: 8.5pt; color: #444; }
+  .wide img { width: 100%; border: 1px solid #c9ced8; border-radius: 2mm; }
+  .note { font-size: 9pt; color: #555; }
+  .flow { display: flex; align-items: stretch; gap: 2mm; margin: 3mm 0; font-size: 9.2pt; }
+  .flow > div { flex: 1; padding: 2.5mm; border: 1px solid #9aa3b2; background: #fff; text-align: center; }
+  .flow > div b { display: block; margin-bottom: 1mm; color: #1f3a68; }
+  .flow > i { align-self: center; font-style: normal; color: #1f3a68; font-weight: 700; }
+  .bars { display: flex; align-items: flex-end; gap: 2.2mm; height: 46mm; padding: 0 2mm; border-bottom: 1px solid #555; }
+  .bars div { flex: 1; position: relative; background: #1f3a68; }
+  .bars div span { position: absolute; top: -4.6mm; left: 50%; transform: translateX(-50%); font-size: 8pt; font-variant-numeric: tabular-nums; }
+  .bars-x { display: flex; gap: 2.2mm; padding: 1mm 2mm 0; font-size: 7.6pt; color: #555; }
+  .bars-x span { flex: 1; text-align: center; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .tl { margin: 0; padding: 0; list-style: none; }
+  .tl li { display: grid; grid-template-columns: 26mm 1fr; gap: 3mm; padding: 1.4mm 0; border-bottom: 1px solid #e1e5ec; font-size: 9.8pt; }
+  .tl b { color: #1f3a68; }
+</style>
+</head>
+<body>
+
+<!-- 표지 -->
+<section class="page cover">
+  <div class="logo"><img src="../../icon-192.png" alt="">성적 계산기</div>
+  <p class="kicker" style="margin-top:22mm">학생 맞춤형 무료 학습 지원 웹 서비스</p>
+  <h1>「성적 계산기」<small>서비스 소개서</small></h1>
+  <div class="rule"></div>
+  <p class="sub">― 성적 계산 · 내신 등급 · 수능 최저 · 학교생활 정보 · AI 도우미 통합 서비스 ―</p>
+  <div class="meta">
+    <p>{{date_dot}}<br>성적 계산기 개발·운영<br><b>https://gradecal.kr</b></p>
+    <img src="img/qr.png" alt="gradecal.kr QR 코드">
+  </div>
+</section>
+
+<!-- 요약 -->
+<section class="page">
+  <h2 class="sec"><span class="t">「성적 계산기(gradecal.kr)」 서비스 소개</span></h2>
+  <p style="margin:-3mm 0 4mm;color:#3a4a66">수행평가·지필고사·내신 등급·수능 최저·학점부터 급식·시간표·AI 상담까지 한곳에서</p>
+  <div class="box">
+    <ul class="l1"><li>서비스 한 줄 소개
+      <ul class="l2">
+        <li>중·고등학생과 대학생이 <b>성적을 스스로 계산하고 목표를 세우며</b>, 학교생활 정보를 바로 확인하도록 만든 <b>무료·무가입·무광고</b> 웹 서비스임</li>
+        <li>입력한 성적은 <b>이용자 기기에만 저장</b>하고 서버로 보내지 않아 민감한 성적 정보를 안심하고 다룰 수 있음</li>
+      </ul>
+    </li></ul>
+  </div>
+  <p class="cap">&lt;주요 현황 지표&gt;</p>
+  <div class="kpis">
+    <div class="kpi"><b>8<small>종</small></b><span>계산·조회 도구</span></div>
+    <div class="kpi"><b>13<small>배</small></b><span>검색 유입 클릭 증가<br>(첫 4주 → 최근 4주)</span></div>
+    <div class="kpi"><b>{{guides}}<small>편</small></b><span>계산법 가이드 글</span></div>
+    <div class="kpi"><b>0<small>원</small></b><span>이용료·가입·광고</span></div>
+  </div>
+  <p class="src">자료: 구글 서치 콘솔(2026. 9. 9.~12. 8.), 저장소 기록({{date_dot}} 기준)</p>
+
+  <ul class="l1">
+    <li>핵심 내용 요약
+      <ul class="l2">
+        <li>(성적 계산) 수행·지필 반영 점수, 남은 시험 목표점수, 9·5등급제 석차등급, 수능 최저학력기준, 대학 학점(GPA)과 만점 환산까지 <b>6종 계산기</b></li>
+        <li>(학교생활) 교육부 NEIS 공공데이터로 전국 학교의 <b>급식·시간표</b>를 조회하고, 서울대·KAIST 등 <b>대학 학식</b>과 매일 급식 알림 제공</li>
+        <li>(AI 도우미) 규칙 → 준비된 문답 {{kb}}건 → 생성형 AI의 <b>3단 하이브리드</b> 구조로 1초 안팎에 답하는 무료 상담</li>
+        <li>(성과) 12주 만에 주간 방문자 <b>9명 → 238명</b>, '수행평가 점수 계산기' 구글 검색 <b>평균 1.5위</b></li>
+        <li>(신뢰성) 계산 함수·AI·서버·검색 품질을 <b>5종 자동 점검</b>으로 확인하고, 개인정보는 최소 수집·자동 파기</li>
+      </ul>
+    </li>
+  </ul>
+
+  <ul class="l1"><li>목 차</li></ul>
+  <ol class="toc">
+    <li><span class="no">Ⅰ.</span>추진 배경 및 목적<span class="p">3</span></li>
+    <li><span class="no">Ⅱ.</span>서비스 개요<span class="p">4</span></li>
+    <li><span class="no">Ⅲ.</span>주요 기능 ① 성적 계산 도구<span class="p">5</span></li>
+    <li><span class="no"></span>주요 기능 ② 학교생활 정보 및 이용 편의<span class="p">7</span></li>
+    <li><span class="no">Ⅳ.</span>AI 도우미(하이브리드 상담)<span class="p">8</span></li>
+    <li><span class="no">Ⅴ.</span>운영 성과<span class="p">9</span></li>
+    <li><span class="no">Ⅵ.</span>시스템 구성 및 기술<span class="p">10</span></li>
+    <li><span class="no">Ⅶ.</span>품질 관리·보안·개인정보 보호<span class="p">11</span></li>
+    <li><span class="no">Ⅷ.</span>추진 경과 및 향후 계획<span class="p">12</span></li>
+  </ol>
+
+</section>
+
+<!-- Ⅰ -->
+<section class="page">
+  <h2 class="sec"><span class="no">Ⅰ</span><span class="t">추진 배경 및 목적</span></h2>
+  <h3><span class="n">1</span>추진 배경</h3>
+  <ul class="l1">
+    <li>성적 산출 방식이 복잡해지고 바뀌어, 학생이 자기 성적을 미리 계산하기 어려움
+      <ul class="l2">
+        <li>수행평가 비중 확대로 과목마다 <b>평가 항목·반영비율이 제각각</b>이며, 학기 중 "기말에서 몇 점을 받아야 하는지" 묻는 수요가 꾸준함</li>
+        <li>2025학년도 고1부터 <b>내신 5등급제</b>(누적 10·34·66·90%)가 적용되어 9등급제와 경계가 달라졌고, 두 제도를 함께 알아야 하는 시기임</li>
+        <li>수시 지원자는 <b>수능 최저학력기준</b>(등급 합, 탐구 평균, 한국사 조건)을 대학마다 다르게 따져야 함</li>
+      </ul>
+    </li>
+    <li>기존 도구는 광고·가입 요구가 많고, 한 가지 계산만 하거나 PC 화면에 맞춰져 있음
+      <ul class="l2">
+        <li>실제 이용의 <b>56%가 휴대폰</b>에서 일어나(자체 통계) 휴대폰에서 바로 쓰는 화면이 필요함</li>
+      </ul>
+    </li>
+  </ul>
+  <p class="cap">&lt;9등급제와 5등급제의 등급별 누적 비율&gt;</p>
+  <table>
+    <tr><th>구분</th><th>1등급</th><th>2등급</th><th>3등급</th><th>4등급</th><th>5등급</th><th>6등급</th><th>7등급</th><th>8등급</th><th>9등급</th></tr>
+    <tr><td class="c"><b>9등급제</b></td><td class="c">4%</td><td class="c">11%</td><td class="c">23%</td><td class="c">40%</td><td class="c">60%</td><td class="c">77%</td><td class="c">89%</td><td class="c">96%</td><td class="c">100%</td></tr>
+    <tr><td class="c"><b>5등급제</b></td><td class="c">10%</td><td class="c">34%</td><td class="c">66%</td><td class="c">90%</td><td class="c">100%</td><td class="c" colspan="4" style="color:#888">―</td></tr>
+  </table>
+  <p class="src">자료: 교육부 고교학점제 성적 산출 기준(계산기와 같은 경계값 사용)</p>
+
+  <h3><span class="n">2</span>목적 및 추진 방향</h3>
+  <ul class="l1"><li>누구나 <b>가입 없이 휴대폰에서 1초 안에</b> 성적을 계산하고, 학교생활 정보까지 한곳에서 확인하도록 함</li></ul>
+  <table style="margin-top:3mm">
+    <tr><th style="width:17%">추진 방향</th><th>주요 내용</th><th style="width:30%">구현 수단</th></tr>
+    <tr><td class="c"><b>정확성</b></td><td>등급 경계에서 오차가 없도록 소수점 오차를 보정하고, 필요 점수는 덜 보이지 않게 올림 처리</td><td>공용 계산 모듈, 자동 점검</td></tr>
+    <tr><td class="c"><b>간편성</b></td><td>입력 즉시 결과 표시, 첫 화면에서 바로 계산, 시기마다 필요한 도구를 첫 화면 위에 안내</td><td>실시간 계산, 시즌 안내 줄</td></tr>
+    <tr><td class="c"><b>개인정보 최소화</b></td><td>성적은 기기에만 저장, 통계는 쿠키·IP 없이 익명 집계, 보관 기간이 지나면 자동 삭제</td><td>브라우저 저장소, 익명 해시값</td></tr>
+    <tr><td class="c"><b>보편적 접근</b></td><td>무료·무광고, 휴대폰·PC·다크 모드 지원, 전국 모든 학교 정보, 오프라인에서도 계산기 사용</td><td>반응형 화면, NEIS 공공데이터, PWA</td></tr>
+    <tr><td class="c"><b>이해 돕기</b></td><td>계산 결과와 함께 계산식·가이드 글·AI 도우미로 "왜 이 점수인지" 설명</td><td>계산식 보기, 가이드 {{guides}}편</td></tr>
+  </table>
+</section>
+
+<!-- Ⅱ -->
+<section class="page">
+  <h2 class="sec"><span class="no">Ⅱ</span><span class="t">서비스 개요</span></h2>
+  <table>
+    <tr><th style="width:20%">서비스명</th><td>성적 계산기</td></tr>
+    <tr><th>주소</th><td>https://gradecal.kr (2026. 12. 11. naver1.cloud에서 이전, 옛 주소는 같은 페이지로 자동 연결)</td></tr>
+    <tr><th>대상</th><td>중·고등학생, 수험생, 대학생, 학부모·교사</td></tr>
+    <tr><th>이용 조건</th><td>무료, 회원가입·로그인 없음, 광고 없음</td></tr>
+    <tr><th>이용 환경</th><td>웹(휴대폰·태블릿·PC), 홈 화면 설치(PWA), 안드로이드 앱(출시 준비)</td></tr>
+    <tr><th>함께 제공</th><td>계산법 가이드 {{guides}}편, 자주 묻는 질문, AI 도우미, 문의하기</td></tr>
+    <tr><th>운영</th><td>1인 개발·운영(기획·디자인·개발·콘텐츠·운영)</td></tr>
+  </table>
+
+  <h3><span class="n">1</span>도구 구성(8종)</h3>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:22%">도구</th><th>하는 일</th><th style="width:18%">주소</th></tr>
+    <tr><td class="c">1</td><td><b>수행·지필 계산기</b></td><td>수행평가·지필고사 점수와 반영비율로 최종 점수와 A~E 성취도</td><td>/</td></tr>
+    <tr><td class="c">2</td><td><b>목표점수 계산기</b></td><td>지금까지 점수로 남은 시험에서 필요한 점수, 성취도별 목표표</td><td>/target-score/</td></tr>
+    <tr><td class="c">3</td><td><b>석차등급 계산기</b></td><td>석차·동점자·수강자 수로 9·5등급, 과목별 단위수 가중 평균 등급</td><td>/rank/</td></tr>
+    <tr><td class="c">4</td><td><b>수능 최저 계산기</b></td><td>가채점 등급으로 등급 합·탐구 평균·한국사 조건 충족 여부, 수능 D-day</td><td>/suneung/</td></tr>
+    <tr><td class="c">5</td><td><b>학점 계산기</b></td><td>과목별 학점·성적으로 평점평균(4.5·4.3·4.0 만점), P/F 처리</td><td>/gpa/</td></tr>
+    <tr><td class="c">6</td><td><b>GPA 환산기</b></td><td>4.5·4.3·4.0 만점 사이 비례 환산과 만점 대비 비율</td><td>/gpa-converter/</td></tr>
+    <tr><td class="c">7</td><td><b>오늘의 급식·학식</b></td><td>전국 학교 조·중·석식과 알레르기 정보, 대학 학식, 매일 급식 알림</td><td>/todayfood/</td></tr>
+    <tr><td class="c">8</td><td><b>우리학교 시간표</b></td><td>학년·반 입력으로 하루·한 주 시간표, 공유 링크</td><td>/todayclass/</td></tr>
+  </table>
+
+  <h3><span class="n">2</span>이용자별 활용 예시</h3>
+  <table>
+    <tr><th style="width:17%">이용자</th><th>활용 장면</th><th style="width:32%">주로 쓰는 기능</th></tr>
+    <tr><td class="c"><b>고등학생</b></td><td>중간고사 뒤 기말 필요 점수 확인, 석차로 등급 미리 계산</td><td>목표점수·석차등급 계산기</td></tr>
+    <tr><td class="c"><b>고3·N수생</b></td><td>가채점 등급으로 지원 대학 수시 최저 충족 확인</td><td>수능 최저 계산기</td></tr>
+    <tr><td class="c"><b>중학생</b></td><td>수행평가 점수가 나올 때마다 현재 점수 확인, 오늘 급식</td><td>수행·지필 계산기, 급식</td></tr>
+    <tr><td class="c"><b>대학생</b></td><td>평점평균 계산, 지원처 만점 기준으로 환산, 학식</td><td>학점 계산기, GPA 환산기, 학식</td></tr>
+    <tr><td class="c"><b>학부모·교사</b></td><td>반영비율·등급제를 같은 기준으로 설명, 시간표 링크 공유</td><td>AI 도우미, 계산 가이드</td></tr>
+  </table>
+</section>
+
+<!-- Ⅲ-1 -->
+<section class="page">
+  <h2 class="sec"><span class="no">Ⅲ</span><span class="t">주요 기능 ① 성적 계산 도구</span></h2>
+  <h3><span class="n">1</span>수행·지필 성적 계산기</h3>
+  <ul class="l2">
+    <li>수행평가·지필고사 항목을 필요한 만큼 더해 <b>점수와 반영비율을 넣으면 버튼 없이</b> 최종 점수·성취도를 표시</li>
+    <li>반영비율 합계가 100%인지 막대로 보여 주고, 모자라면 "남은 비율 채우기"로 한 번에 맞춤</li>
+  </ul>
+  <h3><span class="n">2</span>목표점수 계산기</h3>
+  <ul class="l2">
+    <li>지금까지 받은 평가와 남은 시험 비율로 <b>목표 성취도에 필요한 최소 점수</b>와 성취도별 필요 점수표 제시</li>
+    <li>"만약 ○점을 받으면" 막대로 시험 점수를 바꿔 가며 최종 결과를 바로 확인</li>
+  </ul>
+  <h3><span class="n">3</span>석차등급 계산기</h3>
+  <ul class="l2">
+    <li>동점자는 <b>중간 석차</b>로 백분율을 구해 9등급제·5등급제를 함께 표시하고, 과목별 단위수를 곱해 평균 등급 산출</li>
+  </ul>
+  <p class="cap">&lt;도구별 계산 방식&gt;</p>
+  <table>
+    <tr><th style="width:16%">도구</th><th>계산식</th><th style="width:36%">예시</th></tr>
+    <tr><td class="c">최종 점수</td><td>Σ(평가 점수 × 반영비율) ÷ 100</td><td>95·88점(각 20%), 84·91점(각 30%) → <b>89.1점</b></td></tr>
+    <tr><td class="c">필요 점수</td><td>(목표 − 지금까지 반영 점수) × 100 ÷ 남은 비율</td><td>(90 − 51) × 100 ÷ 40 → <b>97.5점</b></td></tr>
+    <tr><td class="c">석차 백분율</td><td>(석차 + (동석차 수 − 1) ÷ 2) ÷ 수강자 수 × 100</td><td>212명 중 18등 → 8.49% → <b>9등급제 2등급</b></td></tr>
+    <tr><td class="c">수능 최저</td><td>고른 영역의 등급 합(탐구는 1과목 또는 평균) ≤ 기준</td><td>국어 2·영어 1·탐구 3 → 합 6 → <b>3합 6 충족</b></td></tr>
+    <tr><td class="c">평점평균</td><td>Σ(과목 평점 × 학점) ÷ 평점 반영 학점</td><td>13학점 반영 → <b>4.00 / 4.5</b></td></tr>
+    <tr><td class="c">GPA 환산</td><td>현재 GPA ÷ 현재 만점 × 바꿀 만점</td><td>4.1 / 4.5 → <b>3.92 / 4.3</b></td></tr>
+  </table>
+  <p class="note">※ 성취도는 참고용 기준(A 90점, B 80점, C 70점, D 60점 이상)이며, 실제 기준은 학교 평가계획을 따르도록 화면마다 안내함</p>
+  <div class="shots">
+    <figure><img src="img/score.jpg" alt=""><figcaption>[그림 1] 수행·지필</figcaption></figure>
+    <figure><img src="img/target.jpg" alt=""><figcaption>[그림 2] 목표점수</figcaption></figure>
+    <figure><img src="img/rank.jpg" alt=""><figcaption>[그림 3] 석차등급</figcaption></figure>
+  </div>
+</section>
+
+<!-- Ⅲ-1 계속 -->
+<section class="page">
+  <h3 style="margin-top:0"><span class="n">4</span>수능 최저 계산기</h3>
+  <ul class="l2">
+    <li>국어·수학·영어·탐구·한국사 가채점 등급을 넣고 대학 조건(몇 개 영역 등급 합, 탐구 1과목·평균, 한국사 별도)을 고르면 <b>충족·미달과 모자란 등급</b>을 표시</li>
+    <li>수능 D-day와 시험 당일 교시별 시간표를 첫 화면 위에 안내(시험 당일에는 지금 교시를 강조)</li>
+  </ul>
+  <h3><span class="n">5</span>학점 계산기 · GPA 환산기</h3>
+  <ul class="l2">
+    <li>과목별 학점·성적으로 평점평균을 내고 4.5·4.3·4.0 만점을 고를 수 있으며, P/F 과목은 평점에서 제외</li>
+    <li>지원처가 다른 만점 기준을 요구할 때 비례 환산값과 만점 대비 비율을 함께 보여 줌</li>
+  </ul>
+  <h3><span class="n">6</span>모든 계산기에 공통으로</h3>
+  <ul class="l2">
+    <li>입력값은 기기에 자동 저장되어 다시 열어도 그대로 남고, '초기화'와 실수 '되돌리기' 제공</li>
+    <li>휴대폰에서는 하단 바에 최종 결과가 떠 있어 스크롤하며 입력해도 결과가 보임</li>
+    <li>결과 아래 '계산식 보기'로 어떤 식으로 계산했는지 확인</li>
+  </ul>
+  <div class="shots">
+    <figure><img src="img/suneung.jpg" alt=""><figcaption>[그림 4] 수능 최저</figcaption></figure>
+    <figure><img src="img/gpa.jpg" alt=""><figcaption>[그림 5] 학점</figcaption></figure>
+    <figure><img src="img/convert.jpg" alt=""><figcaption>[그림 6] GPA 환산</figcaption></figure>
+  </div>
+</section>
+
+<!-- Ⅲ-2 -->
+<section class="page">
+  <h2 class="sec"><span class="no">Ⅲ</span><span class="t">주요 기능 ② 학교생활 정보 및 이용 편의</span></h2>
+  <h3><span class="n">1</span>오늘의 급식·대학 학식</h3>
+  <ul class="l2">
+    <li>학교 이름을 한 번 검색하면 기억해 두고, 조·중·석식과 <b>알레르기 번호·열량</b>을 날짜별로 보여 줌</li>
+    <li>서울대·KAIST·부산대의 공개 식단을 같은 화면에서 <b>학식</b>으로 확인</li>
+    <li>급식 알림을 켜면 매일 오전 11시 30분 그날 중식을 알림으로 받음</li>
+  </ul>
+  <h3><span class="n">2</span>우리학교 시간표</h3>
+  <ul class="l2">
+    <li>학년·반을 넣으면 하루·한 주 시간표를 보여 주고, <b>링크로 같은 반 친구에게 공유</b>할 수 있음</li>
+  </ul>
+  <h3><span class="n">3</span>이용 편의</h3>
+  <ul class="l2">
+    <li>(시즌 안내) 학교 일정에 맞춰 첫 화면 위에 그 시기에 필요한 도구를 한 줄로 안내 — 중간·기말(목표점수), 성적 확인(석차등급), 모의고사·수능(최저), 새 학기(시간표), 대학 성적 공개(학점)</li>
+    <li>(설치·오프라인) 홈 화면에 앱처럼 설치하고, 인터넷이 끊겨도 계산기를 열 수 있음</li>
+    <li>(화면) 다크 모드 자동 대응, 휴대폰 하단 한 줄 바, 누르기 쉬운 큰 입력칸</li>
+  </ul>
+  <div class="shots">
+    <figure><img src="img/food.jpg" alt=""><figcaption>[그림 7] 급식·학식</figcaption></figure>
+    <figure><img src="img/class.jpg" alt=""><figcaption>[그림 8] 한 주 시간표</figcaption></figure>
+  </div>
+</section>
+
+<!-- Ⅳ -->
+<section class="page">
+  <h2 class="sec"><span class="no">Ⅳ</span><span class="t">AI 도우미(하이브리드 상담)</span></h2>
+  <ul class="l1">
+    <li>성적·등급제·급식 질문에 <b>무료로, 1초 안팎</b>에 답하는 상담 기능
+      <ul class="l2">
+        <li>모든 질문을 생성형 AI에 보내지 않고, 빠르고 정확한 단계부터 차례로 시도함</li>
+      </ul>
+    </li>
+  </ul>
+  <div class="flow">
+    <div><b>① 규칙 계산</b>"200명 중 15등이면?"처럼 숫자가 있는 질문은 계산기와 같은 함수로 즉시 계산</div><i>→</i>
+    <div><b>② 준비된 문답</b>등급제·반영비율·사이트 사용법 등 {{kb}}건의 지식에서 가장 가까운 답</div><i>→</i>
+    <div><b>③ 생성형 AI</b>앞 단계로 답하기 어려운 질문만 지식을 근거로 붙여 AI가 답변</div>
+  </div>
+  <ul class="l1">
+    <li>주요 특징
+      <ul class="l2">
+        <li>(정확성) 숫자 계산은 AI가 아닌 계산 함수가 맡아 틀린 계산을 막음</li>
+        <li>(연결) 답 아래에 관련 계산기·가이드 바로가기를 붙여 바로 계산하도록 연결</li>
+        <li>(안전) 답변 신고 버튼, 개인정보 입력 주의 안내, 질문은 90일 뒤 자동 삭제</li>
+        <li>(비용) 무료 AI 한도 안에서 운영하고, 1분당 질문 수를 제한해 남용을 막음</li>
+      </ul>
+    </li>
+  </ul>
+  <div class="shots">
+    <figure style="width:44mm"><img src="img/ai.jpg" alt=""><figcaption>[그림 9] AI 도우미</figcaption></figure>
+  </div>
+</section>
+
+<!-- Ⅴ -->
+<section class="page">
+  <h2 class="sec"><span class="no">Ⅴ</span><span class="t">운영 성과</span></h2>
+  <h3><span class="n">1</span>방문자 증가</h3>
+  <ul class="l2"><li>주간 방문자(익명 일일 방문자 합)가 12주 동안 <b>9명 → 238명</b>으로 늘었고, 최근 하루 평균 약 50명이 방문함</li></ul>
+  <p class="cap">&lt;주간 방문자 추이(2026. 9. 24.~12. 11.)&gt;</p>
+  <div class="bars">
+    <div style="height:3.8%"><span>9</span></div><div style="height:10.9%"><span>26</span></div><div style="height:5.5%"><span>13</span></div><div style="height:11.3%"><span>27</span></div><div style="height:19.7%"><span>47</span></div><div style="height:21.4%"><span>51</span></div><div style="height:34.9%"><span>83</span></div><div style="height:26.5%"><span>63</span></div><div style="height:38.2%"><span>91</span></div><div style="height:67.6%"><span>161</span></div><div style="height:76.5%"><span>182</span></div><div style="height:100.0%"><span>238</span></div>
+  </div>
+  <div class="bars-x"><span>9/24*</span><span>9/28</span><span>10/5</span><span>10/12</span><span>10/19</span><span>10/26</span><span>11/2</span><span>11/9</span><span>11/16</span><span>11/23</span><span>11/30</span><span>12/7*</span></div>
+  <p class="src">자료: 자체 익명 통계(쿠키·IP 없이 집계). * 첫 주는 4일치, 12/7 주는 5일치</p>
+
+  <div class="two">
+    <div>
+      <h3><span class="n">2</span>검색 성과(구글)</h3>
+      <table>
+        <tr><th>구분</th><th>첫 4주</th><th>최근 4주</th></tr>
+        <tr><td class="c">클릭</td><td class="r">28</td><td class="r"><b>364</b></td></tr>
+        <tr><td class="c">노출</td><td class="r">659</td><td class="r"><b>7,077</b></td></tr>
+      </table>
+      <p class="src">2026. 9. 9.~12. 8. 합계 클릭 502·노출 10,122</p>
+      <table style="margin-top:2mm">
+        <tr><th>검색어</th><th>평균 순위</th></tr>
+        <tr><td>수행평가 점수 계산기</td><td class="r"><b>1.5위</b></td></tr>
+        <tr><td>수행평가 계산기</td><td class="r">1.8위</td></tr>
+        <tr><td>오늘의 시간표</td><td class="r">3.8위</td></tr>
+        <tr><td>오늘의 급식</td><td class="r">5.8위</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3><span class="n">3</span>이용 행태(최근 60일)</h3>
+      <table>
+        <tr><th>유입 경로</th><th>비중</th></tr>
+        <tr><td>구글 검색</td><td class="r">44%</td></tr>
+        <tr><td>직접 접속·앱 링크</td><td class="r">41%</td></tr>
+        <tr><td>네이버 검색</td><td class="r">11%</td></tr>
+        <tr><td>기타(인스타그램 등)</td><td class="r">4%</td></tr>
+      </table>
+      <table style="margin-top:2mm">
+        <tr><th>기기</th><th>비중</th></tr>
+        <tr><td>휴대폰</td><td class="r">56%</td></tr>
+        <tr><td>PC</td><td class="r">38%</td></tr>
+        <tr><td>태블릿</td><td class="r">6%</td></tr>
+      </table>
+      <p class="src">계산 완료 685회, 가장 많이 쓴 도구: 수행·지필 &gt; 목표점수 &gt; 석차등급</p>
+    </div>
+  </div>
+</section>
+
+<!-- Ⅵ -->
+<section class="page">
+  <h2 class="sec"><span class="no">Ⅵ</span><span class="t">시스템 구성 및 기술</span></h2>
+  <p class="cap">&lt;시스템 구성도&gt;</p>
+  <div class="flow">
+    <div><b>이용자 브라우저</b>계산(공용 계산 모듈)<br>입력값 저장(기기)<br>오프라인 사본</div><i>↔</i>
+    <div><b>GitHub Pages</b>사이트 파일 전송<br>(정적 페이지·HTTPS)</div>
+  </div>
+  <div class="flow">
+    <div><b>NEIS 개방포털</b>급식·시간표·학교 검색<br>(브라우저가 직접 조회)</div><i>↔</i>
+    <div><b>이용자 브라우저</b></div><i>↔</i>
+    <div><b>Cloudflare Workers</b>AI 도우미·문의·통계·급식 알림·대학 학식<br>D1·KV 저장, Workers AI, Vectorize</div>
+  </div>
+  <h3><span class="n">1</span>기술 구성</h3>
+  <table>
+    <tr><th style="width:20%">구분</th><th>내용</th></tr>
+    <tr><td class="c">화면</td><td>HTML·CSS·JavaScript(프레임워크 없이 가볍게), 반응형, 다크 모드, PWA(서비스 워커)</td></tr>
+    <tr><td class="c">계산</td><td>모든 계산기가 하나의 공용 계산 모듈(calc-core.js)을 사용해 결과가 서로 어긋나지 않음</td></tr>
+    <tr><td class="c">서버</td><td>Cloudflare Workers(무료 요금제), D1 데이터베이스, KV, 요청 수 제한</td></tr>
+    <tr><td class="c">AI</td><td>Workers AI(무료 모델), Vectorize(지식 검색, bge-m3 임베딩), 규칙·문답 우선 하이브리드</td></tr>
+    <tr><td class="c">데이터</td><td>NEIS 교육정보 개방포털 API, 대학 홈페이지 공개 식단</td></tr>
+    <tr><td class="c">배포</td><td>GitHub Pages(사이트), Wrangler(서버), 옛 주소 연결 Worker(301 이동)</td></tr>
+  </table>
+  <h3><span class="n">2</span>성능·접근성</h3>
+  <ul class="l2">
+    <li>글꼴 비동기 로드, 휴대폰 유리 효과 경량화, 계산 모듈 미리 불러오기로 첫 화면 표시와 화면 밀림을 줄임</li>
+    <li>문장 속 링크 밑줄, 글자 대비 개선, 버튼 이름 붙이기 등 접근성 점검 결과를 반영</li>
+  </ul>
+</section>
+
+<!-- Ⅶ -->
+<section class="page">
+  <h2 class="sec"><span class="no">Ⅶ</span><span class="t">품질 관리·보안·개인정보 보호</span></h2>
+  <h3><span class="n">1</span>자동 점검(배포 전 실행)</h3>
+  <table>
+    <tr><th style="width:24%">점검</th><th>내용</th></tr>
+    <tr><td class="c">계산 함수</td><td>등급 경계, 동석차, 필요 점수 올림, 수능 최저 조건, 시즌 안내 날짜(1년 365일) 등</td></tr>
+    <tr><td class="c">서버(Worker)</td><td>요청 검증, 요청 수 제한, 통계 정리, 대학 학식 읽기</td></tr>
+    <tr><td class="c">AI 도우미</td><td>질문 유형별 규칙 계산·문답 연결 정확도</td></tr>
+    <tr><td class="c">검색 품질</td><td>{{pages}}개 페이지의 제목·설명·대표 주소·구조화 데이터 모의 감사 <b>100점</b></td></tr>
+    <tr><td class="c">메타데이터</td><td>모든 HTML의 메타데이터·JSON-LD·사이트맵 누락 검사</td></tr>
+  </table>
+  <h3><span class="n">2</span>보안</h3>
+  <ul class="l2">
+    <li>모든 통신 HTTPS, 관리자 화면은 비밀번호와 로그인 실패 잠금, 비밀값은 서버 비밀 저장소에만 보관</li>
+    <li>AI·문의 기능에 요청 수 제한을 두어 무료 한도 남용과 스팸을 막음</li>
+  </ul>
+  <h3><span class="n">3</span>개인정보 보호</h3>
+  <ul class="l2">
+    <li><b>성적·학교 정보는 서버로 보내지 않음</b>(기기 저장), 쿠키·광고·외부 분석 도구 없음</li>
+    <li>방문 통계는 IP 대신 하루마다 바뀌는 익명 해시값으로 집계하고, '추적 안 함'·GPC 설정을 존중</li>
+    <li>보유 기간(문의 1년, AI 질문 90일, 통계 180일)이 지나면 매일 자동 삭제</li>
+    <li>개인정보처리방침에 처리 위탁·국외 이전, 이용자 권리, 안전성 확보 조치, 보호책임자를 공개함(gradecal.kr/privacy/)</li>
+  </ul>
+</section>
+
+<!-- Ⅷ -->
+<section class="page">
+  <h2 class="sec"><span class="no">Ⅷ</span><span class="t">추진 경과 및 향후 계획</span></h2>
+  <h3><span class="n">1</span>추진 경과(2026년)</h3>
+  <ul class="tl">
+    <li><b>7월</b><span>수행·지필 계산기 공개, 급식·시간표(주간 보기)·급식 알림, 가이드 글·사용법·개인정보처리방침 페이지</span></li>
+    <li><b>8월</b><span>석차등급·학점 계산기 추가, 공통 메뉴, 첫 화면을 바로 계산기로 단순화, 검색 노출 개선</span></li>
+    <li><b>9월</b><span>모든 계산기를 실시간 결과 중심으로 재설계, Apple 디자인 원칙으로 화면 개편, AI 도우미·문의하기·관리자 화면, 서비스 소개서 1판</span></li>
+    <li><b>10월</b><span>보안 점검 반영, 광고 전면 제거, 대학 학식, 안드로이드 앱 출시 준비, 로딩 속도 개선</span></li>
+    <li><b>11월</b><span>수능 최저 계산기와 수능 D-day·교시 시간표, 시기별 안내 줄, 수능 가이드 2편</span></li>
+    <li><b>12월</b><span>검색어에 맞춘 본문 보강, gradecal.kr 주소 이전(옛 주소 301 연결·저장값 이동), 개인정보처리방침 전면 보강, 1년 내내 맞춘 시즌 안내, 가이드 3편 추가</span></li>
+  </ul>
+  <h3><span class="n">2</span>향후 계획</h3>
+  <table>
+    <tr><th style="width:18%">시기</th><th>계획</th><th style="width:30%">기대 효과</th></tr>
+    <tr><td class="c">2027. 1.</td><td>검색 실험(제목·본문) 결과 점검, 잘된 방식을 다른 페이지에 적용</td><td>검색 클릭 확대</td></tr>
+    <tr><td class="c">2027. 1~2.</td><td>안드로이드 앱 구글 플레이 출시, 대학 성적 공개·편입 시즌 안내</td><td>재방문·홈 화면 설치 증가</td></tr>
+    <tr><td class="c">2027. 3.</td><td>새 학기 시간표·급식 안내, 5등급제 적용 학년 확대에 맞춘 가이드 갱신</td><td>신학기 신규 이용자 확보</td></tr>
+    <tr><td class="c">상시</td><td>이용자 문의·AI 질문에서 자주 나온 주제로 가이드와 문답 보강</td><td>답변 정확도·체류 시간 향상</td></tr>
+  </table>
+  <div class="box" style="margin-top:6mm">
+    <ul class="l1"><li>문의: 사이트 하단 '문의하기' 또는 smilepea@naver.com · https://gradecal.kr</li></ul>
+  </div>
+</section>
+
+</body>
+</html>

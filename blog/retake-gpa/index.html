@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>재수강 학점 계산법: 성적 상한 A0와 평점 변화 | 성적 계산기</title>
+  <meta name="description" content="재수강하면 평점평균이 얼마나 바뀌는지 숫자 예시로 계산합니다. 재수강 대상(C+ 이하), 최고 성적 A0 제한, 이전 성적 삭제와 함께 반영의 차이, 서울대·연세대·고려대·아주대 규정 비교까지 정리합니다.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://gradecal.kr/blog/retake-gpa/">
+  <link rel="alternate" type="application/rss+xml" title="성적 계산기 가이드 RSS" href="https://gradecal.kr/rss.xml">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="재수강 학점 계산법: 성적 상한 A0와 평점 변화">
+  <meta property="og:description" content="재수강하면 평점평균이 얼마나 바뀌는지 숫자 예시로 계산합니다. 재수강 대상(C+ 이하), 최고 성적 A0 제한, 이전 성적 삭제와 함께 반영의 차이, 서울대·연세대·고려대·아주대 규정 비교까지 정리합니다.">
+  <meta property="og:url" content="https://gradecal.kr/blog/retake-gpa/">
+  <meta property="og:site_name" content="성적계산기">
+  <meta property="og:image" content="https://gradecal.kr/og.png?v=7">
+  <meta property="og:locale" content="ko_KR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="재수강 학점 계산법: 성적 상한 A0와 평점 변화">
+  <meta name="twitter:description" content="재수강하면 평점평균이 얼마나 바뀌는지 숫자 예시로 계산합니다. 재수강 대상(C+ 이하), 최고 성적 A0 제한, 이전 성적 삭제와 함께 반영의 차이, 서울대·연세대·고려대·아주대 규정 비교까지 정리합니다.">
+  <meta name="twitter:image" content="https://gradecal.kr/og.png?v=7">
+  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../../icon-192.png?v=6">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="../../styles.css?v=20261211b">
+  <script src="../../site-nav.js?v=20261211d"></script>
+  <script src="../../assistant.js?v=20261211" defer></script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"재수강 학점 계산법: 성적 상한 A0와 평점 변화","description":"재수강하면 평점평균이 얼마나 바뀌는지 숫자 예시로 계산합니다. 재수강 대상(C+ 이하), 최고 성적 A0 제한, 이전 성적 삭제와 함께 반영의 차이, 서울대·연세대·고려대·아주대 규정 비교까지 정리합니다.","url":"https://gradecal.kr/blog/retake-gpa/","image":"https://gradecal.kr/og.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://gradecal.kr/blog/retake-gpa/"},"datePublished":"2026-12-11","dateModified":"2026-12-11","author":{"@type":"Organization","name":"성적 계산기"},"publisher":{"@type":"Organization","name":"성적 계산기"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://gradecal.kr/"},{"@type":"ListItem","position":2,"name":"계산 가이드","item":"https://gradecal.kr/blog/"},{"@type":"ListItem","position":3,"name":"재수강 학점 계산법: 성적 상한 A0와 평점 변화","item":"https://gradecal.kr/blog/retake-gpa/"}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <header class="appbar">
+    <div class="appbar-inner glass" data-mini="false">
+      <a class="logo" href="/"><img class="logo-icon" src="/favicon.png?v=6" alt="" width="28" height="28"><span class="logo-text">성적계산기</span></a>
+      <button type="button" class="tool-menu-btn" aria-expanded="false" aria-controls="toolMenu" aria-label="도구 메뉴"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
+      <nav class="tools glass" id="toolMenu" aria-label="도구">
+        <a class="tool" href="/"><span class="app-icon" data-app="score" aria-hidden="true"></span><span class="tool-name">수행·지필</span></a>
+        <a class="tool" href="/target-score/"><span class="app-icon" data-app="target" aria-hidden="true"></span><span class="tool-name">목표점수</span></a>
+        <a class="tool" href="/rank/"><span class="app-icon" data-app="rank" aria-hidden="true"></span><span class="tool-name">내신등급</span></a>
+        <a class="tool" href="/suneung/"><span class="app-icon" data-app="suneung" aria-hidden="true"></span><span class="tool-name">수능</span></a>
+        <a class="tool" href="/gpa/"><span class="app-icon" data-app="gpa" aria-hidden="true"></span><span class="tool-name">학점</span></a>
+        <a class="tool" href="/gpa-converter/"><span class="app-icon" data-app="convert" aria-hidden="true"></span><span class="tool-name">GPA 환산</span></a>
+        <span class="tools-sep" aria-hidden="true"></span>
+        <a class="tool" href="/todayfood/"><span class="app-icon" data-app="food" aria-hidden="true"></span><span class="tool-name">급식</span></a>
+        <a class="tool" href="/todayclass/"><span class="app-icon" data-app="class" aria-hidden="true"></span><span class="tool-name">시간표</span></a>
+      </nav>
+      <button type="button" class="bar-main" data-label="성적계산기"><span class="bar-text"><span class="bar-label">성적계산기</span><span class="bar-value"></span></span><span class="bar-badge" hidden></span></button>
+      <button type="button" class="theme-toggle" aria-pressed="false" aria-label="다크 모드">
+        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="page page-narrow article">
+    <article class="prose">
+      <a class="back-link" href="/blog/">← 계산 가이드</a>
+      <h1>재수강 학점 계산법: 성적 상한 A0와 평점 변화</h1>
+      <p class="lede">이전 성적이 지워지면 분모는 그대로, 함께 남으면 분모까지 늘어납니다.</p>
+      <p class="updated">게시·수정 2026-12-11</p>
+      <p class="article-lead">F나 C 학점을 받은 과목을 다시 들으면 평점평균이 얼마나 오를까요? 답은 대학 규정 두 가지에 달려 있습니다. 재수강 성적에 최고 등급 제한이 있는지, 그리고 이전 성적을 지우는지 함께 남기는지입니다.</p>
+
+      <section class="formula-box">
+        <h2>재수강 뒤 평점평균 공식</h2>
+        <p><strong>평점평균 = Σ(학점 × 평점) ÷ 평점 계산 대상 학점</strong>입니다. 이전 성적이 지워지면 그 과목의 옛 평점 자리에 새 평점이 들어가고, 함께 반영되면 같은 과목 학점이 분모에 두 번 들어갑니다. F도 분모에 들어갑니다.</p>
+      </section>
+
+      <h2>예시: 18학점 중 3학점 F를 재수강</h2>
+      <p>4.5 만점, F 3학점을 뺀 나머지 15학점의 (학점 × 평점) 합이 54일 때입니다.</p>
+      <div class="table-wrap"><table class="table"><thead><tr><th scope="col">경우</th><th scope="col">계산</th><th scope="col">평점평균</th></tr></thead><tbody><tr><td>재수강 전</td><td>54 ÷ 18</td><td>3.00</td></tr><tr><td>B+(3.5)로 바꾸고 이전 F 삭제</td><td>(54 + 10.5) ÷ 18</td><td>3.58</td></tr><tr><td>B+, 이전 F도 함께 반영</td><td>(54 + 0 + 10.5) ÷ 21</td><td>3.07</td></tr><tr><td>A+ 수준이지만 상한 A0(4.0) 적용</td><td>(54 + 12) ÷ 18</td><td>3.67</td></tr></tbody></table></div>
+
+      <h2>대학별 재수강 규정</h2>
+      <p>재수강 대상은 C+ 이하, 최고 성적은 A0인 대학이 많습니다. 입학 연도에 따라 규정이 다를 수 있습니다.</p>
+      <div class="table-wrap"><table class="table"><thead><tr><th scope="col">대학</th><th scope="col">재수강 대상</th><th scope="col">최고 성적</th><th scope="col">이전 성적</th></tr></thead><tbody><tr><td>서울대</td><td>C+ 이하 또는 U</td><td>A0</td><td>무효</td></tr><tr><td>연세대(2013년 이후 입학)</td><td>등급 조건 없음, 졸업까지 6회</td><td>A0</td><td>횟수를 쓰면 지움</td></tr><tr><td>고려대</td><td>C+ 이하</td><td>1차 A, 2차 B+</td><td>성적표에 함께 남고 높은 쪽만 반영</td></tr><tr><td>아주대</td><td>C+ 이하</td><td>A0(2007년 이후 입학)</td><td>삭제하고 R 표시</td></tr></tbody></table></div>
+      <p>연세대는 F·NP·U 과목을 횟수를 쓰지 않고 다시 들을 수 있지만, 이때는 이전 성적이 지워지지 않습니다. 위 예시의 ‘함께 반영’이 이 경우입니다.</p>
+
+      <h2>재수강이 유리한 경우</h2>
+      <p>이전 성적이 지워지는 대학에서는 낮은 성적일수록, 학점이 클수록 평균이 많이 오릅니다. 예시처럼 F 3학점을 B+로 바꾸면 0.58 오릅니다. 반대로 함께 반영되면 0.07만 오르고, 같은 3학점 새 과목에서 A+를 받으면 (54 + 0 + 13.5) ÷ 21 = 3.21로 더 오릅니다. 상한이 A0이면 A+ 성적도 4.0으로 계산됩니다.</p>
+
+      <h2>계산기로 확인하기</h2>
+      <p>학점 계산기에 재수강 뒤 성적표에 남는 과목만 넣으면 바뀐 평점평균을 바로 볼 수 있습니다. 이전 성적이 지워지는 대학은 그 과목을 새 성적 한 줄로, 함께 남는 대학은 두 줄로 넣으세요.</p>
+
+      <p class="cta"><a class="btn" href="/gpa/" data-cta><span class="ab-a">재수강 뒤 평점 계산하기</span><span class="ab-b">지금 바로 계산해 보기</span></a></p>
+
+      <h2>이어서 확인하기</h2>
+      <ul class="link-list">
+        <li><a href="/blog/gpa-average/">학점 가중평균 계산</a></li>
+        <li><a href="/blog/gpa-to-100/">학점 100점 환산</a></li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <details class="faq"><summary>재수강하면 이전 F는 사라지나요?</summary><p>대학마다 다릅니다. 서울대·아주대처럼 이전 성적을 무효로 하거나 지우는 곳도 있고, 고려대처럼 두 성적을 성적표에 남기고 높은 쪽만 반영하는 곳도 있습니다.</p></details>
+      <details class="faq"><summary>재수강하면 A+를 받을 수 있나요?</summary><p>많은 대학이 재수강 성적 상한을 A0로 둡니다. 고려대는 1차 재수강 A, 2차 B+처럼 횟수에 따라 상한이 내려갑니다.</p></details>
+      <details class="faq"><summary>몇 번까지 재수강할 수 있나요?</summary><p>연세대(2013년 이후 입학)는 졸업까지 6회처럼 횟수를 제한하기도 합니다. 소속 대학의 학사 안내를 확인하세요.</p></details>
+
+      <h2>참고 자료</h2>
+      <ul class="sources">
+        <li><a href="https://www.yonsei.ac.kr/sc/279/subview.do" rel="noopener">연세대학교 학사 안내: 재수강</a></li>
+        <li><a href="https://registrar.korea.edu/eduinfo_en/info/grade_retake.do" rel="noopener">고려대학교 학적·수업 안내: 재수강</a></li>
+        <li><a href="https://www.ajou.ac.kr/kr/bachelor/class-grade.do" rel="noopener">아주대학교 학사 안내: 성적</a></li>
+        <li><a href="https://www.snu.ac.kr/academics/resources/course_taking" rel="noopener">서울대학교 학사 안내: 수강</a></li>
+      </ul>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <p>계산 결과는 참고용이며 학교·대학의 공식 성적 처리 규정을 우선 확인하세요.</p>
+    <nav class="footer-links" aria-label="도구 전체"><a href="/">수행평가 점수 계산기</a><a href="/target-score/">목표점수 계산기</a><a href="/rank/">내신 석차등급 계산기</a><a href="/suneung/">수능 최저 계산기</a><a href="/gpa/">학점 계산기</a><a href="/gpa-converter/">GPA 환산기</a><a href="/todayfood/">오늘의 급식</a><a href="/todayclass/">오늘의 시간표</a></nav>
+    <nav class="footer-links" aria-label="사이트 정보"><a href="/about/">소개</a><a href="/blog/">계산 가이드</a><a href="/faq/">자주 묻는 질문</a><a href="/guide/">사용법</a><a href="/privacy/">개인정보처리방침</a><a href="/service-intro.pdf" download="성적계산기_서비스소개서.pdf">서비스 소개서(PDF)</a><a href="/service-intro-summary.pdf" download="성적계산기_한눈에보는소개.pdf">한눈에 보는 소개(PDF)</a></nav>
+    <p class="copyright">© 2026 성적 계산기</p>
+  </footer>
+</body>
+</html>
