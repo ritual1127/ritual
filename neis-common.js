@@ -123,33 +123,6 @@ async function fetchNeisWeekTimetable(school, mondayDate, grade, classNum, depar
   return result;
 }
 
-// 성적판용: 기간 안의 시간표를 { ymd, name } 목록으로 가져온다(과목 고르기·시험 날짜 찾기에 쓴다).
-async function fetchNeisTimetableRange(school, fromDate, toDate, grade, classNum, department) {
-  const path = NEIS_TIMETABLE_PATH[school.kind] || 'hisTimetable';
-  let url = `${NEIS_BASE}/${path}?Type=json&pIndex=1&pSize=1000` +
-    `&ATPT_OFCDC_SC_CODE=${school.officeCode}&SD_SCHUL_CODE=${school.schoolCode}` +
-    `&TI_FROM_YMD=${neisYmd(fromDate)}&TI_TO_YMD=${neisYmd(toDate)}&GRADE=${grade}&CLASS_NM=${classNum}`;
-  if (school.kind === 'HIGH' && department) url += `&DDDEP_NM=${encodeURIComponent(department)}`;
-  const json = await (await fetch(url)).json();
-  if (!json[path]) return [];
-  return json[path][1].row
-    .filter(row => row.ITRT_CNTNT && !(school.kind === 'HIGH' && department && (row.DDDEP_NM || '').trim() !== department))
-    .map(row => ({ ymd: row.ALL_TI_YMD, name: row.ITRT_CNTNT.trim() }));
-}
-
-// 성적판용: 기간 안의 학사일정을 { ymd, name } 목록으로 가져온다. 그 학년 행사가 아닌 것은 뺀다.
-async function fetchNeisSchedule(school, fromDate, toDate, grade) {
-  const url = `${NEIS_BASE}/SchoolSchedule?Type=json&pIndex=1&pSize=365` +
-    `&ATPT_OFCDC_SC_CODE=${school.officeCode}&SD_SCHUL_CODE=${school.schoolCode}` +
-    `&AA_FROM_YMD=${neisYmd(fromDate)}&AA_TO_YMD=${neisYmd(toDate)}`;
-  const json = await (await fetch(url)).json();
-  if (!json.SchoolSchedule) return [];
-  const flag = ['ONE', 'TW', 'THREE', 'FR', 'FIV', 'SIX'][grade - 1] + '_GRADE_EVENT_YN';
-  return json.SchoolSchedule[1].row
-    .filter(row => row.EVENT_NM && row[flag] !== 'N')
-    .map(row => ({ ymd: row.AA_YMD, name: row.EVENT_NM.trim() }));
-}
-
 // URL 쿼리(?o=&s=&n=&k=)로 전달된 학교 정보를 읽는다. 공유 링크로 바로 들어왔을 때 검색을 건너뛰기 위함.
 function schoolFromQuery() {
   const p = new URLSearchParams(location.search);

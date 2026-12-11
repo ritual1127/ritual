@@ -20,9 +20,7 @@
   "ratelimits": [
     { "name": "CHAT_RL", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } },
     { "name": "FORM_RL", "namespace_id": "4102", "simple": { "limit": 3, "period": 60 } },
-    { "name": "TRACK_RL", "namespace_id": "4103", "simple": { "limit": 300, "period": 60 } },
-    // 공부자료 정리는 답 하나가 길어(무료 AI 한도를 많이 씀) IP당 1분 6번으로 묶는다
-    { "name": "STUDY_RL", "namespace_id": "4104", "simple": { "limit": 6, "period": 60 } }
+    { "name": "TRACK_RL", "namespace_id": "4103", "simple": { "limit": 300, "period": 60 } }
   ],
   "triggers": {
     "crons": ["30 2 * * *"]

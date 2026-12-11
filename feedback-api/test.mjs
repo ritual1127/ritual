@@ -6,7 +6,6 @@ import worker from './src/index.js';
 import { cleanPath, deviceOf, isBot, kstNow, refSite, safeEqual, signToken, verifyToken, dayOffset } from './src/lib.js';
 import { buildMessages, fuse, pieceOf, relay } from './src/chat.js';
 import { parseKaist, parsePnu, parseSnu } from './src/campus.js';
-import { cleanStudy, parseJsonLoose } from './src/study.js';
 
 const dir = new URL('.', import.meta.url);
 
@@ -224,110 +223,6 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
   assert.equal(body.sources[0].u, '/rank/');
   assert.equal(broken.DB.db.prepare('SELECT route FROM chats').get().route, 'none');
   assert.equal((await call(env, '/chat', { body: { q: '   ' } })).status, 400);
-}
-
-// ── 공부자료 요약·문제 만들기 ──
-{
-  // 모델 답에 설명이나 코드 울타리가 붙어도 JSON만 꺼낸다
-  assert.deepEqual(parseJsonLoose('여기 있어요\n```json\n{"a":1}\n```'), { a: 1 });
-  assert.equal(parseJsonLoose('JSON 없음'), null);
-  assert.equal(parseJsonLoose('{깨진'), null);
-
-  // 요약: 빈 항목·긴 글은 정리하고, 요점이 없으면 실패
-  const summary = cleanStudy('summary', { title: ' 광합성 ', points: ['빛에너지를 화학 에너지로 바꾼다', '', 3, 'x'.repeat(400)], terms: [{ term: '엽록체', meaning: '광합성이 일어나는 곳' }, { term: '', meaning: '빈 용어' }] });
-  assert.equal(summary.title, '광합성');
-  assert.deepEqual(summary.points.map(p => p.length), [17, 300]);
-  assert.deepEqual(summary.terms, [{ term: '엽록체', meaning: '광합성이 일어나는 곳' }]);
-  assert.equal(cleanStudy('summary', { points: [] }), null);
-  assert.equal(cleanStudy('summary', null), null);
-
-  // 문제: 정답은 보기 문장으로 받아 번호로 바꾸고, 보기 순서를 섞어도 정답 번호가 맞아야 한다
-  const quiz = cleanStudy('quiz', { questions: [
-    { q: '광합성이 일어나는 곳은?', choices: ['엽록체', '미토콘드리아', '핵', '리보솜'], answer: '엽록체', why: '엽록체에 엽록소가 있다.' },
-    { q: '보기가 셋', choices: ['a', 'b', 'c'], answer: 'a' },
-    { q: '정답이 보기에 없음', choices: ['a', 'b', 'c', 'd'], answer: 'e' },
-    { q: '보기 중복', choices: ['a', 'a', 'c', 'd'], answer: 'a' },
-    { q: '', choices: ['a', 'b', 'c', 'd'], answer: 'a' }
-  ] });
-  assert.equal(quiz.questions.length, 1);
-  const [first] = quiz.questions;
-  assert.equal(first.choices[first.answer], '엽록체');
-  assert.deepEqual([...first.choices].sort(), ['리보솜', '미토콘드리아', '엽록체', '핵']);
-  // 정답 위치가 한쪽으로 쏠리지 않는다(200번 섞으면 네 자리 모두 나온다)
-  const spots = new Set(Array.from({ length: 200 }, () => cleanStudy('quiz', { questions: [{ q: 'q', choices: ['a', 'b', 'c', 'd'], answer: 'a' }] }).questions[0].answer));
-  assert.equal(spots.size, 4);
-  assert.equal(cleanStudy('quiz', { questions: 'x' }), null);
-
-  const MATERIAL = '광합성은 식물이 빛에너지를 이용해 이산화탄소와 물로 포도당을 만드는 과정이다. 엽록체에서 일어나며 산소가 부산물로 나온다. '.repeat(2);
-  const reply = JSON.stringify({ questions: [{ q: '광합성의 부산물은?', choices: ['산소', '질소', '수소', '헬륨'], answer: '산소', why: '물이 분해되며 산소가 나온다.' }] });
-  const env = makeEnv({ AI: { calls: [], async run(model, input) { this.calls.push({ model, input }); return { response: '```json\n' + reply + '\n```' }; } } });
-  const res = await call(env, '/study', { body: { mode: 'quiz', text: MATERIAL, path: '/study/' } });
-  assert.equal(res.status, 200);
-  const body = await res.json();
-  assert.equal(body.mode, 'quiz');
-  assert.equal(body.questions[0].choices[body.questions[0].answer], '산소');
-  // 자료는 시스템 지시와 나뉘어 사용자 메시지로만 간다
-  const sent = env.AI.calls[0].input.messages;
-  assert.equal(sent[0].role, 'system');
-  assert.ok(sent[1].content.includes('광합성은 식물이'));
-  // 통계에는 종류만 남고 자료는 어디에도 저장하지 않는다
-  assert.deepEqual(env.DB.db.prepare('SELECT type, path FROM events').all().map(r => ({ ...r })), [{ type: 'study', path: '/study/' }]);
-  assert.equal(env.DB.db.prepare('SELECT COUNT(*) AS n FROM chats').get().n, 0);
-
-  // 응답 모양이 OpenAI식(choices)이어도 읽는다. 첫 모델이 이상한 답을 내면 다음 모델로
-  const second = makeEnv({ AI: { calls: [], async run(model) { this.calls.push(model); return this.calls.length === 1 ? { response: '모르겠어요' } : { choices: [{ message: { content: JSON.stringify({ title: 't', points: ['요점'], terms: [] }) } }] }; } } });
-  const summed = await (await call(second, '/study', { body: { mode: 'summary', text: MATERIAL } })).json();
-  assert.deepEqual(summed, { mode: 'summary', title: 't', points: ['요점'], terms: [] });
-  assert.equal(second.AI.calls.length, 2);
-
-  // 잘못된 요청과 모델 실패
-  assert.equal((await call(env, '/study', { body: { mode: 'quiz', text: '짧아요' } })).status, 400);
-  assert.equal((await call(env, '/study', { body: { mode: 'essay', text: MATERIAL } })).status, 400);
-  assert.equal((await call(env, '/study', { body: 'not json' })).status, 400);
-  const down = makeEnv({ AI: { async run() { throw new Error('4006: daily free allocation used'); } } });
-  const failed = await call(down, '/study', { body: { mode: 'summary', text: MATERIAL } });
-  assert.equal(failed.status, 503);
-  assert.match((await failed.json()).error, /잠시 후/);
-  // 모델이 형식을 조금 어겨도 살린다: 앞뒤 설명 속 중괄호, 배열만 낸 답, 정답을 번호·①·마침표로 쓴 답, 보기 앞 번호
-  assert.deepEqual(parseJsonLoose('형식 {예시}입니다. {"a":{"b":1}} 끝'), { a: { b: 1 } });
-  assert.deepEqual(cleanStudy('quiz', parseJsonLoose('[{"q":"q","choices":["a","b","c","d"],"answer":"a"}]')).questions.length, 1);
-  const forms = [['2', '나'], [2, '나'], ['②', '나'], ['2번', '나'], ['나.', '나'], ['② 나', '나']];
-  for (const [answer, want] of forms) {
-    const got = cleanStudy('quiz', { questions: [{ q: 'q', choices: ['가', '나', '다', '라'], answer }] });
-    assert.equal(got?.questions[0].choices[got.questions[0].answer], want, String(answer));
-  }
-  assert.equal(cleanStudy('quiz', { questions: [{ q: 'q', choices: ['가', '나', '다', '라'], answer: 0 }] }), null);
-  const numbered = cleanStudy('quiz', { questions: [{ q: 'q', choices: ['① 엽록체', '② 핵', '③ 리보솜', '④ 액포'], answer: '① 엽록체' }] }).questions[0];
-  assert.deepEqual([...numbered.choices].sort(), ['리보솜', '액포', '엽록체', '핵']);
-  assert.equal(numbered.choices[numbered.answer], '엽록체');
-  assert.deepEqual([...cleanStudy('quiz', { questions: [{ q: 'q', choices: ['1. 가', '2) 나', '(3) 다', 'D. 라'], answer: '가' }] }).questions[0].choices].sort(), ['가', '나', '다', '라']);
-
-  // 다른 사이트에서 부르면 AI를 돌리지 않는다(무료 한도 보호)
-  const guarded = makeEnv({ AI: { calls: [], async run() { this.calls.push(1); return { response: reply }; } } });
-  assert.equal((await call(guarded, '/study', { body: { mode: 'quiz', text: MATERIAL }, origin: 'https://evil.example' })).status, 403);
-  assert.equal(guarded.AI.calls.length, 0);
-  // 하루 전체 한도를 넘으면 AI를 돌리지 않는다
-  const capped = makeEnv({ STUDY_DAILY: '2', AI: { calls: [], async run() { this.calls.push(1); return { response: reply }; } } });
-  for (let i = 0; i < 2; i++) assert.equal((await call(capped, '/study', { body: { mode: 'quiz', text: MATERIAL } })).status, 200);
-  const over = await call(capped, '/study', { body: { mode: 'quiz', text: MATERIAL } });
-  assert.equal(over.status, 503);
-  assert.match((await over.json()).error, /내일/);
-  assert.equal(capped.AI.calls.length, 2);
-  // 추적 안 함(GPC·DNT)이면 통계에 남기지 않는다
-  const quiet = makeEnv({ AI: { async run() { return { response: reply }; } } });
-  const c = ctx();
-  await worker.fetch(new Request('https://api.test/study', { method: 'POST', headers: { 'User-Agent': CHROME, 'CF-Connecting-IP': '1.2.3.4', Origin: 'https://naver1.cloud', 'Sec-GPC': '1' }, body: JSON.stringify({ mode: 'quiz', text: MATERIAL }) }), quiet, c);
-  await c.done();
-  assert.equal(quiet.DB.db.prepare('SELECT COUNT(*) AS n FROM events').get().n, 0);
-  // 첫 모델이 멈추면 정해진 시간 뒤 다음 모델로
-  const hung = makeEnv({ STUDY_TIMEOUT_MS: '30', AI: { calls: [], async run(model) { this.calls.push(model); if (this.calls.length === 1) return new Promise(() => {}); return { response: reply }; } } });
-  assert.equal((await call(hung, '/study', { body: { mode: 'quiz', text: MATERIAL } })).status, 200);
-  assert.equal(hung.AI.calls.length, 2);
-
-  // 너무 긴 자료는 6000자까지만 보낸다
-  const long = makeEnv({ AI: { calls: [], async run(model, input) { this.calls.push(input); return { response: reply }; } } });
-  await call(long, '/study', { body: { mode: 'quiz', text: '가'.repeat(9000) } });
-  assert.equal(long.AI.calls[0].messages[1].content.match(/가/g).length, 6000);
 }
 
 // ── 대학 학식: 학교 페이지 모양을 줄인 조각으로 읽는 법을 확인한다 ──
