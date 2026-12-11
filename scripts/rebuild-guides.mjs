@@ -365,7 +365,7 @@ function render(g) {
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="../../styles.css?v=20261211b">
-  <script src="../../site-nav.js?v=20261211c"></script>
+  <script src="../../site-nav.js?v=20261211d"></script>
   <script src="../../assistant.js?v=20261211" defer></script>
   <script type="application/ld+json">${schema}</script>
   <script type="application/ld+json">${crumbs}</script>

@@ -8,13 +8,23 @@
   // 남이 만든 링크로 apiBase 같은 값을 못 바꾸게: 옛 주소에서 온 것만, 정해 둔 키만, 여기 값이 없을 때만 넣는다.
   const MOVED_KEYS = ['scoreCalc', 'targetCalc', 'gpaRows', 'gpaScale', 'rankRows', 'rankSystem', 'suneungCalc',
     'neisSchool', 'neisClass', 'neisTimetableMode', 'campus', 'mealMode', 'theme'];
+  // 옛 주소는 301로 보내며 #from-naver1을 붙인다(old-domain/). 저장값은 옛 주소에만 있으니 그쪽 /move/에 한 번 다녀온다.
+  // 다녀오는 사이 이 페이지가 기본값을 저장할 수 있어, 떠날 때 비어 있던 키를 적어 두고 돌아오면 그 키는 덮어쓴다.
+  if (location.hash === '#from-naver1') {
+    const empty = MOVED_KEYS.filter(key => { try { return localStorage.getItem(key) === null; } catch { return false; } });
+    try { sessionStorage.setItem('movedEmpty', JSON.stringify(empty)); } catch {}
+    location.replace('https://naver1.cloud/move/?to=' + encodeURIComponent(location.pathname + location.search));
+    return;
+  }
   const fromOldSite = /^https:\/\/naver1\.cloud\//.test(document.referrer);
-  let movedData = false;
+  let movedData = false, movedEmpty = null;
+  if (fromOldSite) try { movedEmpty = JSON.parse(sessionStorage.getItem('movedEmpty')); sessionStorage.removeItem('movedEmpty'); } catch {}
   if (location.hash.startsWith('#move=')) {
     if (fromOldSite) try {
       const data = JSON.parse(decodeURIComponent(location.hash.slice(6)));
       for (const key of MOVED_KEYS) {
-        if (typeof data[key] === 'string' && localStorage.getItem(key) === null) { localStorage.setItem(key, data[key]); movedData = true; }
+        const open = Array.isArray(movedEmpty) ? movedEmpty.includes(key) : localStorage.getItem(key) === null;
+        if (typeof data[key] === 'string' && open) { localStorage.setItem(key, data[key]); movedData = true; }
       }
     } catch {}
     history.replaceState(null, '', location.pathname + location.search);

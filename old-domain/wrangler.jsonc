@@ -1,0 +1,11 @@
+{
+  // 옛 주소 naver1.cloud: 모든 요청을 같은 경로의 gradecal.kr로 301. naver1.cloud가 Cloudflare 영역이어야 경로가 붙는다.
+  "name": "naver1-moved",
+  "main": "index.js",
+  "compatibility_date": "2026-07-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "naver1.cloud/*", "zone_name": "naver1.cloud" },
+    { "pattern": "www.naver1.cloud/*", "zone_name": "naver1.cloud" }
+  ]
+}
