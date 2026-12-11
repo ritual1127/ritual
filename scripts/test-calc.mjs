@@ -135,15 +135,22 @@ const s = vm.runInContext('({ SUNEUNG_DATES, seasonFor, suneungLine })', sctx);
 for (const [exam, score] of s.SUNEUNG_DATES) { assert.equal(new Date(exam + 'T00:00').getDay(), 4); assert.equal(new Date(score + 'T00:00').getDay(), 5); assert.ok(score > exam); }
 const sf = d => plain(s.seasonFor(d));
 assert.deepEqual(sf('2026-11-05'), { tag: 'D-14', text: '수능 가채점·최저 계산기', href: '/suneung/' });
-assert.equal(sf('2026-10-20').tag, 'D-30'); assert.equal(sf('2026-10-19'), null); assert.equal(sf('2026-11-18').tag, 'D-1');
+assert.equal(sf('2026-10-20').tag, 'D-30'); assert.equal(sf('2026-10-19').href, '/'); assert.equal(sf('2026-11-18').tag, 'D-1');
 assert.equal(sf('2026-11-19').tag, '오늘'); assert.equal(sf('2026-11-20').tag, '가채점'); assert.equal(sf('2026-11-23').tag, '가채점');
 assert.deepEqual(sf('2026-11-24'), { tag: '기말', text: '기말고사 목표 점수 계산', href: '/target-score/' });
 assert.equal(sf('2026-12-10').tag, '기말');
-assert.equal(sf('2026-12-11').tag, '발표'); assert.equal(sf('2026-12-14').tag, '발표'); assert.equal(sf('2026-12-15').href, '/rank/');
-assert.equal(sf('2027-01-15'), null); assert.equal(sf('2027-03-25').href, '/suneung/'); assert.equal(sf('2027-04-11').tag, '중간');
-assert.equal(sf('2027-06-12').tag, '모평'); assert.equal(sf('2027-06-13').tag, '기말'); assert.equal(sf('2027-07-31').href, '/rank/');
-assert.equal(sf('2027-08-20').tag, '모평'); assert.equal(sf('2027-10-18').tag, '중간'); assert.equal(sf('2027-10-19').tag, 'D-30');
-assert.equal(sf('2027-11-22').tag, '가채점'); assert.equal(sf('2027-11-23'), null); assert.equal(sf('2027-12-13').tag, '발표'); assert.equal(sf('2027-12-14').href, '/rank/');
+assert.equal(sf('2026-12-11').tag, '발표'); assert.equal(sf('2026-12-14').tag, '발표'); assert.equal(sf('2026-12-15').tag, '기말'); assert.equal(sf('2026-12-18').href, '/rank/');
+assert.equal(sf('2027-01-15').href, '/rank/'); assert.equal(sf('2027-02-25').href, '/todayclass/'); assert.equal(sf('2027-03-25').href, '/suneung/'); assert.equal(sf('2027-04-11').tag, '중간');
+assert.equal(sf('2027-05-20').href, '/'); assert.equal(sf('2027-06-12').tag, '모평'); assert.equal(sf('2027-06-13').tag, '기말'); assert.equal(sf('2027-07-31').href, '/rank/');
+assert.equal(sf('2027-08-05').href, '/todayclass/'); assert.equal(sf('2027-08-20').tag, '모평'); assert.equal(sf('2027-09-20').tag, '수행'); assert.equal(sf('2027-10-18').tag, '중간'); assert.equal(sf('2027-10-19').tag, 'D-30');
+assert.equal(sf('2027-11-22').tag, '가채점'); assert.equal(sf('2027-11-23').href, '/'); assert.equal(sf('2027-12-13').tag, '발표'); assert.equal(sf('2027-12-14').tag, '기말');
+// 학교 일정은 1년 내내 빈 날이 없다
+for (let day = Date.UTC(2027, 0, 1); day < Date.UTC(2028, 0, 1); day += 86400000) assert.ok(s.seasonFor(new Date(day).toISOString().slice(0, 10)), new Date(day).toISOString());
+// 대학생 페이지: 수능·내신 안내 없이 학점 일정만
+const su = d => plain(s.seasonFor(d, 'univ'));
+assert.equal(su('2026-12-11'), null); assert.deepEqual(su('2026-12-16'), { tag: '성적', text: '2학기 학점 평균 계산', href: '/gpa/' });
+assert.equal(su('2026-11-19'), null); assert.equal(su('2027-01-05').href, '/gpa/'); assert.equal(su('2027-01-11').href, '/gpa-converter/');
+assert.equal(su('2027-04-01'), null); assert.equal(su('2027-06-20').href, '/gpa/'); assert.equal(su('2027-08-31').href, '/gpa-converter/');
 const sl = (...a) => plain(s.suneungLine(new Date(...a)));
 assert.deepEqual(sl(2026, 10, 5, 9), { tag: 'D-14', text: '2027학년도 수능 · 11월 19일(목)', period: null });
 assert.deepEqual(sl(2026, 10, 19, 7, 30), { tag: '오늘', text: '08:10까지 입실', period: 'enter' });

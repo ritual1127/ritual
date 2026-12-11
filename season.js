@@ -9,17 +9,30 @@ const SUNEUNG_TIMES = [
   ['5', '5교시', '제2외국어·한문', '17:05', '17:45']
 ];
 // 해마다 반복되는 시기(월-일, 양 끝 포함). 수능 시기가 먼저고, 안 맞으면 위에서부터 처음 맞는 줄을 쓴다.
+// 대상: school(중·고 도구 페이지), univ(학점·GPA 환산 페이지). 대학생에게 내신·수능 안내를 띄우지 않는다.
 const SEASON_YEARLY = [
-  ['03-20', '04-10', '학평', '3월 학평 등급으로 수시 최저 확인', '/suneung/'],
-  ['04-11', '05-05', '중간', '중간고사 목표 점수 계산', '/target-score/'],
-  ['06-01', '06-12', '모평', '6월 모평 등급으로 수시 최저 확인', '/suneung/'],
-  ['06-13', '07-08', '기말', '기말고사 목표 점수 계산', '/target-score/'],
-  ['07-09', '07-31', '성적', '1학기 내신 등급 계산', '/rank/'],
-  ['08-20', '09-15', '모평', '모평 등급으로 수시 최저 확인', '/suneung/'],
-  ['09-25', '10-18', '중간', '2학기 중간고사 목표 점수 계산', '/target-score/'],
-  ['11-24', '12-10', '기말', '기말고사 목표 점수 계산', '/target-score/'],
-  ['12-14', '12-31', '성적', '2학기 내신 등급 계산', '/rank/']
+  ['01-01', '02-24', '방학', '지난 학기 내신 등급 확인', '/rank/', 'school'],
+  ['02-25', '03-19', '새 학기', '새 학년 시간표 확인', '/todayclass/', 'school'],
+  ['03-20', '04-10', '학평', '3월 학평 등급으로 수시 최저 확인', '/suneung/', 'school'],
+  ['04-11', '05-05', '중간', '중간고사 목표 점수 계산', '/target-score/', 'school'],
+  ['05-06', '05-31', '수행', '수행평가 점수 계산', '/', 'school'],
+  ['06-01', '06-12', '모평', '6월 모평 등급으로 수시 최저 확인', '/suneung/', 'school'],
+  ['06-13', '07-08', '기말', '기말고사 목표 점수 계산', '/target-score/', 'school'],
+  ['07-09', '07-31', '성적', '1학기 내신 등급 계산', '/rank/', 'school'],
+  ['08-01', '08-19', '개학', '2학기 시간표 확인', '/todayclass/', 'school'],
+  ['08-20', '09-15', '모평', '모평 등급으로 수시 최저 확인', '/suneung/', 'school'],
+  ['09-16', '09-24', '수행', '2학기 수행평가 점수 계산', '/', 'school'],
+  ['09-25', '10-18', '중간', '2학기 중간고사 목표 점수 계산', '/target-score/', 'school'],
+  ['10-19', '11-23', '수행', '2학기 수행평가 점수 계산', '/', 'school'],
+  ['11-24', '12-17', '기말', '기말고사 목표 점수 계산', '/target-score/', 'school'],
+  ['12-18', '12-31', '성적', '2학기 내신 등급 계산', '/rank/', 'school'],
+  ['01-01', '01-10', '성적', '2학기 학점 평균 계산', '/gpa/', 'univ'],
+  ['01-11', '02-28', '방학', '편입·대학원 지원 GPA 환산', '/gpa-converter/', 'univ'],
+  ['06-15', '07-10', '성적', '1학기 학점 평균 계산', '/gpa/', 'univ'],
+  ['07-11', '08-31', '방학', '교환학생·대학원 지원 GPA 환산', '/gpa-converter/', 'univ'],
+  ['12-15', '12-31', '성적', '2학기 학점 평균 계산', '/gpa/', 'univ']
 ];
+const UNIV_PAGES = ['/gpa/', '/gpa-converter/'];
 
 const seasonPad = value => String(value).padStart(2, '0');
 const localYmd = now => `${now.getFullYear()}-${seasonPad(now.getMonth() + 1)}-${seasonPad(now.getDate())}`;
@@ -29,8 +42,8 @@ function dateLabel(ymd, withYear) {
   return `${withYear ? `${y}년 ` : ''}${m}월 ${d}일(${'일월화수목금토'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`;
 }
 
-function seasonFor(today) {
-  for (const [exam, score] of SUNEUNG_DATES) {
+function seasonFor(today, audience = 'school') {
+  if (audience === 'school') for (const [exam, score] of SUNEUNG_DATES) {
     const left = dayNumber(exam) - dayNumber(today);
     const sinceScore = dayNumber(today) - dayNumber(score);
     const hit = left >= 1 && left <= 30 ? [`D-${left}`, '수능 가채점·최저 계산기']
@@ -40,7 +53,7 @@ function seasonFor(today) {
     if (hit) return { tag: hit[0], text: hit[1], href: '/suneung/' };
   }
   const monthDay = today.slice(5);
-  const row = SEASON_YEARLY.find(([from, to]) => from <= monthDay && monthDay <= to);
+  const row = SEASON_YEARLY.find(([from, to, , , , who]) => who === audience && from <= monthDay && monthDay <= to);
   return row ? { tag: row[2], text: row[3], href: row[4] } : null;
 }
 
@@ -84,7 +97,7 @@ if (typeof document !== 'undefined') {
     setInterval(render, 30000); // 시험 당일 켜 둔 화면의 교시가 낡지 않게
   } else {
     const head = document.querySelector('.page-head');
-    const season = head && seasonFor(localYmd(new Date()));
+    const season = head && seasonFor(localYmd(new Date()), UNIV_PAGES.includes(location.pathname) ? 'univ' : 'school');
     if (season && season.href !== location.pathname) {
       const link = document.createElement('a');
       link.className = 'season';
