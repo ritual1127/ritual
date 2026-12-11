@@ -1,7 +1,7 @@
 // 대학 학식 공용 도구: 학교 페이지를 받아 줄·칸으로 나누고 메뉴 묶음으로 바꾼다.
 // 학교 하나의 파일(src/campus/*.js)은 이 도구로 { name, link, load }를 만든다.
 
-const UA = 'Mozilla/5.0 (compatible; SeongjeokMeal/1.0; +https://naver1.cloud/todayfood/)';
+const UA = 'Mozilla/5.0 (compatible; SeongjeokMeal/1.0; +https://gradecal.kr/todayfood/)';
 export const LABELS = ['조식', '중식', '석식'];
 
 export const decode = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');

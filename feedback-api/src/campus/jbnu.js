@@ -30,7 +30,7 @@ const PAGE = 'https://www.jbnu.ac.kr/web/unvrslife/campuslife/cafeteria.do';
 
 // 식단 조각(dataAjax.do)은 세션 쿠키와 CSRF 토큰이 있어야 준다: 식단 페이지를 먼저 받아(캐시 없이) 둘을 얻는다
 async function load(date) {
-  const res = await fetch(PAGE, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SeongjeokMeal/1.0; +https://naver1.cloud/todayfood/)' } });
+  const res = await fetch(PAGE, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SeongjeokMeal/1.0; +https://gradecal.kr/todayfood/)' } });
   if (!res.ok) throw new Error(`www.jbnu.ac.kr ${res.status}`);
   const token = ((await res.text()).match(/name="_csrf" content="([^"]+)"/) || [])[1] || '';
   const cookie = res.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');

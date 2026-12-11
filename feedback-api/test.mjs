@@ -56,7 +56,7 @@ function makeEnv(overrides = {}) {
 const ctx = () => { const jobs = []; return { waitUntil: p => jobs.push(p), done: () => Promise.all(jobs) }; };
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
-function req(path, { method = 'POST', body, ua = CHROME, ip = '1.2.3.4', token, origin = 'https://naver1.cloud' } = {}) {
+function req(path, { method = 'POST', body, ua = CHROME, ip = '1.2.3.4', token, origin = 'https://gradecal.kr' } = {}) {
   const headers = { 'User-Agent': ua, 'CF-Connecting-IP': ip, Origin: origin };
   if (token) headers.Authorization = `Bearer ${token}`;
   return new Request(`https://api.test${path}`, { method, headers, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
@@ -71,7 +71,7 @@ async function call(env, path, options) {
 // ── 순수 함수 ──
 assert.equal(refSite('https://m.search.naver.com/search?q=1'), 'naver.com');
 assert.equal(refSite('https://www.google.co.kr/'), 'google.co.kr');
-assert.equal(refSite('https://naver1.cloud/rank/'), '');
+assert.equal(refSite('https://gradecal.kr/rank/'), '');
 assert.equal(refSite('not a url'), '');
 assert.equal(deviceOf(IPHONE), 'mobile');
 assert.equal(deviceOf('Mozilla/5.0 (Linux; Android 14; SM-S918N) Mobile Safari/537.36'), 'mobile');
@@ -147,7 +147,7 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
   assert.equal((await call(env, '/contact', { body: { kind: 'bug', body: '미끼 칸을 채운 봇', website: 'x' } })).status, 200);
   const ok = await call(env, '/contact', { body: { kind: 'idea', body: '다크 모드가 좋아요 <b>굵게</b>', email: 'a@b.co', path: '/rank/' } });
   assert.equal(ok.status, 200);
-  assert.equal(ok.headers.get('Access-Control-Allow-Origin'), 'https://naver1.cloud');
+  assert.equal(ok.headers.get('Access-Control-Allow-Origin'), 'https://gradecal.kr');
   const saved = env.DB.db.prepare('SELECT kind, body, email, path FROM inquiries').all().map(r => ({ ...r }));
   assert.deepEqual(saved, [{ kind: 'idea', body: '다크 모드가 좋아요 <b>굵게</b>', email: 'a@b.co', path: '/rank/' }]);
   for (let i = 0; i < 9; i++) await call(env, '/contact', { body: { kind: 'etc', body: `여러 번 보내기 ${i}` } });
@@ -262,7 +262,7 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
     globalThis.fetch = async () => new Response(snu);
     const res = await call(env, `/campus-meal?u=snu&date=${today}`, { method: 'GET' });
     assert.equal(res.status, 200);
-    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://naver1.cloud');
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://gradecal.kr');
     assert.equal((await res.json()).places[0].name, '학생회관식당');
     globalThis.fetch = async () => new Response('', { status: 503 });
     const failed = await call(env, `/campus-meal?u=kaist&date=${today}`, { method: 'GET' });

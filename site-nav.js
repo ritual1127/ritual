@@ -4,6 +4,22 @@
   const PAPER = { light: '#F5F5F7', dark: '#000000' };
   const media = matchMedia('(prefers-color-scheme: dark)');
 
+  // 옛 주소(naver1.cloud) 안내 페이지가 #move=로 넘긴 저장값(저장값은 주소마다 따로라 그냥 옮기면 사라진다).
+  // 남이 만든 링크로 apiBase 같은 값을 못 바꾸게: 옛 주소에서 온 것만, 정해 둔 키만, 여기 값이 없을 때만 넣는다.
+  const MOVED_KEYS = ['scoreCalc', 'targetCalc', 'gpaRows', 'gpaScale', 'rankRows', 'rankSystem', 'suneungCalc',
+    'neisSchool', 'neisClass', 'neisTimetableMode', 'campus', 'mealMode', 'theme'];
+  const fromOldSite = /^https:\/\/naver1\.cloud\//.test(document.referrer);
+  let movedData = false;
+  if (location.hash.startsWith('#move=')) {
+    if (fromOldSite) try {
+      const data = JSON.parse(decodeURIComponent(location.hash.slice(6)));
+      for (const key of MOVED_KEYS) {
+        if (typeof data[key] === 'string' && localStorage.getItem(key) === null) { localStorage.setItem(key, data[key]); movedData = true; }
+      }
+    } catch {}
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
   // 방문 통계(관리자 대시보드): 쿠키·IP 없이 경로와 유입 사이트만 보낸다. 로봇은 서버가 거른다.
   let apiBase = null;
   try { apiBase = localStorage.getItem('apiBase'); } catch {}
@@ -357,11 +373,12 @@
   };
 
   // 되돌리기 알림: 한 번에 하나, 화면 위쪽, 5초 뒤 사라진다. 포커스나 마우스가 머무는 동안은 기다린다.
-  let toast = null, toastTimer = 0;
+  let toast = null, toastTimer = 0, toastMs = 5000;
   const hideToast = () => toast.classList.remove('is-shown');
   const holdToast = () => clearTimeout(toastTimer);
-  const releaseToast = () => { clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 5000); };
-  window.showToast = (message, { action, onAction } = {}) => {
+  const releaseToast = () => { clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, toastMs); };
+  window.showToast = (message, { action, onAction, ms = 5000 } = {}) => {
+    toastMs = ms;
     if (!toast) {
       toast = make('div', 'toast glass');
       toast.setAttribute('role', 'status');
@@ -383,6 +400,11 @@
     toast.classList.add('is-shown');
     releaseToast();
   };
+
+  if (fromOldSite) {
+    addEventListener('DOMContentLoaded', () => window.showToast(
+      `주소가 gradecal.kr로 바뀌었어요.${movedData ? ' 저장한 성적도 옮겨 왔어요.' : ''} 즐겨찾기를 새 주소로 바꿔 주세요.`, { ms: 12000 }));
+  }
 
 
   if ('serviceWorker' in navigator) {
@@ -415,7 +437,7 @@
     const card = make('aside', 'app-promo');
     card.setAttribute('aria-label', '안드로이드 앱');
     card.innerHTML = `<img src="/icon-192.png" alt="" width="40" height="40"><span><b>성적계산기 앱</b><small>홈 화면에서 바로, 급식 알림까지</small></span>`
-      + `<a class="btn btn-sm" href="https://play.google.com/store/apps/details?id=${PLAY_ID}&referrer=utm_source%3Dnaver1.cloud%26utm_medium%3Dsite%26utm_campaign%3Dpromo">설치</a>`
+      + `<a class="btn btn-sm" href="https://play.google.com/store/apps/details?id=${PLAY_ID}&referrer=utm_source%3Dgradecal.kr%26utm_medium%3Dsite%26utm_campaign%3Dpromo">설치</a>`
       + '<button type="button" class="app-promo-close" aria-label="앱 안내 닫기">×</button>';
     card.querySelector('.app-promo-close').addEventListener('click', () => {
       card.remove();

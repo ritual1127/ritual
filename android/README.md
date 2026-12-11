@@ -1,13 +1,13 @@
 # 성적계산기 안드로이드 앱 (TWA)
 
-naver1.cloud 웹사이트를 그대로 감싸는 안드로이드 앱이다. 구글 공식 방식인 Trusted Web Activity(크롬이 화면을 그림)를 쓰고, 프로젝트는 Bubblewrap 1.25로 만들었다.
+gradecal.kr 웹사이트를 그대로 감싸는 안드로이드 앱이다. 구글 공식 방식인 Trusted Web Activity(크롬이 화면을 그림)를 쓰고, 프로젝트는 Bubblewrap 1.25로 만들었다.
 웹을 고치면 앱도 바로 바뀌므로, 앱을 다시 빌드할 일은 아이콘·이름·버전·targetSdk가 바뀔 때뿐이다.
 
 | 항목 | 값 |
 |---|---|
 | 패키지 이름 | `io.github.ritual1127.seongjeok` (Play에 한 번 올리면 못 바꿈) |
 | 앱 이름(아이콘 아래) | 성적계산기 |
-| 시작 주소 | https://naver1.cloud/ |
+| 시작 주소 | https://gradecal.kr/ |
 | targetSdk / compileSdk | 36 (2026-08-31부터 신규 앱 필수 기준) |
 | 알림 | 켜짐(웹 푸시를 안드로이드 알림으로 넘김, 급식 알림용) |
 | 바로가기(아이콘 길게 누르기) | 목표점수 · 내신등급 · 학점 · 급식 |
@@ -63,7 +63,7 @@ bubblewrap update --skipVersionUpgrade --manifest ./twa-manifest.json   # 아이
 
 앱이 사이트 주인인지 확인(Digital Asset Links)에 실패한 것이다.
 
-1. `https://naver1.cloud/.well-known/assetlinks.json`이 열리는지 확인(`_config.yml`의 `include: .well-known`이 이걸 위해 있다).
+1. `https://gradecal.kr/.well-known/assetlinks.json`이 열리는지 확인(`_config.yml`의 `include: .well-known`이 이걸 위해 있다).
 2. 파일의 `sha256_cert_fingerprints`에 **Play 앱 서명 키** 지문이 있는지 확인. Play에서 받은 앱은 구글 키로 다시 서명되므로 업로드 키 지문만으로는 안 된다.
 3. 확인 도구: https://developers.google.com/digital-asset-links/tools/generator
 4. 폰에서 앱 데이터를 지우거나 다시 설치하면 재확인한다.

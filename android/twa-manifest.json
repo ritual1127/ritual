@@ -1,6 +1,6 @@
 {
   "packageId": "io.github.ritual1127.seongjeok",
-  "host": "naver1.cloud",
+  "host": "gradecal.kr",
   "name": "성적계산기",
   "launcherName": "성적계산기",
   "display": "standalone",
@@ -13,9 +13,9 @@
   "backgroundColor": "#F5F5F7",
   "enableNotifications": true,
   "startUrl": "/",
-  "iconUrl": "https://naver1.cloud/icon-512.png",
-  "maskableIconUrl": "https://naver1.cloud/icon-512.png",
-  "monochromeIconUrl": "https://naver1.cloud/icons/monochrome-512.png",
+  "iconUrl": "https://gradecal.kr/icon-512.png",
+  "maskableIconUrl": "https://gradecal.kr/icon-512.png",
+  "monochromeIconUrl": "https://gradecal.kr/icons/monochrome-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./upload-key.jks",
@@ -28,29 +28,29 @@
       "name": "남은 시험 목표 점수",
       "shortName": "목표점수",
       "url": "/target-score/",
-      "chosenIconUrl": "https://naver1.cloud/icons/shortcut-target.png"
+      "chosenIconUrl": "https://gradecal.kr/icons/shortcut-target.png"
     },
     {
       "name": "내신 석차등급 계산",
       "shortName": "내신등급",
       "url": "/rank/",
-      "chosenIconUrl": "https://naver1.cloud/icons/shortcut-rank.png"
+      "chosenIconUrl": "https://gradecal.kr/icons/shortcut-rank.png"
     },
     {
       "name": "학점(GPA) 계산",
       "shortName": "학점",
       "url": "/gpa/",
-      "chosenIconUrl": "https://naver1.cloud/icons/shortcut-gpa.png"
+      "chosenIconUrl": "https://gradecal.kr/icons/shortcut-gpa.png"
     },
     {
       "name": "오늘의 급식",
       "shortName": "급식",
       "url": "/todayfood/",
-      "chosenIconUrl": "https://naver1.cloud/icons/shortcut-food.png"
+      "chosenIconUrl": "https://gradecal.kr/icons/shortcut-food.png"
     }
   ],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://naver1.cloud/manifest.json",
+  "webManifestUrl": "https://gradecal.kr/manifest.json",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -59,7 +59,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://naver1.cloud/",
+  "fullScopeUrl": "https://gradecal.kr/",
   "minSdkVersion": 21,
   "orientation": "default",
   "fingerprints": [],

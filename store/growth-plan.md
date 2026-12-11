@@ -61,7 +61,7 @@ https://play.google.com/store/apps/details?id=io.github.ritual1127.seongjeok&ref
 예:
 - 카카오톡: `...&referrer=utm_source%3Dkakao%26utm_medium%3Dshare%26utm_campaign%3Dlaunch`
 - 인스타 프로필 링크: `...&referrer=utm_source%3Dinsta%26utm_medium%3Dprofile%26utm_campaign%3Dlaunch`
-- 사이트 카드: `utm_source=naver1.cloud&utm_medium=site&utm_campaign=promo` (코드에 이미 들어 있음)
+- 사이트 카드: `utm_source=gradecal.kr&utm_medium=site&utm_campaign=promo` (코드에 이미 들어 있음)
 
 짧은 링크와 QR이 필요하면 출시 후 Bitly로 채널마다 하나씩 만든다(클릭 수도 따로 보인다).
 

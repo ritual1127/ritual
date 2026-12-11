@@ -32,8 +32,8 @@ function makeZip(files) {
 
 const chart = '날짜,클릭수,노출,CTR,게재 순위\r\n2026-11-01,1,20,5%,4\r\n2026-11-02,2,30,6.67%,6\r\n';
 const queries = '인기 검색어,클릭수,노출,CTR,게재 순위\r\n"수행평가, 계산기",2,"1,234",0.16%,3.1\r\n';
-const pages = '인기 페이지,클릭수,노출,CTR,게재 순위\r\nhttps://naver1.cloud/,3,40,7.5%,2\r\nhttps://naver1.cloud/target-score/,0,30,0%,5\r\n';
-const basePages = '인기 페이지,클릭수,노출,CTR,게재 순위\r\nhttps://naver1.cloud/,1,30,3.33%,3\r\n';
+const pages = '인기 페이지,클릭수,노출,CTR,게재 순위\r\nhttps://gradecal.kr/,3,40,7.5%,2\r\nhttps://gradecal.kr/target-score/,0,30,0%,5\r\n';
+const basePages = '인기 페이지,클릭수,노출,CTR,게재 순위\r\nhttps://gradecal.kr/,1,30,3.33%,3\r\n';
 
 // CSV: 따옴표 안 쉼표, 두 번 쓴 따옴표, CRLF
 assert.deepEqual(parseCsv('a,"b, c","1,234"\r\n'), [['a', 'b, c', '1,234']]);

@@ -70,7 +70,7 @@ export function loadExport(p) {
   return classify(buffers.map(buf => parseCsv(buf.toString('utf8'))));
 }
 
-const short = key => key.replace(/^https:\/\/naver1\.cloud/, '') || '/';
+const short = key => key.replace(/^https:\/\/gradecal\.kr/, '') || '/';
 const pct = value => `${(value * 100).toFixed(2)}%`;
 const signed = (value, digits = 0) => (value > 0 ? '+' : '') + value.toFixed(digits);
 const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => ' --- ').join('|')}|`, ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n');

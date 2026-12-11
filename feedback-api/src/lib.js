@@ -1,10 +1,10 @@
 // 공용 도구: 응답·시간·해시·정리 함수. Workers와 Node(feedback-api/test.mjs) 둘 다에서 돈다.
 export const DAY = 86400000;
-const ALLOWED_ORIGINS = new Set(['https://naver1.cloud', 'http://127.0.0.1:8765', 'http://localhost:8765']);
+const ALLOWED_ORIGINS = new Set(['https://gradecal.kr', 'https://naver1.cloud', 'http://127.0.0.1:8765', 'http://localhost:8765']);
 
 export function corsHeaders(origin) {
   return {
-    'Access-Control-Allow-Origin': ALLOWED_ORIGINS.has(origin) ? origin : 'https://naver1.cloud',
+    'Access-Control-Allow-Origin': ALLOWED_ORIGINS.has(origin) ? origin : 'https://gradecal.kr',
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
@@ -52,7 +52,7 @@ export function cleanPath(value) {
 export function refSite(ref) {
   let host;
   try { host = new URL(ref).hostname.toLowerCase(); } catch { return ''; }
-  if (!host || host === 'naver1.cloud' || host.endsWith('.naver1.cloud') || host === 'localhost' || host === '127.0.0.1') return '';
+  if (!host || /(^|\.)gradecal\.kr$/.test(host) || host === 'localhost' || host === '127.0.0.1') return '';
   const parts = host.split('.');
   const keepThree = parts.length > 2 && /^(co|or|go|ac|ne|re|pe|com|net|org)$/.test(parts[parts.length - 2]);
   return parts.slice(keepThree ? -3 : -2).join('.').slice(0, 60);

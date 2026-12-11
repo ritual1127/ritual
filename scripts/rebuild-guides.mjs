@@ -314,7 +314,7 @@ const FOOTER = `  <footer class="site-footer">
   </footer>`;
 
 function render(g) {
-  const url = `https://naver1.cloud/blog/${g.slug}/`;
+  const url = `https://gradecal.kr/blog/${g.slug}/`;
   const date = g.date || '2026-08-09';
   const updated = g.updated || date;
   // 표처럼 이미 블록인 본문은 <p>로 감싸지 않는다.
@@ -327,7 +327,7 @@ function render(g) {
   const faqs = g.faqs.map(([q, a]) => `      <details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join('\n');
   const schema = JSON.stringify({
     '@context': 'https://schema.org', '@type': 'BlogPosting', headline: g.title,
-    description: g.description, url, image: 'https://naver1.cloud/og.png',
+    description: g.description, url, image: 'https://gradecal.kr/og.png',
     mainEntityOfPage: {'@type': 'WebPage', '@id': url},
     datePublished: date, dateModified: updated,
     author: {'@type': 'Organization', name: '성적 계산기'},
@@ -335,7 +335,7 @@ function render(g) {
   });
   const crumbs = JSON.stringify({
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-    itemListElement: [['홈', 'https://naver1.cloud/'], ['계산 가이드', 'https://naver1.cloud/blog/'], [g.title, url]]
+    itemListElement: [['홈', 'https://gradecal.kr/'], ['계산 가이드', 'https://gradecal.kr/blog/'], [g.title, url]]
       .map(([name, item], i) => ({'@type': 'ListItem', position: i + 1, name, item}))
   });
   return `<!doctype html>
@@ -347,18 +347,18 @@ function render(g) {
   <meta name="description" content="${g.description}">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="${url}">
-  <link rel="alternate" type="application/rss+xml" title="성적 계산기 가이드 RSS" href="https://naver1.cloud/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="성적 계산기 가이드 RSS" href="https://gradecal.kr/rss.xml">
   <meta property="og:type" content="article">
   <meta property="og:title" content="${g.title}">
   <meta property="og:description" content="${g.description}">
   <meta property="og:url" content="${url}">
   <meta property="og:site_name" content="성적계산기">
-  <meta property="og:image" content="https://naver1.cloud/og.png?v=7">
+  <meta property="og:image" content="https://gradecal.kr/og.png?v=7">
   <meta property="og:locale" content="ko_KR">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${g.title}">
   <meta name="twitter:description" content="${g.description}">
-  <meta name="twitter:image" content="https://naver1.cloud/og.png?v=7">
+  <meta name="twitter:image" content="https://gradecal.kr/og.png?v=7">
   <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../../icon-192.png?v=6">

@@ -1,6 +1,6 @@
-# naver1.cloud SEO 운영 플레이북
+# gradecal.kr SEO 운영 플레이북
 
-2026-12-11 작성. 외부 리포트("naver1.cloud SEO Growth Master Plan — 10,000 Daily Visitors")를 실제 데이터로 검증한 뒤 맞는 권고만 골라 적용했다.
+2026-12-11 작성. 외부 리포트("gradecal.kr SEO Growth Master Plan — 10,000 Daily Visitors")를 실제 데이터로 검증한 뒤 맞는 권고만 골라 적용했다.
 이 문서는 그 결과와 앞으로의 운영 방법이다. 설계: `docs/superpowers/specs/2026-12-11-seo-report-design.md`.
 
 ## 1. 정정된 기준선
@@ -101,7 +101,7 @@
 - 모바일 Lighthouse: CLS 0.1 미만, 성능이 이전보다 3점 넘게 떨어지지 않음.
 - 새 가이드 글은 다른 페이지 3곳 이상에서 링크, RSS 항목, 사이트맵 lastmod.
 - 공용 CSS·JS를 바꿨으면 모든 페이지와 `scripts/rebuild-guides.mjs`의 `?v=`를 올린다.
-- 배포 뒤: `node scripts/indexnow.mjs <바뀐 주소들>`(전체 주소, 예: `https://naver1.cloud/gpa/`), Search Console URL 검사 → 색인 요청, 네이버 서치어드바이저 수집 요청,
+- 배포 뒤: `node scripts/indexnow.mjs <바뀐 주소들>`(전체 주소, 예: `https://gradecal.kr/gpa/`), Search Console URL 검사 → 색인 요청, 네이버 서치어드바이저 수집 요청,
   AI 도우미 지식을 바꿨으면 `npm run build:kb` 후 /admin "지금 색인하기".
 
 ## 8. 콘텐츠 틀과 말투
@@ -114,7 +114,7 @@
 
 ## 9. 네이버
 
-- 서치어드바이저(searchadvisor.naver.com): 사이트 소유 확인은 이미 되어 있다(`naver-site-verification`). 요청 → 사이트맵 제출(`https://naver1.cloud/sitemap.xml`), RSS 제출(`https://naver1.cloud/rss.xml`), 새 글·바뀐 페이지 웹 페이지 수집 요청, 사이트 진단 확인.
+- 서치어드바이저(searchadvisor.naver.com): 사이트 소유 확인은 이미 되어 있다(`naver-site-verification`). 요청 → 사이트맵 제출(`https://gradecal.kr/sitemap.xml`), RSS 제출(`https://gradecal.kr/rss.xml`), 새 글·바뀐 페이지 웹 페이지 수집 요청, 사이트 진단 확인.
 - 배포 뒤 `node scripts/indexnow.mjs <바뀐 주소들>`로 네이버·빙에 바뀐 주소를 알린다(구글은 Search Console에서 따로 요청).
 - 네이버 애널리틱스(analytics.naver.com)에 사이트를 등록하면 `wa` 값이 나온다. 넣는 곳은 site-nav.js의 `NAVER_WA`(11장 절차와 함께).
 - 블로그·카페·지식iN에는 도움이 되는 글을 직접 쓰는 경우에만 링크한다. 같은 링크를 반복해서 붙이는 홍보는 하지 않는다.

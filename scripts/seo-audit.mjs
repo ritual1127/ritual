@@ -55,7 +55,7 @@ if (!fs.existsSync(path.join(root, 'favicon.png'))) errors.push('/: favicon.png 
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
   const route = routeOf(file);
-  const expectedCanonical = `https://naver1.cloud${route}`;
+  const expectedCanonical = `https://gradecal.kr${route}`;
   const title = first(html, /<title>([^<]+)<\/title>/i);
   const description = meta(html, 'description');
   const canonical = first(html, /<link\s+[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || first(html, /<link\s+[^>]*href=["']([^"']+)["'][^>]*rel=["']canonical["']/i);
