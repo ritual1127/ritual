@@ -506,6 +506,7 @@ ${sources}
   </main>
 
 ${FOOTER}
+  <script src="https://waffleweb.co/sdk.js" data-install="off" async></script>
 </body>
 </html>
 `;
