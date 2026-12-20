@@ -46,7 +46,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="styles.css?v=20261211b">
-  <script src="site-nav.js?v=20261211d"></script>
+  <script src="site-nav.js?v=20261220"></script>
   <script src="assistant.js?v=20261211" defer></script>
 </head>
 <body data-app="score">
@@ -96,6 +96,7 @@
           </div>
           <div class="rows-head" aria-hidden="true"><span>번호</span><span>받은 점수</span><span>반영비율</span></div>
           <div class="rows" id="performanceRows"></div>
+          <p class="row-error mt-sm" id="performanceRange" aria-live="polite" hidden>점수와 반영비율은 0~100까지만 넣을 수 있어요.</p>
           <p class="empty-line" id="performanceEmpty" hidden>수행평가가 없어요. + 버튼으로 추가할 수 있어요.</p>
         </section>
 
@@ -110,6 +111,7 @@
           </div>
           <div class="rows-head" aria-hidden="true"><span>번호</span><span>받은 점수</span><span>반영비율</span></div>
           <div class="rows" id="examRows"></div>
+          <p class="row-error mt-sm" id="examRange" aria-live="polite" hidden>점수와 반영비율은 0~100까지만 넣을 수 있어요.</p>
           <p class="empty-line" id="examEmpty" hidden>지필고사가 없어요. + 버튼으로 추가할 수 있어요.</p>
         </section>
 
@@ -274,6 +276,8 @@
         save();
         const rows = [...state.performance, ...state.exam].map(({ score, weight }) => ({ score: num(score), weight: num(weight) }));
         form.querySelectorAll('input[data-field]').forEach(input => input.setAttribute('aria-invalid', String(!inRange(num(input.value)))));
+        // 빨간 칸의 이유는 결과 카드가 아니라 그 칸 바로 아래에서 보여 준다.
+        Object.keys(KINDS).forEach(kind => { $(kind + 'Range').hidden = !$(kind + 'Rows').querySelector('[aria-invalid="true"]'); });
         const weightTotal = rows.reduce((sum, row) => sum + (Number.isFinite(row.weight) ? row.weight : 0), 0);
         renderMeter(weightTotal);
         const blankWeights = rows.filter(row => row.weight === null).length;

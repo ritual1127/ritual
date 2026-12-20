@@ -193,6 +193,10 @@
     const next = fields[fields.indexOf(input) + 1];
     if (next) next.focus(); else input.blur();
   });
+  // 범위 보정은 말없이 하지 않는다: 105가 조용히 100이 되면 결과가 실제보다 높게 나와도 모른다.
+  // 받침 있으면 '을'·'으로'. 숫자는 끝자리 읽는 소리로 고른다(0 영·3 삼·6 육만 받침, 1·7·8은 ㄹ이라 '로').
+  const objectJosa = word => ((word.charCodeAt(word.length - 1) - 0xAC00) % 28 > 0 ? '을' : '를');
+  const toJosa = text => (/[036]$/.test(text) ? '으로' : '로');
   document.addEventListener('focusout', event => {
     const input = event.target;
     if (!input.matches?.('input[type="number"]') || input.value === '' || !Number.isFinite(input.valueAsNumber)) return;
@@ -202,6 +206,9 @@
     if (clamped === input.valueAsNumber) return;
     input.value = String(clamped);
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    const name = input.getAttribute('aria-label') || input.labels?.[0]?.textContent.trim() || '입력값';
+    const range = Number.isFinite(min) && Number.isFinite(max) ? `${min}~${max}까지만` : Number.isFinite(max) ? `${max} 이하만` : `${min} 이상만`;
+    window.showToast(`${name}${objectJosa(name)} ${input.value}${toJosa(input.value)} 바꿨어요. ${range} 넣을 수 있어요.`, { ms: 6000 });
   });
 
   // 유리 가장자리 굴절: 가장자리 띠에서 뒤 화면이 휘어 보이게 요소 크기에 맞춘 SVG 변위 필터를 만든다.
