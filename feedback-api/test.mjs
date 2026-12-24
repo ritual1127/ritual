@@ -11,7 +11,7 @@ const dir = new URL('.', import.meta.url);
 
 function fakeD1() {
   const db = new DatabaseSync(':memory:');
-  db.exec(fs.readFileSync(new URL('migrations/0001_init.sql', dir), 'utf8'));
+  for (const file of fs.readdirSync(new URL('migrations/', dir)).sort()) db.exec(fs.readFileSync(new URL(`migrations/${file}`, dir), 'utf8'));
   const run = (sql, args) => /^\s*select/i.test(sql) ? { results: db.prepare(sql).all(...args) } : (db.prepare(sql).run(...args), { results: [] });
   const stmt = (sql, args = []) => ({
     bind: (...next) => stmt(sql, next),
@@ -24,8 +24,8 @@ function fakeD1() {
 }
 
 function fakeKV() {
-  const map = new Map();
-  return { get: async k => map.get(k) ?? null, put: async (k, v) => void map.set(k, v), delete: async k => void map.delete(k), list: async () => ({ keys: [...map.keys()].map(name => ({ name })) }) };
+  const map = new Map(), about = new Map();
+  return { get: async k => map.get(k) ?? null, getWithMetadata: async k => ({ value: map.get(k) ?? null, metadata: about.get(k) ?? null }), put: async (k, v, { metadata } = {}) => { map.set(k, v); about.set(k, metadata); }, delete: async k => void map.delete(k), list: async () => ({ keys: [...map.keys()].map(name => ({ name })) }) };
 }
 
 const sse = chunks => new ReadableStream({ start(c) { chunks.forEach(x => c.enqueue(new TextEncoder().encode(x))); c.close(); } });
@@ -56,9 +56,10 @@ function makeEnv(overrides = {}) {
 const ctx = () => { const jobs = []; return { waitUntil: p => jobs.push(p), done: () => Promise.all(jobs) }; };
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
-function req(path, { method = 'POST', body, ua = CHROME, ip = '1.2.3.4', token, origin = 'https://gradecal.kr' } = {}) {
-  const headers = { 'User-Agent': ua, 'CF-Connecting-IP': ip, Origin: origin };
+function req(path, { method = 'POST', body, ua = CHROME, ip = '1.2.3.4', token, origin = 'https://gradecal.kr', raw } = {}) {
+  const headers = { 'User-Agent': ua, 'CF-Connecting-IP': ip, Origin: origin, ...raw?.headers };
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (raw) return new Request(`https://api.test${path}`, { method, headers, body: raw.body });
   return new Request(`https://api.test${path}`, { method, headers, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
 }
 async function call(env, path, options) {
@@ -288,5 +289,12 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
 
 // ── 학교별 파서: test/campus-*.mjs를 불러오면 그 안의 assert가 돈다 ──
 for (const file of fs.readdirSync(new URL('test/', dir)).filter(name => name.startsWith('campus-'))) await import(new URL(`test/${file}`, dir));
+
+// ── 광고 ──
+await (await import(new URL('test/partner.mjs', dir))).default({
+  makeEnv, call,
+  assertAdminLocked: async (env, path, method) => assert.equal((await call(env, path, { method })).status, 401, `${method} ${path}`)
+});
+console.log('partner ok');
 
 console.log('Worker 자체 점검 통과');

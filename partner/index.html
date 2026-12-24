@@ -4,19 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>광고·제휴 - 성적 계산기에 서비스 소개하기</title>
-  <meta name="description" content="성적 계산기에 서비스를 소개하는 곳이에요. 틀에 맞춰 블로그 글을 쓰거나, 계산기 아래에 사진을 실을 수 있어요. 여기 실리는 글에는 모두 광고라고 적어요.">
+  <meta name="description" content="성적 계산기를 쓰는 학생들에게 내 서비스를 소개하는 곳이에요. 올리는 방법, 심사 기준, 지금 실린 광고를 볼 수 있어요. 여기 실리는 글에는 모두 광고라고 적어요.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://gradecal.kr/partner/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="광고·제휴 - 성적 계산기에 서비스 소개하기">
-  <meta property="og:description" content="성적 계산기에 서비스를 소개하는 곳이에요. 틀에 맞춰 블로그 글을 쓰거나, 계산기 아래에 사진을 실을 수 있어요. 여기 실리는 글에는 모두 광고라고 적어요.">
+  <meta property="og:description" content="성적 계산기를 쓰는 학생들에게 내 서비스를 소개하는 곳이에요. 올리는 방법, 심사 기준, 지금 실린 광고를 볼 수 있어요. 여기 실리는 글에는 모두 광고라고 적어요.">
   <meta property="og:url" content="https://gradecal.kr/partner/">
   <meta property="og:site_name" content="성적계산기">
   <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../icon-192.png?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20261224c">
+  <link rel="stylesheet" href="../styles.css?v=20261225">
   <script src="../site-nav.js?v=20261224"></script>
   <script src="../assistant.js?v=20261211" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"광고·제휴","url":"https://gradecal.kr/partner/","inLanguage":"ko-KR","isPartOf":{"@id":"https://gradecal.kr/#website"}}</script>
@@ -47,26 +47,54 @@
   </header>
 
   <main id="main" class="page">
-    <header class="page-head"><h1>광고·제휴</h1></header>
-    <p class="partner-lead">블로그 글이나 사진으로 서비스를 소개할 수 있어요. 여기 실리는 글에는 모두 광고라고 적어요.</p>
-    <!--글 목록--><!--/글 목록-->
-    <section class="topic" aria-labelledby="wayTitle">
-      <div class="topic-head"><h2 id="wayTitle">광고 만들기</h2></div>
-      <div class="topic-grid">
-        <a class="topic-card" href="/partner/new/#text"><h3>글로 소개하기</h3><p>틀에 맞춰 적으면 계산 가이드처럼 긴 블로그 글 한 편이 돼요.</p></a>
-        <a class="topic-card" href="/partner/new/#photo"><h3>사진으로 소개하기</h3><p>계산기 바로 아래에 사진과 한 줄 소개가 나와요.</p></a>
-      </div>
-    </section>
+    <div id="home">
+      <script>if (/[?&]ad=/.test(location.search)) document.getElementById('home').hidden = true;</script>
+      <header class="page-head"><h1>광고·제휴</h1></header>
+      <p class="partner-lead">성적 계산기를 쓰는 학생들에게 내 서비스를 소개할 수 있어요. 계산기 아래에 사진 카드가 나오고, 여기에 소개 글이 한 편 실려요.</p>
+      <a class="btn" href="/partner/new/">광고 올리기</a>
 
-    <section class="note" aria-labelledby="whereTitle">
-      <h2 id="whereTitle">어디에 나오나요</h2>
-      <p>글은 이 화면에 모여요. 계산기 바로 아래에도 카드가 나오고, 카드를 누르면 글이나 서비스가 열려요. 카드는 도구 8개 화면에 나와요. PC에서는 세 팀이 나란히, 휴대폰에서는 한 팀씩 보여요. 팀이 더 있으면 5초마다 옆으로 넘어가고, 숫자를 넣는 동안에는 멈춰 있어요.</p>
-      <h2>제안은 이렇게 보내요</h2>
-      <p>광고 만들기에서 칸을 채우고 제안 보내기를 누르면 글이 채워진 문의 창이 열려요. 답장받을 이메일을 적고 보내 주세요. 이야기하던 대화방이 있으면 글을 복사해서 붙여 넣어도 돼요. 사진 파일은 답장을 받은 뒤에 보내면 돼요.</p>
-      <h2>받지 않는 광고</h2>
-      <p>학생이 쓰는 사이트라 도박, 대출, 성인, 술·담배, 과제를 대신 해 주는 서비스는 받지 않아요.</p>
-      <a class="more-link" href="/service-intro.pdf">서비스 소개서(PDF) 보기</a>
-    </section>
+      <section class="topic" aria-labelledby="listTitle" id="listBox" hidden>
+        <div class="topic-head"><h2 id="listTitle">실린 광고</h2></div>
+        <div class="partner-list is-tall" id="list"></div>
+      </section>
+
+      <section class="topic" aria-labelledby="wayTitle">
+        <div class="topic-head"><h2 id="wayTitle">이렇게 실려요</h2></div>
+        <ol class="ad-way">
+          <li><b>내 사이트 확인</b>인증 코드를 사이트에 넣어서 주인인지 확인해요.</li>
+          <li><b>글과 사진</b>칸을 채우면 소개 글이 돼요. AI가 초안을 써 주기도 해요.</li>
+          <li><b>AI 심사</b>보내면 바로 아래 기준을 하나씩 봐요. 고칠 점이 있으면 그 자리에서 알려 줘요.</li>
+          <li><b>사람이 확인하고 게시</b>길어도 하루 안에 끝나요. 결과는 이메일로 알려 드려요.</li>
+        </ol>
+      </section>
+
+      <section class="topic" aria-labelledby="rules">
+        <div class="topic-head"><h2 id="rules">심사 기준</h2></div>
+        <ul class="ad-rules">
+          <li>학생이 봐도 되는 서비스</li>
+          <li>글과 사이트가 같은 내용</li>
+          <li>거짓·과장 없는 글</li>
+          <li>요금과 조건을 밝힌 글</li>
+          <li>연락처·개인정보를 요구하지 않는 글</li>
+          <li>남의 이름·캐릭터·작품을 쓰지 않은 광고</li>
+          <li>비방·혐오·정치 홍보가 없는 광고</li>
+          <li>글과 맞고 알아보기 쉬운 사진</li>
+        </ul>
+      </section>
+
+      <section class="note">
+        <h2>받지 않는 광고</h2>
+        <p>도박, 성인, 술·담배, 대출·투자 권유, 과제나 시험을 대신 해 주는 서비스는 받지 않아요. 실린 뒤에도 사이트를 다시 열어 보고, 이런 내용으로 바뀌었으면 바로 내려요.</p>
+        <h2>어디에 나오나요</h2>
+        <p>도구 8개 화면의 계산기 바로 아래에 나와요. PC에서는 세 팀이 나란히, 휴대폰에서는 한 팀씩 보이고, 팀이 더 있으면 5초마다 옆으로 넘어가요. 숫자를 넣는 동안에는 멈춰 있어요. 카드와 글에는 모두 광고라고 적어요.</p>
+        <a class="more-link" href="/service-intro.pdf">서비스 소개서(PDF) 보기</a>
+      </section>
+    </div>
+
+    <div class="page-narrow" id="post" hidden>
+      <a class="back-link" href="/partner/">← 광고·제휴</a>
+      <article class="prose" id="article"><p role="status">불러오는 중이에요.</p></article>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -76,5 +104,26 @@
     <p class="copyright">© 2026 성적 계산기</p>
   </footer>
 
+  <script src="../partner.js?v=20261225" data-preview></script>
+  <script type="module">
+    import { articleHtml } from './article.js?v=20261225';
+    const $ = id => document.getElementById(id), id = new URLSearchParams(location.search).get('ad');
+    const get = async path => { const res = await fetch(`${PARTNER_API}/partner${path}`); if (!res.ok) throw new Error(res.status); return res.json(); };
+    if (id !== null) {
+      $('post').hidden = false;
+      try {
+        const ad = await get(`/${encodeURIComponent(id)}`);
+        const date = new Date(ad.at).toLocaleDateString('ko-KR', { dateStyle: 'long', timeZone: 'Asia/Seoul' });
+        $('article').innerHTML = articleHtml(ad.post, { url: ad.url, date, photo: name => `${PARTNER_API}/partner/${ad.id}/${name}` });
+        document.title = `${ad.name}, ${ad.text} - 성적 계산기 광고`;
+      } catch (error) {
+        $('article').innerHTML = `<p>${error.message === '404' ? '내려간 광고예요.' : '글을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'}</p>`;
+      }
+    } else {
+      const { items } = await get('').catch(() => ({ items: [] }));
+      $('list').append(...items.map(ad => partnerCard({ ...ad, image: `${PARTNER_API}/partner/${ad.id}/pc` }, true)));
+      $('listBox').hidden = !items.length;
+    }
+  </script>
 </body>
 </html>

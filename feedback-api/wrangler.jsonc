@@ -3,6 +3,8 @@
   "name": "seongjeok-feedback-api",
   "main": "src/index.js",
   "compatibility_date": "2026-07-01",
+  // 광고 사이트를 확인할 때 같은 계정의 workers.dev 주소도 바깥에서 여는 것처럼 연다
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "kv_namespaces": [
     { "binding": "FEEDBACK_KV", "id": "44077a39497246a992d8389fa97f3d42" },
     { "binding": "PUSH_KV", "id": "548ecf18ce254bd2b3e88e4c20280ebe" }
@@ -23,6 +25,7 @@
     { "name": "TRACK_RL", "namespace_id": "4103", "simple": { "limit": 300, "period": 60 } }
   ],
   "triggers": {
-    "crons": ["30 2 * * *"]
+    // 11:30 급식 알림·정리, 12:00 게시 중인 광고 사이트 다시 보기(한국 시간)
+    "crons": ["30 2 * * *", "0 3 * * *"]
   }
 }

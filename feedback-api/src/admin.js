@@ -1,5 +1,6 @@
 // 관리자 API: PIN 로그인, 통계 요약, 문의함, 지식 색인. PIN과 서명 비밀값은 Worker secret에만 있다.
 import { clip, dayOffset, ipOf, json, kstNow, readJson, safeEqual, sha256Hex, signToken, verifyToken } from './lib.js';
+import { adminPartner } from './partner.js';
 
 const LOCK_MINE = 5, LOCK_ALL = 50, LOCK_MS = 15 * 60000, TOKEN_MS = 12 * 3600000;
 const PERIODS = new Set([1, 7, 30, 90]);
@@ -13,6 +14,7 @@ export async function handleAdmin(request, env, url) {
   if (url.pathname === '/admin/summary' && request.method === 'GET') return summary(env, url);
   if (url.pathname === '/admin/inquiries' && request.method === 'GET') return inquiries(env);
   if (url.pathname === '/admin/reindex' && request.method === 'POST') return reindex(request, env);
+  if (/^\/admin\/partner(\/|$)/.test(url.pathname)) return adminPartner(request, env, url);
   const one = url.pathname.match(/^\/admin\/inquiries\/(\d+)$/);
   if (one && request.method === 'POST') return setInquiry(request, env, Number(one[1]));
   if (one && request.method === 'DELETE') {

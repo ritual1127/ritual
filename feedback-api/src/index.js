@@ -2,6 +2,7 @@ import { handleAdmin } from "./admin.js";
 import { handleCampusMeal } from "./campus.js";
 import { handleChat } from "./chat.js";
 import { DAY, corsHeaders } from "./lib.js";
+import { dailyPartner, handlePartner } from "./partner.js";
 import { handleContact, handleTrack } from "./track.js";
 
 const VAPID_PUBLIC_KEY = "BMK5uCsTJJQZYXyFmwW-tepqmX-uldSkUa4GWijuK7TB_MXeU8ZYZYS5KLeWYpPsijZ_SVeZhlCcyqwMQBJHNxA";
@@ -52,12 +53,13 @@ async function sendEmptyPush(subscription, env) {
   });
 }
 
-// AI 도우미·문의·통계·관리자·대학 학식(새 기능). 응답마다 CORS 헤더를 붙인다.
+// AI 도우미·문의·통계·관리자·대학 학식·광고(새 기능). 응답마다 CORS 헤더를 붙인다.
 async function route(request, env, ctx, url) {
   if (url.pathname === "/campus-meal" && request.method === "GET") return handleCampusMeal(request, env, url);
   if (url.pathname === "/t" && request.method === "POST") return handleTrack(request, env, ctx);
   if (url.pathname === "/contact" && request.method === "POST") return handleContact(request, env);
   if (url.pathname === "/chat" && request.method === "POST") return handleChat(request, env, ctx);
+  if (url.pathname === "/partner" || url.pathname.startsWith("/partner/")) return handlePartner(request, env, ctx, url);
   if (url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
   return null;
 }
@@ -181,7 +183,9 @@ export default {
 
   // 매일 KST 11:30(=UTC 02:30)에 저장된 모든 구독자에게 빈 푸시를 보낸다.
   // 실제 급식 메뉴 조회는 각 기기의 서비스워커가 push 이벤트를 받은 순간 직접 한다.
+  // 광고 사이트 다시 보기는 바깥 요청 한도를 알림과 나눠 쓰지 않게 정오에 따로 돈다.
   async scheduled(event, env, ctx) {
+    if (event.cron === "0 3 * * *") return dailyPartner(env);
     ctx.waitUntil(pruneData(env).catch((error) => console.error("prune", error?.message)));
     const list = await env.PUSH_KV.list();
     for (const { name } of list.keys) {

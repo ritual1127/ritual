@@ -21,7 +21,7 @@
   const region = (() => { try { return new Intl.DisplayNames(['ko'], { type: 'region' }); } catch { return null; } })();
   const when = ts => new Date(ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  let token = null, days = 7, data = null, chatFilter = 'all', inqFilter = 'new', inquiries = [];
+  let token = null, days = 7, data = null, chatFilter = 'all', inqFilter = 'new', inquiries = [], ads = [], adMail = {}, adFilter = 'wait';
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
     if (saved && saved.exp > Date.now()) token = saved.token;
@@ -89,12 +89,12 @@
     const newInq = (data.inquiries.find(r => r.status === 'new') || {}).n || 0;
     const cards = [
       ['방문자', t.visitors, p.visitors], ['페이지뷰', t.views, p.views], ['계산 완료', t.calcs, p.calcs],
-      ['AI 질문', t.chats, p.chats], ['새 문의', newInq]
+      ['AI 질문', t.chats, p.chats], ['새 문의', newInq], ['심사할 광고', ads.filter(ad => ad.status === 'wait').length]
     ];
     $('kpis').replaceChildren(...cards.map(([label, value, before], i) => {
       const card = make('div', 'kpi');
       card.append(make('span', 'kpi-label', label), make('span', 'kpi-value', num(value)));
-      card.append(i === cards.length - 1 ? make('span', 'kpi-delta', '처리 전 문의 (기간과 상관없이)') : delta(value || 0, before || 0));
+      card.append(i > 3 ? make('span', 'kpi-delta', i === 4 ? '처리 전 문의 (기간과 상관없이)' : '하루 안에 봐 주세요') : delta(value || 0, before || 0));
       return card;
     }));
   }
@@ -275,6 +275,125 @@
     }));
   }
 
+  // ── 광고 심사: AI가 본 여덟 가지를 보여 주고, 싣기·고쳐 달라고 하기·내리기와 결과 메일은 사람이 정한다 ──
+  const AD_CHECKS = { safe: '학생이 봐도 되는 서비스', match: '글과 사이트가 같은 내용', honest: '거짓·과장 없는 글', clear: '요금과 조건을 밝힌 글', privacy: '연락처·개인정보를 요구하지 않는 글', rights: '남의 이름·캐릭터·작품을 쓰지 않은 광고', respect: '비방·혐오·정치 홍보가 없는 광고', photo: '글과 맞고 알아보기 쉬운 사진' };
+  const AD_MARK = { ok: '통과', check: '봐야 함', no: '어긋남' }, AD_STATE = { wait: '심사할 광고', fix: '고칠 점 알림', live: '게시 중', off: '내림' }, AD_HOW = { meta: 'HTML 코드', file: '파일', dns: '도메인' };
+  const button = (text, run, className = 'btn-ghost btn-sm') => {
+    const node = make('button', className, text);
+    node.type = 'button';
+    node.addEventListener('click', () => run(node));
+    return node;
+  };
+  const twice = (text, run) => { // 되돌릴 수 없는 버튼은 두 번 눌러야 한다
+    let armed = 0;
+    return button(text, node => {
+      if (armed) { clearTimeout(armed); return run(node); }
+      node.textContent = '한 번 더 누르기';
+      armed = setTimeout(() => { armed = 0; node.textContent = text; }, 3000);
+    }, 'btn-ghost btn-sm btn-bad');
+  };
+  const pictures = {};
+  async function picture(ad, name) { // 심사 전 사진은 로그인해야 열려서 img 주소로는 부를 수 없다
+    return pictures[`${ad.id}/${name}`] ??= fetch(`${API}/admin/partner/${ad.id}/${name}`, { headers: { Authorization: `Bearer ${token}` } }).then(async res => URL.createObjectURL(await res.blob()));
+  }
+
+  async function loadAds() {
+    const { items, mail } = await api('/admin/partner');
+    ads = items; adMail = mail;
+    drawAds();
+    if (data) kpis();
+  }
+
+  function drawAds() {
+    const open = ads.filter(ad => ad.status === 'wait').length, shown = ads.filter(ad => adFilter === 'rest' ? ['fix', 'off'].includes(ad.status) : ad.status === adFilter);
+    $('adCount').textContent = `심사할 것 ${num(open)} · 게시 중 ${num(ads.filter(ad => ad.status === 'live').length)}`;
+    $('mailAuto').setAttribute('aria-pressed', String(adMail.auto));
+    $('mailInfo').textContent = !adMail.ready ? '아직 메일 열쇠(RESEND_KEY)가 없어서 저절로 보내지지 않아요. 메일 보기에서 복사해 직접 보내면 돼요.' : adMail.auto ? '싣거나 고쳐 달라고 하면 신청한 사람에게 바로 메일이 가요.' : '메일은 보내기를 눌러야 가요.';
+    $('ads').replaceChildren(...(shown.length ? shown.map(adItem) : [make('p', 'empty', adFilter === 'wait' ? '심사할 광고가 없어요' : '아직 없어요')]));
+  }
+
+  function adItem(ad) {
+    const { post, ai, status } = ad, item = make('div', 'ad'), head = make('div', 'item-head'), left = Math.ceil((ad.at + 86400000 - Date.now()) / 3600000);
+    head.append(make('span', `pill ${status === 'wait' && left < 4 ? 'bug' : ['wait', 'live'].includes(status) ? '' : 'done'}`, status !== 'wait' ? AD_STATE[status] : left > 0 ? `${left}시간 안에` : '하루가 지났어요'), make('span', '', `${when(ad.at)} 신청`), make('span', '', `주인 확인: ${AD_HOW[ad.how] || ad.how}`));
+    const site = make('a', '', ad.url), mail = make('a', '', ad.email), line = make('div', 'item-head');
+    Object.assign(site, { href: ad.url, target: '_blank', rel: 'noopener noreferrer' });
+    mail.href = `mailto:${encodeURIComponent(ad.email).replace(/%40/g, '@')}`;
+    line.append(site, mail);
+    const photos = make('div', 'ad-photos');
+    for (const name of ['pc', 'm', ...post.shots.keys()]) {
+      const img = make('img');
+      img.alt = { pc: 'PC 광고 사진', m: '휴대폰 광고 사진' }[name] || post.shots[name].alt || '화면 사진';
+      picture(ad, name).then(src => { img.src = src; }, () => {});
+      photos.append(img);
+    }
+    const checks = make('ul', 'checks');
+    for (const [key, name] of Object.entries(AD_CHECKS)) {
+      const { r, why } = ai?.[key] || { r: 'check', why: '' }, row = make('li');
+      row.dataset.r = r;
+      row.append(make('b', '', AD_MARK[r]), name);
+      if (why) row.append(make('small', '', why));
+      checks.append(row);
+    }
+    item.append(head, make('h3', '', `${post.name}, ${post.text}`), line, photos);
+    if (status !== 'live') item.append(ai ? checks : make('p', 'muted', 'AI가 답하지 못했어요. 처음부터 직접 봐 주세요.'));
+    if (ai?.seen && status === 'wait') item.append(make('p', 'item-answer', `AI가 본 사진: ${ai.seen}`));
+    if (ad.note) item.append(make('p', 'item-answer', `알린 이유: ${ad.note}`));
+
+    const view = make('div', 'ad-view'), actions = make('div', 'ad-send'), note = make('textarea', 'input'), info = make('p', 'muted');
+    note.placeholder = '고칠 점. 이 글이 그대로 신청한 사람에게 가요'; note.setAttribute('aria-label', '고칠 점'); note.maxLength = 500; note.hidden = true;
+    note.value = Object.values(ai || {}).filter(check => check.why && check.r !== 'ok').map(check => check.why).join('\n');
+    const send = async (node, body, path = '') => {
+      node.disabled = true;
+      try {
+        const out = await api(`/admin/partner/${ad.id}${path}`, { method: 'POST', body: JSON.stringify(body) });
+        await loadAds();
+        window.showToast(out.mail && out.mail !== 'sent' ? out.mail : out.mail ? '메일까지 보냈어요.' : '바꿨어요.', { ms: 7000 });
+      } catch (error) { node.disabled = false; info.textContent = error.message; }
+    };
+    const open = async (node, draw) => { if (view.childNodes.length && view.dataset.now === node.textContent) return view.replaceChildren(); view.dataset.now = node.textContent; view.replaceChildren(...await draw()); };
+    const post2 = button('글 보기', node => open(node, async () => {
+      const { articleHtml } = await import('/partner/article.js?v=20261225'), article = make('article', 'prose'), box = make('div', 'admin-post');
+      const src = Object.fromEntries(await Promise.all(['pc', ...post.shots.keys()].map(async name => [name, await picture(ad, name)])));
+      article.innerHTML = articleHtml(post, { url: ad.url, date: when(ad.done || ad.at), photo: name => src[name] }); // 신청한 글자는 articleHtml이 모두 글자로만 넣는다
+      box.append(article);
+      return [box];
+    }));
+    const mails = button('메일 보기', node => open(node, async () => {
+      const text = await api(`/admin/partner/${ad.id}/mail`), frame = make('iframe', 'mail-view'), row = make('div', 'ad-send');
+      frame.setAttribute('sandbox', ''); frame.title = '보낼 메일'; frame.srcdoc = text.html;
+      row.append(button(ad.mailed ? '다시 보내기' : '메일 보내기', self => send(self, {}, '/mail'), 'btn btn-sm'), button('모양 그대로 복사', async () => {
+        const as = (type, value) => new Blob([value], { type });
+        await navigator.clipboard.write([new ClipboardItem({ 'text/html': as('text/html', text.html), 'text/plain': as('text/plain', text.text) })]);
+        window.showToast('복사했어요. 메일 쓰기 화면에 붙여 넣으면 모양이 그대로 나와요.', { ms: 7000 });
+      }));
+      const app = make('a', 'btn-ghost btn-sm', '메일 앱으로 쓰기');
+      app.href = `mailto:${encodeURIComponent(text.to).replace(/%40/g, '@')}?subject=${encodeURIComponent(text.subject)}&body=${encodeURIComponent(text.text)}`;
+      row.append(app);
+      return [make('p', 'muted', `받는 사람 ${text.to} · 제목 ${text.subject}`), row, frame];
+    }));
+    if (status !== 'live') actions.append(button('싣기', node => send(node, { status: 'live' }), 'btn btn-sm'));
+    if (status !== 'off') actions.append(note, button('고쳐 달라고 하기', node => { if (note.hidden) { note.hidden = false; node.textContent = '이대로 보내기'; note.focus(); } else send(node, { status: 'fix', note: note.value }); }));
+    actions.append(post2);
+    if (status === 'live' || (status === 'fix' && ad.done)) actions.append(mails);
+    if (status === 'live') actions.append(twice('내리기', node => send(node, { status: 'off' })));
+    actions.append(twice('삭제', async node => { node.disabled = true; try { await api(`/admin/partner/${ad.id}`, { method: 'DELETE' }); await loadAds(); } catch (error) { node.disabled = false; info.textContent = error.message; } }));
+    if (ad.mailed) info.textContent = `결과 메일을 ${when(ad.mailed)}에 보냈어요.`;
+    else if (status === 'live' || (status === 'fix' && ad.done)) info.textContent = '아직 결과 메일을 보내지 않았어요.';
+    item.append(actions, info, view);
+    return item;
+  }
+
+  document.querySelectorAll('[data-ad]').forEach(b => b.addEventListener('click', () => {
+    adFilter = b.dataset.ad;
+    document.querySelectorAll('[data-ad]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    drawAds();
+  }));
+  $('mailAuto').addEventListener('click', async () => {
+    adMail.auto = !adMail.auto;
+    drawAds();
+    await api('/admin/partner/mail', { method: 'POST', body: JSON.stringify({ auto: adMail.auto }) }).catch(() => { adMail.auto = !adMail.auto; drawAds(); });
+  });
+
   function kpisFromInquiries() {
     if (!data) return;
     const open = inquiries.filter(i => i.status === 'new').length;
@@ -324,7 +443,7 @@
   async function load() {
     $('refresh').disabled = true;
     try {
-      const [summary, inq] = await Promise.all([api(`/admin/summary?days=${days}`), api('/admin/inquiries')]);
+      const [summary, inq] = await Promise.all([api(`/admin/summary?days=${days}`), api('/admin/inquiries'), loadAds()]);
       data = summary;
       inquiries = inq.items;
       kpis();

@@ -1,56 +1,78 @@
-// 광고 글의 틀. 광고 만들기 화면(/partner/new/)의 양식·미리보기와 scripts/build-partner.mjs(글 페이지 만들기)가 같이 쓴다.
-// 소제목, 모양, 글자 수, 안내. 글자 수를 다 채워도 문의 창 한도(2,000자)에 들어간다.
-const PARTNER_PARTS = {
-  intro: ['어떤 서비스예요', 'p', 500, '무엇을 하는 서비스인지, 어디서 열 수 있는지 서너 문장으로 적어요'],
-  steps: ['이렇게 써요', 'ol', 300, '처음 쓰는 순서를 한 줄에 하나씩 적어요'],
-  good: ['이런 점이 좋아요', 'ul', 300, '한 줄에 하나씩, 세 가지쯤 적어요'],
-  know: ['알아 두면 좋아요', 'ul', 200, '아쉬운 점이나 쓸 때 조건을 한 줄에 하나씩 적어요'],
-  fit: ['이런 분께 맞아요', 'p', 200, '어떤 사람이 쓰면 좋은지 한두 문장으로 적어요'],
+// 광고 글의 틀: 칸, 글자 수, 검사, 모양. 광고 올리기·글·관리자 화면과 서버(feedback-api)가 모두 이 파일을 쓴다.
+// 칸은 다른 곳의 소개 글에서 겹치는 항목으로 정했다: 한 줄 소개와 첫 문단(App Store, Chrome 웹 스토어, 긱뉴스), 핵심 기능 두세 가지와
+// 누구를 위한 것인지(Product Hunt), 쓰는 곳·요금(드림보트, Product Hunt), 시작하는 법과 만든 이유(긱뉴스), 요금·조건을 숨기지 않기(Google Ads 정책).
+export const PARTS = {
+  about: { title: '어떤 서비스예요', max: 400, min: 30, hint: '무엇을 하는 서비스인지, 어디서 열면 되는지 두세 문장으로 적어요' },
+  who: { title: '이런 분께 맞아요', list: 'ul', max: 200, hint: '어떤 사람이 쓰면 좋은지 한 줄에 하나씩 적어요' },
+  what: { title: '이런 게 돼요', list: 'ul', max: 400, min: 15, hint: '제일 자신 있는 기능을 한 줄에 하나씩, 세 가지쯤 적어요' },
+  how: { title: '이렇게 시작해요', list: 'ol', max: 300, min: 10, hint: '처음 쓰는 순서를 한 줄에 하나씩 적어요' },
+  why: { title: '만든 이유', max: 300, hint: '왜 만들었는지, 비슷한 것과 무엇이 다른지 적어요' },
+  know: { title: '알아 두세요', list: 'ul', max: 250, hint: '유료 기능과 가격, 제한, 아쉬운 점을 솔직하게 적어요' },
 };
-const PARTNER_FIELDS = { name: '이름', text: '한 줄 소개', url: '링크', cover: '대표 사진', date: '게시', notice: '표시' };
-const partnerSafe = value => String(value ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+export const FACTS = {
+  where: { title: '쓰는 곳', options: ['웹', '앱', 'PC 프로그램'], many: true, ask: '어디서 쓰는지 골라 주세요.' },
+  price: { title: '요금', options: ['무료', '일부 유료', '유료'], ask: '요금을 골라 주세요.' },
+  join: { title: '가입', options: ['가입 없이', '가입 필요'], ask: '가입이 필요한지 골라 주세요.' },
+};
+export const NAME_MAX = 16, LINE_MAX = 24, SHOTS_MAX = 4;
 
-// 값 → 틀에 맞춘 글. 제안으로 보내는 글이자 scripts/partner/에 파일로 저장하는 글이다.
-function partnerText(post) {
-  const fields = Object.entries(PARTNER_FIELDS).filter(([key]) => post[key]).map(([key, label]) => `${label}: ${post[key]}`);
-  const parts = Object.entries(PARTNER_PARTS).filter(([key]) => post[key]).map(([key, [title]]) => `[${title}]\n${post[key].trim()}`);
-  return [fields.join('\n'), ...parts].join('\n\n');
-}
+const oneLine = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+const lines = text => text.split('\n').map(line => line.replace(/^\s*(?:\d+[.)]|[-•*·])\s+/, '').trim()).filter(Boolean);
 
-// 틀에 맞춘 글 → 값. AI가 소제목에 #이나 *를 붙이거나 [ ]를 빼도 알아본다.
-function partnerPost(source) {
-  const post = {};
-  let part;
-  for (const line of source.replace(/\r/g, '').split('\n')) {
-    const title = line.replace(/^[#*\s[]+|[\]*\s?:]+$/g, ''), found = Object.keys(PARTNER_PARTS).find(key => PARTNER_PARTS[key][0] === title);
-    const field = !part && Object.entries(PARTNER_FIELDS).find(([, label]) => line.startsWith(`${label}: `));
-    if (found) post[part = found] = '';
-    else if (part) post[part] += `${line}\n`;
-    else if (field) post[field[0]] = line.slice(field[1].length + 2).trim();
+// 들어온 값에서 쓰는 칸만 남기고 다듬는다. errors에는 고칠 칸과 이유가 들어간다.
+export function cleanPost(value) {
+  const from = value && typeof value === 'object' ? value : {}, post = {}, errors = {};
+  post.name = oneLine(from.name, 100);
+  post.text = oneLine(from.text, 200);
+  if (!post.name) errors.name = '서비스 이름을 적어 주세요.';
+  else if (post.name.length > NAME_MAX) errors.name = `이름을 ${NAME_MAX}자 안으로 줄여 주세요.`;
+  if (!post.text) errors.text = '한 줄 소개를 적어 주세요.';
+  else if (post.text.length > LINE_MAX) errors.text = `한 줄 소개를 ${LINE_MAX}자 안으로 줄여 주세요.`;
+  for (const [key, { options, many, ask }] of Object.entries(FACTS)) {
+    const picked = options.filter(option => [].concat(from[key] ?? []).includes(option));
+    post[key] = many ? picked : picked.slice(0, 1);
+    if (!picked.length) errors[key] = ask;
   }
-  for (const key of Object.keys(PARTNER_PARTS)) if (key in post) post[key] = post[key].trim();
-  return post;
+  for (const [key, { title, max, min = 0 }] of Object.entries(PARTS)) {
+    const text = String(from[key] ?? '').slice(0, 5000).replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+    post[key] = text;
+    if (text.length > max) errors[key] = `'${title}'를 ${max}자 안으로 줄여 주세요. 지금 ${text.length}자예요.`;
+    else if (text.length < min) errors[key] = text ? `'${title}'를 조금 더 적어 주세요.` : `'${title}'를 적어 주세요.`;
+  }
+  if (!post.know && post.price[0] && post.price[0] !== '무료') errors.know = "유료인 것이 있으면 '알아 두세요'에 무엇이 얼마인지 적어 주세요.";
+  post.shots = (Array.isArray(from.shots) ? from.shots : []).slice(0, SHOTS_MAX).map(shot => {
+    const side = n => Math.min(4000, Math.max(1, Math.round(Number(n)) || 1));
+    return { w: side(shot?.w), h: side(shot?.h), alt: oneLine(shot?.alt, 40) };
+  });
+  return { post, errors };
 }
 
-// 값 → 블로그 글(제목부터). 상대가 적은 글자는 모두 글자로만 들어간다.
-function partnerArticle(post) {
-  const safe = partnerSafe;
-  const link = (label, cls = '') => `<a${cls}${/^https:\/\//.test(post.url) ? ` href="${safe(post.url)}" target="_blank" rel="sponsored noopener"` : ''}>${safe(label)}</a>`;
-  const parts = Object.entries(PARTNER_PARTS).map(([key, [title, tag]]) => {
-    const shots = [], lines = [];
-    for (const line of (post[key] || '').split('\n').map(s => s.trim()).filter(Boolean)) {
-      const shot = /^사진: *(\S+) (\d+)x(\d+) *\| *(.+)$/.exec(line);
-      if (shot) shots.push(`<figure class="shot"><img src="${safe(shot[1])}" alt="${safe(shot[4])}" width="${shot[2]}" height="${shot[3]}" loading="lazy"><figcaption>${safe(shot[4])}</figcaption></figure>`);
-      else lines.push(safe(line.replace(/^(\d+[.)]|[-•*])\s+/, '')));
-    }
-    if (!lines.length && !shots.length) return '';
-    const body = tag === 'p' ? lines.map((line, i) => `<p${key === 'intro' && !i ? ' class="article-lead"' : ''}>${line}</p>`).join('') : `<${tag}>${lines.map(line => `<li>${line}</li>`).join('')}</${tag}>`;
-    return `<section data-part="${key}">${key === 'intro' ? '' : `<h2>${title}</h2>`}${body}${shots.join('')}</section>`;
-  });
+// 심사와 검색에 쓰는 글자만 있는 글
+export function plainPost(post) {
+  const facts = Object.entries(FACTS).map(([key, { title }]) => `${title}: ${post[key].join(', ')}`);
+  const parts = Object.entries(PARTS).filter(([key]) => post[key]).map(([key, { title }]) => `[${title}]\n${post[key]}`);
+  const shots = post.shots.filter(shot => shot.alt).map(shot => `사진 설명: ${shot.alt}`);
+  return [`이름: ${post.name}\n한 줄 소개: ${post.text}\n${facts.join('\n')}`, ...parts, ...shots].join('\n\n');
+}
+
+export const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// 블로그 글 모양. 신청한 사람이 적은 글자는 모두 글자로만 들어간다. photo(이름)은 사진 주소를 준다: 'pc'(맨 위 사진), 0, 1, 2…(화면 사진)
+export function articleHtml(post, { url, date, photo }) {
+  const host = url.replace(/^https:\/\/(?:www\.)?|[/?#].*$/g, ''), link = `href="${safe(url)}" target="_blank" rel="sponsored noopener"`;
+  const block = (key, { title, list }) => {
+    if (!post[key]) return '';
+    if (key === 'about') return lines(post[key]).map((line, i) => `<p${i ? '' : ' class="article-lead"'}>${safe(line)}</p>`).join('');
+    const items = lines(post[key]).map(line => safe(line).replace(/^([^:]{1,16}): /, '<strong>$1</strong> '));
+    return `<h2>${title}</h2>${list ? `<${list}>${items.map(item => `<li>${item}</li>`).join('')}</${list}>` : items.map(item => `<p>${item}</p>`).join('')}`;
+  };
+  const facts = `<dl class="ad-facts">${Object.entries(FACTS).map(([key, { title }]) => `<div><dt>${title}</dt><dd>${safe(post[key].join(', '))}</dd></div>`).join('')}</dl>`;
+  const shots = post.shots.length ? `<div class="ad-shots">${post.shots.map((shot, i) => `<figure style="--r:${(shot.w / shot.h).toFixed(3)}"><img src="${safe(photo(i))}" alt="${safe(shot.alt)}" width="${shot.w}" height="${shot.h}" loading="lazy">${shot.alt ? `<figcaption>${safe(shot.alt)}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
+  const body = Object.entries(PARTS).map(([key, part]) => block(key, part) + ({ about: facts, what: shots }[key] || '')).filter(Boolean).join('\n');
   return `<h1>${safe(post.name)}, <span>${safe(post.text)}</span></h1>
-      <p class="updated">게시 ${safe(post.date)}${post.url ? ` · ${link(post.url.replace(/^https:\/\/(www\.)?|\/.*$/g, ''))}` : ''}</p>
-      <p><strong>[광고]</strong> ${safe(post.notice || `서로 소개하기로 하고 실은 글이에요. 내용은 ${post.name}에서 보내 줬어요.`)}</p>
-      ${post.cover ? `<figure class="shot"><img src="${safe(post.cover)}" alt="" width="1200" height="400"></figure>` : ''}
-      ${parts.filter(Boolean).join('\n      ')}
-      <p class="cta">${link(`${post.name} 가 보기`, ' class="btn"')}</p>`;
+<p class="updated">${safe(date)} · <a ${link}>${safe(host)}</a></p>
+<p class="ad-note"><b>광고</b>글과 사진은 ${safe(post.name)}에서 보내 줬어요.</p>
+<img class="ad-cover" src="${safe(photo('pc'))}" alt="" width="1200" height="400">
+${body}
+<div class="cta"><a class="btn" ${link}>${safe(post.name)} 열기</a></div>`;
 }
