@@ -16,9 +16,9 @@
   <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../icon-192.png?v=6">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://open.neis.go.kr" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20261224">
+  <link rel="stylesheet" href="../styles.css?v=20261224b">
   <script src="../site-nav.js?v=20261224"></script>
   <script src="../assistant.js?v=20261211" defer></script>
 </head>
@@ -98,7 +98,7 @@
     <p class="copyright">© 2026 성적 계산기</p>
   </footer>
 
-  <script src="../neis-common.js?v=20261211"></script>
+  <script src="../neis-common.js?v=20261224"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -177,7 +177,7 @@
         const id = ++requestId;
         if (mode === 'campus') {
           const ymd = neisYmd(currentDate);
-          const data = await fetch(`${window.SITE_API}/campus-meal?u=${campus}&date=${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}`).then(res => res.json()).catch(() => null);
+          const data = await fetch(`${window.SITE_API}/campus-meal?u=${campus}&date=${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}`, { signal: AbortSignal.timeout?.(12000) }).then(res => res.json()).catch(() => null);
           if (id !== requestId) return;
           if (data?.link && $('campusHome')) Object.assign($('campusHome'), { href: data.link, hidden: false });
           if (!data?.places) return status(data?.error || '학식을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');

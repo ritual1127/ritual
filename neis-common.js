@@ -31,10 +31,14 @@ function defaultMealCode(now = new Date()) {
   return '3';
 }
 
+// '불러오는 중'에 멈추지 않게 4초에 끊고 한 번만 다시 묻는다. 두 번째는 연결이 느린 사람을 위해 8초까지 기다린다.
+async function neisJson(url, retry = url) {
+  const ask = (address, ms) => fetch(address, { signal: AbortSignal.timeout?.(ms) }).then(res => res.json());
+  return ask(url, 4000).catch(() => ask(retry, 8000));
+}
+
 async function searchNeisSchool(name) {
-  const url = `${NEIS_BASE}/schoolInfo?Type=json&pIndex=1&pSize=30&SCHUL_NM=${encodeURIComponent(name)}`;
-  const res = await fetch(url);
-  const json = await res.json();
+  const json = await neisJson(`${NEIS_BASE}/schoolInfo?Type=json&pIndex=1&pSize=30&SCHUL_NM=${encodeURIComponent(name)}`);
   if (!json.schoolInfo) return [];
   return json.schoolInfo[1].row.map(r => ({
     officeCode: r.ATPT_OFCDC_SC_CODE,
@@ -45,11 +49,13 @@ async function searchNeisSchool(name) {
   }));
 }
 
+// 급식은 하루 세 끼(3줄)라 인증키 없이 5줄까지 주는 나이스에 바로 묻는다(프록시는 미국을 거쳐 1초쯤 걸린다).
+// 나이스가 거절하면(호출 제한 등) 프록시로 다시 묻는다. INFO-200은 '그날 급식 없음'이라 정상 답이다.
 async function fetchNeisMeal(school, dateYmd) {
-  const url = `${NEIS_BASE}/mealServiceDietInfo?Type=json&pIndex=1&pSize=10` +
+  const query = `/mealServiceDietInfo?Type=json&pIndex=1&pSize=5` +
     `&ATPT_OFCDC_SC_CODE=${school.officeCode}&SD_SCHUL_CODE=${school.schoolCode}&MLSV_YMD=${dateYmd}`;
-  const res = await fetch(url);
-  const json = await res.json();
+  let json = await neisJson('https://open.neis.go.kr/hub' + query, NEIS_BASE + query);
+  if (!json.mealServiceDietInfo && json.RESULT?.CODE !== 'INFO-200') json = await neisJson(NEIS_BASE + query);
   if (!json.mealServiceDietInfo) return { slots: [] };
   const rows = json.mealServiceDietInfo[1].row;
   return {
@@ -69,8 +75,7 @@ async function fetchNeisTimetable(school, dateYmd, grade, classNum, department) 
     `&ATPT_OFCDC_SC_CODE=${school.officeCode}&SD_SCHUL_CODE=${school.schoolCode}` +
     `&ALL_TI_YMD=${dateYmd}&GRADE=${grade}&CLASS_NM=${classNum}`;
   if (school.kind === 'HIGH' && department) url += `&DDDEP_NM=${encodeURIComponent(department)}`;
-  const res = await fetch(url);
-  const json = await res.json();
+  const json = await neisJson(url);
   if (!json[path]) return { periods: [] };
   const rows = json[path][1].row;
   const byPeriod = {};
@@ -102,8 +107,7 @@ async function fetchNeisWeekTimetable(school, mondayDate, grade, classNum, depar
     `&TI_FROM_YMD=${neisYmd(mondayDate)}&TI_TO_YMD=${neisYmd(fridayDate)}` +
     `&GRADE=${grade}&CLASS_NM=${classNum}`;
   if (school.kind === 'HIGH' && department) url += `&DDDEP_NM=${encodeURIComponent(department)}`;
-  const res = await fetch(url);
-  const json = await res.json();
+  const json = await neisJson(url);
   if (!json[path]) return {};
   const rows = json[path][1].row;
   const byDate = {};
