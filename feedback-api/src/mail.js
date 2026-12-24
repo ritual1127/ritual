@@ -39,13 +39,18 @@ export function resultMail(row) {
   });
 }
 
-// 새 신청이 들어왔다고 운영자에게 알리는 메일. 하루 안에 봐야 할 시각을 제목에 적는다
-export function ownerMail(row, report) {
-  const { name, text } = JSON.parse(row.post), items = Object.values(report || {}).filter(item => item.r === 'check').map(item => item.why);
+// 운영자에게 알리는 메일: 새 신청(하루 안에 봐야 할 시각을 제목에 적는다), 매일 다시 보다가 내린 광고
+export function ownerMail(row) {
+  const { name, text } = JSON.parse(row.post), report = JSON.parse(row.ai), items = Object.values(report || {}).filter(item => item.r !== 'ok');
+  const desk = { facts: [['주소', row.url]], button: ['관리자 화면 열기', `${SITE}/admin/`] };
+  if (row.status === 'off') return build(OWNER, {
+    ...desk, subject: `[광고] ${name} 광고를 내렸어요`, mark: '!', color: '#FF9500', title: `${name} 광고를 내렸어요`, note: row.note,
+    lead: '매일 하는 확인에서 실을 수 없는 내용이 보여서 바로 내렸어요. 사이트를 열어 보고, 괜찮으면 관리자 화면에서 다시 실어 주세요.', foot: '광고를 자동으로 내릴 때마다 한 통씩 와요.'
+  });
   return build(OWNER, {
-    subject: `[광고 신청] ${name}, 내일 ${clock(row.at)}까지 봐 주세요`, mark: '광고', color: '#0066CC', title: `${name} 광고가 들어왔어요`,
-    lead: `${text}. ${report ? items.length ? 'AI가 직접 봐 달라고 남긴 것이 있어요.' : 'AI 심사는 모두 통과했어요.' : 'AI가 답하지 못해서 처음부터 봐 주셔야 해요.'}`,
-    note: items.join('\n'), facts: [['주소', row.url]], button: ['관리자 화면 열기', `${SITE}/admin/`], foot: '광고 신청이 들어올 때마다 한 통씩 와요.'
+    ...desk, subject: `[광고 신청] ${name}, 내일 ${clock(row.at)}까지 봐 주세요`, mark: '광고', color: '#0066CC', title: `${name} 광고가 들어왔어요`,
+    lead: `${text}. ${!report ? 'AI가 답하지 못해서 처음부터 봐 주셔야 해요.' : items.some(item => item.r === 'no') ? 'AI는 고칠 점이 있다고 했는데, 사람이 다시 봐 달라고 했어요.' : items.length ? 'AI가 직접 봐 달라고 남긴 것이 있어요.' : 'AI 심사는 모두 통과했어요.'}`,
+    note: items.map(item => item.why).join('\n'), foot: '광고 신청이 들어올 때마다 한 통씩 와요.'
   });
 }
 

@@ -4,7 +4,7 @@
 import { clip, sha256Hex } from './lib.js';
 
 export const TAG = 'gradecal-verify';
-const HEAD_MAX = 1_000_000; // <head>가 끝나지 않아도 여기까지만 읽는다
+const PAGE_MAX = 1_000_000; // 화면 하나에서 읽는 바이트
 const HEADERS = { 'User-Agent': 'GradecalBot/1.0 (+https://gradecal.kr/partner/)', Accept: 'text/html,text/plain;q=0.9,*/*;q=0.5', 'Accept-Language': 'ko' };
 
 const bare = host => host.replace(/^www\./, '');
@@ -24,67 +24,74 @@ export function siteOf(value) {
 export const isKey = key => /^[0-9a-f]{32}$/.test(key);
 export const codeOf = async (host, key) => (await sha256Hex(`${TAG}|${host}|${key}`)).slice(0, 32);
 
-const QUOTED = `(?:[^>"']|"[^"]*"|'[^']*')*`;
-const HEAD_TOKENS = new RegExp(`<!--[\\s\\S]*?(?:-->|$)|<(title|script|style|noscript|template|textarea|iframe)\\b${QUOTED}>[\\s\\S]*?(?:</\\1\\s*>|$)|<(/?[a-z][a-z0-9-]*)\\b(${QUOTED})>`, 'gi');
+// 태그를 브라우저(HTML 표준)와 같은 규칙으로 읽는다. 따옴표는 '=' 바로 뒤에서만 값을 묶는다. 다르게 읽으면 남이 적은 글이 태그로 보일 수 있다.
+const OPEN = /<(?:!--(?:-?>|[^]*?(?:--!?>|$))|[!?][^>]*>?|\/(?![a-z])[^>]*>?|(\/?[a-z][^\t\n\f\r />]*))/gi;
+const ATTR = /[\t\n\f\r /]*([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"?|'([^']*)'?|([^\t\n\f\r >]*)))?/y;
+const CLOSE = /[\t\n\f\r /]*>/y;
+const next = (re, html, at) => (re.lastIndex = at, re.exec(html));
 
-function attributes(text) {
-  const out = {};
-  for (const [, name, a, b, c] of text.matchAll(/([^\s=/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) out[name.toLowerCase()] ??= a ?? b ?? c ?? '';
-  return out;
-}
-
-// <head> 안에 진짜 태그로 있는 meta만 모은다. 본문, 주석, 제목, 스크립트처럼 남의 글이 섞일 수 있는 자리는 보지 않는다.
+// <head> 안에 진짜 태그로 있는 meta만 모은다. 본문, 주석, 제목, 스크립트처럼 남의 글이 섞일 수 있는 자리는 보지 않고, 끝나지 않은 태그를 만나면 멈춘다.
 export function headMetas(html) {
   const metas = [];
-  for (const [, , tag, attrs] of html.matchAll(HEAD_TOKENS)) {
-    if (!tag) continue;
-    const name = tag.toLowerCase();
-    if (name === 'meta') metas.push(attributes(attrs));
-    else if (!['html', 'head', 'link', 'base'].includes(name)) break; // </head>나 본문 태그가 나오면 끝
+  for (let at = 0, tag; (tag = next(OPEN, html, at)); ) {
+    at = OPEN.lastIndex;
+    if (!tag[1]) continue; // 주석, doctype
+    const name = tag[1].toLowerCase(), attrs = {};
+    for (let a; (a = next(ATTR, html, at)); at = ATTR.lastIndex) attrs[a[1].toLowerCase()] ??= a[2] ?? a[3] ?? a[4] ?? '';
+    if (!next(CLOSE, html, at)) break;
+    at = CLOSE.lastIndex;
+    if (name === 'meta') metas.push(attrs);
+    else if (['title', 'script', 'style', 'noscript'].includes(name)) { // 안의 글은 건너뛴다
+      const end = next(new RegExp(`</${name}(?=[\\t\\n\\f\\r />])`, 'gi'), html, at);
+      if (!end) break;
+      at = end.index;
+    } else if (!/^(?:html|head|link|base|\/(?!(?:head|body|html|br)$).*)$/.test(name)) break; // </head>나 본문 태그가 나오면 끝
   }
   return metas;
 }
 
 const decode = text => text.replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/gi, (_, c) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nbsp: ' ' })[c.toLowerCase()]);
 
-// 화면에 보이는 글만 남긴다(심사할 때 광고 글과 맞는지 견줄 자료)
+// 화면에 보이는 글만 남긴다(심사할 때 광고 글과 맞는지 견줄 자료). 본문 앞쪽 12만 자까지만 본다
 export function visibleText(html, max = 3000) {
-  const body = html.replace(/<!--[\s\S]*?-->|<(script|style|noscript|template|svg|head)\b[\s\S]*?<\/\1\s*>/gi, ' ').replace(/<[^>]*>/g, ' ');
+  const from = Math.max(0, html.search(/<\/head|<body/i));
+  const body = html.slice(from, from + 120_000).replace(/<!--[^]*?(?:-->|$)|<(script|style|noscript|template|svg)\b[^]*?(?:<\/\1\s*>|$)|<[!/?a-z][^>]*(?:>|$)/gi, ' ');
   return clip(decode(body).replace(/\s+/g, ' ').trim(), max);
 }
 
-// 같은 사이트 안에서 넘어가는 것만 따라간다(www가 붙고 빠지는 것까지). 다른 사이트로 넘어가면 그 사이트의 주인이 아니다.
-async function open(url, host) {
+// 넘어가는 곳마다 주소를 다시 본다: 공개된 https 주소이고 ok가 받아 주는 곳으로만 따라간다
+async function open(url, ok, accept = HEADERS.Accept) {
   for (let hop = 0; hop < 5; hop++) {
-    const res = await fetch(url, { redirect: 'manual', headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const res = await fetch(url, { redirect: 'manual', headers: { ...HEADERS, Accept: accept }, signal: AbortSignal.timeout(8000) });
     const next = res.status >= 300 && res.status < 400 && res.headers.get('Location');
     if (!next) return res;
     await res.body?.cancel();
     const to = siteOf(new URL(next, url).href);
-    if (!to || to.host !== host) throw Object.assign(new Error('moved'), { to: to?.host || '' });
+    if (!to || !ok(to)) throw Object.assign(new Error('moved'), { to: to?.host || '' });
     url = to.url;
   }
   throw new Error('loop');
 }
 
-async function read(res, max, stop) {
-  if (!res.body) return '';
-  const reader = res.body.getReader(), decoder = new TextDecoder(/charset=["']?(euc-kr|ks_c|cp949)/i.test(res.headers.get('Content-Type') || '') ? 'euc-kr' : 'utf-8');
-  let text = '', size = 0;
-  while (size < max) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    text += decoder.decode(value, { stream: true });
-    if (stop?.(text)) break;
-  }
-  reader.cancel().catch(() => {});
-  return text;
+const CHARSET = /charset\s*=\s*["']?([^\s"';]+)/i;
+// 글자 인코딩은 브라우저와 같은 차례로 고른다: BOM, Content-Type, 앞 1,024바이트의 meta. 모르는 이름이면 utf-8
+function textOf(bytes, type) {
+  const bom = { '255,254': 'utf-16le', '254,255': 'utf-16be', '239,187': 'utf-8' }[bytes.subarray(0, 2)];
+  const meta = headMetas(String.fromCharCode(...bytes.subarray(0, 1024))).map(m => m.charset || (/^content-type$/i.test(m['http-equiv']) && m.content?.match(CHARSET)?.[1])).find(Boolean);
+  try { return new TextDecoder(bom || type.match(CHARSET)?.[1] || meta?.replace(/^utf-?16.*/i, 'utf-8') || 'utf-8').decode(bytes); } catch { return new TextDecoder().decode(bytes); }
 }
 
+async function read(res, max) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body || []) { chunks.push(chunk); if ((size += chunk.byteLength) >= max) break; }
+  return textOf(new Uint8Array(await new Blob(chunks).arrayBuffer()), res.headers.get('Content-Type') || '');
+}
+
+// 파일은 맨 위 폴더의 그 자리에 있어야 한다. 방문자가 올린 파일로 넘어갈 수 있어서 www가 붙고 빠지는 것만 따라간다
 async function inFile(site, code) {
-  const res = await open(`${site.root}${TAG}.txt`, site.host);
-  return res.ok && (await read(res, 500)).replace(/^\uFEFF/, '').trim() === code;
+  const res = await open(`${site.root}${TAG}.txt`, to => to.host === site.host && new URL(to.url).pathname === `/${TAG}.txt`);
+  return res.ok && (await read(res, 500)).trim() === code;
 }
 
 // TXT는 _gradecal-verify.<주소>에만 둔다. 다른 이름으로 넘어간(CNAME) 답은 그 이름의 주인 것이라 세지 않는다.
@@ -99,17 +106,14 @@ async function inDns(site, code) {
 async function readPage(url, host) {
   const out = { why: '', metas: [], title: '', desc: '', image: '', text: '' };
   try {
-    const res = await open(url, host);
+    const res = await open(url, to => to.host === host); // 다른 사이트로 넘어가면 그 사이트의 주인이 아니다
     if (!res.ok) { await res.body?.cancel(); return { ...out, why: `status ${res.status}` }; }
-    let seen = 0, end = -1; // 심사 자료로 본문도 조금 읽어야 해서 <head>가 끝나고 12만 자를 더 본다
-    const html = await read(res, HEAD_MAX, text => {
-      if (end < 0) { const at = text.slice(seen).search(/<\/head|<body/i); if (at < 0) seen = Math.max(0, text.length - 8); else end = seen + at; }
-      return end >= 0 && text.length - end > 120_000;
-    });
-    out.metas = headMetas(html);
+    const html = await read(res, PAGE_MAX);
+    // HTML로 보낸 화면만 본다. 검색 결과(JSON)나 올려 둔 글 파일에는 남이 적은 글이 그대로 들어갈 수 있다
+    if (/^\s*(?:text\/html|application\/xhtml\+xml)\s*(?:;|$)/i.test(res.headers.get('Content-Type') || '')) out.metas = headMetas(html);
     const find = (...names) => out.metas.find(m => names.includes((m.name || m.property || '').toLowerCase()) && m.content)?.content || '';
     const line = (value, max) => clip(decode(value).replace(/\s+/g, ' ').trim(), max);
-    out.title = line(find('og:title') || html.match(/<title[^>]*>([\s\S]*?)<\/title/i)?.[1] || '', 120);
+    out.title = line(find('og:title') || html.match(/<title[^>]*>?([^]*?)(?:<\/title|$)/i)?.[1] || '', 120);
     out.desc = line(find('og:description', 'description'), 300);
     out.image = decode(find('og:image', 'og:image:url', 'twitter:image'));
     out.text = visibleText(html);
@@ -136,7 +140,8 @@ export async function siteImage(site, address) {
   let url;
   try { url = new URL(address, site.root); } catch { return null; }
   if (!siteOf(url.href)) return null;
-  const res = await fetch(url, { headers: { ...HEADERS, Accept: 'image/*' }, signal: AbortSignal.timeout(8000) });
+  const res = await open(url.href, () => true, 'image/*').catch(() => null);
+  if (!res) return null;
   const type = (res.headers.get('Content-Type') || '').split(';')[0].trim();
   if (res.ok && /^image\/(png|jpeg|webp|gif|avif)$/.test(type) && Number(res.headers.get('Content-Length') || 0) <= 5_000_000) return { body: res.body, type };
   await res.body?.cancel();

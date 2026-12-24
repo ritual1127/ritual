@@ -47,12 +47,36 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
       '다른 태그의 속성': page(`<meta name="description" content='${tag}'>`), '글로 바꿔 적은 태그': page(tag.replace('<', '&lt;')), 'head가 끝난 뒤': page('').replace('</head>', `</head>${tag}`), 'div 뒤': `<div>글</div>${tag}`,
       '다른 이름': page(tag.replace('gradecal-verify', 'gradecal-verify2')), '남의 코드': page(tag.replace(code, await codeOf(HOST, OTHER))), '다른 사이트의 코드': page(tag.replace(code, await codeOf('b.kr', KEY))), '코드 일부': page(tag.replace(code, code.slice(0, 20))), '빈 화면': '',
     })) assert.equal(await how(html), '', why);
+    // 따옴표가 어긋난 화면: 브라우저가 속성 안의 글로 보는 것은 태그가 아니다. 끝나지 않은 태그를 만나면 거기서 멈춘다
+    for (const [why, head] of Object.entries({
+      '따옴표가 하나 더 붙은 태그 뒤': `<link href="/a.css""><meta name="description" content="x>${tag}">`, '이름 없이 =로 시작하는 태그 뒤': `<link ="x><meta content=">${tag}" name="description">`,
+      '작은따옴표가 섞인 값 뒤': `<meta name=author content=Kim's><meta name="description" content="'>${tag}">`, '닫는 태그에 글자가 붙은 제목 뒤': `<title>하나</title x><meta name="description" content="</title>${tag}">`,
+      '겹친 틀 안': `<template><template></template>${tag}</template>`, '글칸 뒤(본문으로 넘어간 자리)': `<textarea></textarea>${tag}`,
+    })) assert.equal(await how(page(head)), '', why);
+    assert.equal(await how(`<!doctype html><head><meta name="description" content="${'가'.repeat(400_000)}>${tag}">`), '', '아주 긴 속성 안에서 잘린 화면');
+    for (const good of [`<link rel="icon" href="/a.ico"">${tag}`, `<!-->${tag}`, `<!-- a --!>${tag}`, `<meta name="a" content="b"></meta>${tag}`, `<?xml version="1.0"?>${tag}`, `<meta name='gradecal-verify'content='${code}'>`, `<script>"<!-- </title> <meta>"</script >${tag}`]) assert.equal(await how(page(good)), 'meta', good);
+    // HTML로 보낸 화면만 본다. 검색 결과(JSON)나 올려 둔 글 파일에는 남이 적은 글이 그대로 들어갈 수 있다
+    const typed = type => () => new Response(page(tag), { headers: type ? { 'Content-Type': type } : {} });
+    for (const type of ['application/json', 'text/plain; charset=utf-8', 'image/svg+xml', 'text/html-x', '']) assert.equal(await how(typed(type)), '', type);
+    for (const type of ['Text/HTML;charset=UTF-8', 'application/xhtml+xml']) assert.equal(await how(typed(type)), 'meta', type);
+    // 글자 인코딩: 화면이 정한 대로 읽는다. 아니면 금지어가 깨져 안 보이거나, 남이 적은 글자가 태그로 읽힌다
+    const ascii = text => [...text].map(c => c.charCodeAt(0)), wide = text => [...text].flatMap(c => [c.charCodeAt(0) & 255, c.charCodeAt(0) >> 8]), bytes = (list, type = 'text/html') => () => new Response(new Uint8Array(list), { headers: { 'Content-Type': type } });
+    const casino = [0xC4, 0xAB, 0xC1, 0xF6, 0xB3, 0xEB]; // 카지노(EUC-KR)
+    for (const [head, type] of [['<meta charset="euc-kr">', 'text/html'], ['<meta http-equiv="Content-Type" content="text/html; charset=euc-kr">', 'text/html'], ['', 'text/html; charset=EUC-KR']]) {
+      assert.equal(await how(bytes([...ascii(`<html><head>${head}${tag}<title>`), ...casino, ...ascii('</title></head><body>'), ...casino, ...ascii('</body></html>')], type)), 'meta');
+      const { title, text } = await readSite(site, KEY); assert.deepEqual([title, text], ['카지노', '카지노']);
+    }
+    assert.equal(await how(bytes([...ascii(`<meta name="description" content="charset=euc-kr">${tag}<title>`), ...new TextEncoder().encode('한글</title>')])), 'meta'); assert.equal((await readSite(site, KEY)).title, '한글'); // 글로 적힌 charset은 세지 않는다
+    for (const type of ['text/html', 'text/html; charset=utf-16le']) assert.equal(await how(bytes([0xFF, 0xFE, ...wide('<html><head><title>'), ...ascii(`${tag}  `.slice(0, Math.ceil(tag.length / 2) * 2)), ...wide('</title></head>')], type)), '', type);
+    // 일부러 느리게 만든 화면도 금방 읽는다
+    for (const junk of ['<a ', '<', '<!--', '<title ', '<script>', '</', '<a b="', "<meta a='", '= ', '<svg><style>', '<!']) { const slow = junk.repeat(200_000 / junk.length), from = performance.now(); headMetas(slow); visibleText(slow); await how(slow); assert.ok(performance.now() - from < 400, `${junk} ${Math.round(performance.now() - from)}ms`); }
     // 넘겨주기: www가 붙고 빠지는 것과 같은 사이트 안에서만 따라간다
     const www = `https://www.${HOST}/`;
     assert.equal(await how(move(www), { [www]: move('/ko/'), [`${www}ko/`]: page(tag) }), 'meta');
     assert.equal(await how(move('https://evil.kr/'), { 'https://evil.kr/': page(tag) }), '');
     assert.equal((await readSite(site, KEY)).why, 'moved evil.kr');
     assert.equal(await how(move(`http://${HOST}/`), { [`http://${HOST}/`]: page(tag) }), '');
+    assert.equal((await readSite(site, KEY)).why, 'moved ');
     assert.equal(await how(move('https://127.0.0.1/')), ''); assert.equal(await how(move(HOME)), ''); // 내부 주소, 제자리 돌기
     // 광고할 화면이나 첫 화면 어느 쪽에 있어도 된다. 둘 다 없으면 아니다
     const inner = siteOf(`${HOME}app/`);
@@ -68,6 +92,8 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     const file = `${HOME}gradecal-verify.txt`;
     assert.equal(await how(page(''), { [file]: `\uFEFF${code}\r\n` }), 'file');
     assert.equal(await how(page(''), { [file]: page('', code) }), ''); assert.equal(await how(page(''), { [file]: move('https://evil.kr/a.txt'), 'https://evil.kr/a.txt': code }), '');
+    assert.equal(await how(page(''), { [file]: move(`https://www.${HOST}/gradecal-verify.txt`), [`https://www.${HOST}/gradecal-verify.txt`]: code }), 'file');
+    assert.equal(await how(page(''), { [file]: move('/files/gradecal-verify.txt'), [`${HOME}files/gradecal-verify.txt`]: code }), ''); // 방문자가 올린 파일로 넘어가면 주인이 아니다
     // DNS: 따옴표와 나뉜 글자를 이어 읽고, 다른 이름으로 넘어간(CNAME) 답은 세지 않는다
     web = {}; dns(HOST, { name: `_gradecal-verify.${HOST}`, type: 16, data: `"${code.slice(0, 10)}" "${code.slice(10)}"` }); assert.equal((await readSite(site, KEY)).how, 'dns');
     web = {}; dns(HOST, { name: `_gradecal-verify.${HOST}`, type: 5, data: 'evil.kr.' }, { name: 'evil.kr', type: 16, data: `"${code}"` }); assert.equal((await readSite(site, KEY)).how, '');
@@ -80,12 +106,12 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     const login = async e => (await (await call(e, '/admin/login', { body: { pin: '2468' } })).json()).token;
     const token = await login(env), admin = (path, options = {}, e = env) => call(e, `/admin/partner${path}`, { token, ...options });
     let turn = 0; // 1분 한도는 여기서 보지 않으니 보내는 곳을 바꿔 준다
-    const send = async ({ data = {}, photos = {}, headers = {}, e = env } = {}) => {
+    const send = async ({ data = {}, photos = {}, headers = {}, e = env, ip } = {}) => {
       const form = new FormData();
       form.set('data', JSON.stringify({ url: HOME, key: KEY, email: 'me@example.kr', consent: CONSENT, post: POST, ...data }));
       for (const [name, bytes] of Object.entries({ pc: WEBP, m: WEBP, 0: WEBP, ...photos })) if (bytes) form.set(name, new Blob([bytes]), name);
       const packed = new Response(form), body = await packed.arrayBuffer();
-      const res = await call(e, '/partner/apply', { raw: { body, headers: { 'Content-Type': packed.headers.get('Content-Type'), 'Content-Length': String(body.byteLength), ...headers } }, ip: `9.9.9.${turn++ % 250}` });
+      const res = await call(e, '/partner/apply', { raw: { body, headers: { 'Content-Type': packed.headers.get('Content-Type'), 'Content-Length': String(body.byteLength), ...headers } }, ip: ip || `9.9.${turn >> 8}.${turn++ & 255}` });
       return { status: res.status, ...await res.json() };
     };
     const rows = (e = env) => e.DB.db.prepare('SELECT * FROM partners ORDER BY at').all(), stored = async (e = env) => (await e.FEEDBACK_KV.list()).keys.length;
@@ -97,6 +123,8 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     web = { [HOME]: page(`${tag}<meta property="og:image" content="/og.png"><meta name="description" content="하루씩 나눠 주는 플래너">`, '하루플랜 시험 날짜 입력 과목 추가 오늘 할 일 남은 분량 다시 나누기 시작하기'), [`${HOME}og.png`]: () => new Response(WEBP, { headers: { 'Content-Type': 'image/png' } }) };
     assert.deepEqual(await (await post('check', { url: HOME })).json(), { how: 'meta', title: '하루플랜', desc: '하루씩 나눠 주는 플래너', image: true });
     assert.equal((await post('image', { url: HOME })).headers.get('Content-Type'), 'image/png');
+    for (const to of ['http://10.0.0.1:8080/', 'https://localhost/x.png']) { web[`${HOME}og.png`] = move(to); asked = []; assert.equal((await post('image', { url: HOME })).status, 404); assert.ok(!asked.some(({ url }) => url === to), to); } // 대표 사진도 공개된 https 주소로만 따라간다
+    web[`${HOME}og.png`] = move('https://cdn.example.net/og.png'); web['https://cdn.example.net/og.png'] = () => new Response(WEBP, { headers: { 'Content-Type': 'image/webp' } }); assert.equal((await post('image', { url: HOME })).status, 200);
     assert.equal((await post('check', { url: 'http://a.kr' })).status, 400); assert.equal((await post('check', { url: HOME, key: 'x' })).status, 400);
 
     for (const [step, bad] of [['send', { data: { consent: '' } }], ['send', { data: { email: 'a@b' } }], ['send', { data: { email: 'a@b.kr>\r\nBcc: c@d.kr' } }], ['site', { data: { url: 'https://10.0.0.1/' } }], ['site', { data: { key: 'zz' } }], ['post', { data: { post: { ...POST, about: '' } } }], ['post', { data: { post: { ...POST, name: '가'.repeat(17) } } }], ['post', { data: { post: { ...POST, price: ['유료'] } } }],
@@ -141,19 +169,27 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     // 고쳐서 다시 보내도 새 것을 실을 때까지는 먼저 것이 나온다
     const renew = await send({ data: { post: { ...POST, text: '새 한 줄 소개' } } }); assert.equal((await (await get('')).json()).items[0].id, live); assert.equal(rows().length, 2);
     await admin(`/${renew.id}`, { body: { status: 'live' } }); assert.deepEqual((await (await get('')).json()).items.map(ad => ad.text), ['새 한 줄 소개']); assert.equal(await stored(), 3);
+    // 한 주소에 서비스가 둘이면(github.io/a/, /b/) 서로 지우지 않는다
+    const [one, two] = [await send({ data: { url: `${HOME}a/` } }), await send({ data: { url: `${HOME}b/` } })]; assert.equal(rows().length, 3);
+    for (const { id } of [one, two]) await admin(`/${id}`, { body: { status: 'live' } }); assert.equal((await (await get('')).json()).items.length, 3);
+    for (const { id } of [one, two]) await post('stop', { id });
     // 신청한 브라우저에서만 내릴 수 있고, 내리면 사진까지 사라진다
     assert.equal((await post('stop', { id: renew.id, key: OTHER })).status, 404); assert.equal(rows().length, 1);
     assert.deepEqual((await (await post('stop', { id: renew.id })).json()).items, []); assert.equal(rows().length, 0); assert.equal(await stored(), 0);
 
-    // 하루에 한 사이트는 여덟 번까지, 전체가 넘치면 받되 AI 없이 사람이 본다
+    // 하루 한도: 한 사이트 여덟 번, 한 사람 여덟 번(주소를 바꿔 가며 보내도), 모두 예순 번. 한꺼번에 보내도 넘지 못한다
     const busy = makeEnv(); busy.AI.run = env.AI.run;
     for (let i = 0; i < 8; i++) assert.equal((await send({ e: busy })).status, 'wait'); assert.equal((await send({ e: busy })).status, 429); assert.equal(rows(busy).length, 1);
-    busy.DB.db.exec(`UPDATE events SET path = 'x.kr' WHERE type = 'ad'`); for (let i = 0; i < 52; i++) busy.DB.db.exec(`INSERT INTO events (ts, day, hour, type, path) SELECT ts, day, hour, type, path FROM events WHERE type = 'ad' LIMIT 1`);
-    const before = env.AI.calls.length; assert.equal((await send({ e: busy })).status, 'wait'); assert.equal(env.AI.calls.length, before); assert.equal(rows(busy)[0].ai, null);
+    const sites = Object.fromEntries(await Promise.all([...Array(70).keys()].map(async i => { const host = `s${i}.example.kr`; return [`https://${host}/`, page(`<meta name="gradecal-verify" content="${await codeOf(host, KEY)}">`)]; }))), tried = async (e, count, ip) => (await Promise.all([...Array(count).keys()].map(i => send({ e, ip, data: { url: `https://s${i}.example.kr/` } })))).filter(r => r.status === 'wait').length;
+    web = { ...web, ...sites };
+    assert.equal(await tried(makeEnv({ AI: busy.AI }), 12, '7.7.7.7'), 8);
+    const full = makeEnv({ AI: busy.AI }), asks = env.AI.calls.length; assert.equal(await tried(full, 70), 60); assert.equal(env.AI.calls.length - asks, 60); assert.equal(await stored(full), 180);
+    assert.ok(full.DB.db.prepare(`SELECT vid FROM events WHERE type = 'ad'`).all().every(({ vid }) => /^[0-9a-f]{16}$/.test(vid))); // IP는 그대로 남지 않는다
+    const drafts = makeEnv({ AI: { run: async () => ({ choices: [{ message: { content: JSON.stringify({ name: '하루플랜', text: '한 줄' }) } }] }) } }), made = await Promise.all([...Array(30).keys()].map(() => post('draft', { url: HOME }, drafts))); assert.equal(made.filter(r => r.status === 200).length, 5);
 
     // ── 메일: 열쇠가 있으면 승인할 때 자동으로, 수동으로 바꾸면 누를 때만 ──
     const post2 = makeEnv({ RESEND_KEY: 're_test' }); post2.AI.run = env.AI.run; const token2 = await login(post2), admin2 = (path, options) => admin(path, { token: token2, ...options }, post2);
-    const mails = []; web['https://api.resend.com/emails'] = init => { mails.push({ ...JSON.parse(init.body), headers: init.headers }); return Response.json({ id: 'x' }); };
+    const mails = [], RESEND = 'https://api.resend.com/emails', inbox = init => { mails.push({ ...JSON.parse(init.body), headers: init.headers }); return Response.json({ id: 'x' }); }; web[RESEND] = inbox;
     const evil = await send({ e: post2, data: { post: { ...POST, name: '<b>플랜</b>&"' } } });
     assert.match(mails[0].subject, /^\[광고 신청\] <b>플랜<\/b>&", 내일 \d\d:\d\d까지/); assert.deepEqual(mails[0].to, ['smilepea@naver.com']);
     assert.deepEqual(await (await admin2(`/${evil.id}`, { body: { status: 'live' } })).json(), { ok: true, mail: 'sent' });
@@ -163,15 +199,24 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     await admin2(`/${evil.id}`, { body: { status: 'fix', note: '사진 속 글자를\n키워 주세요.' } }); assert.equal(mails.length, 2); assert.equal(rows(post2)[0].mailed, null);
     const look = await (await admin2(`/${evil.id}/mail`, { method: 'GET' })).json(); assert.ok(look.html.includes('사진 속 글자를<br>키워 주세요.')); assert.equal(mails.length, 2); // 미리보기는 보내지 않는다
     assert.equal((await (await admin2(`/${evil.id}/mail`, {})).json()).mail, 'sent'); assert.match(mails[2].subject, /고칠 점/);
-    web['https://api.resend.com/emails'] = () => Response.json({ message: 'The domain is not verified.' }, { status: 403 });
+    web[RESEND] = () => Response.json({ message: 'The domain is not verified.' }, { status: 403 });
     await admin2('/mail', { body: { auto: true } }); assert.match((await (await admin2(`/${evil.id}`, { body: { status: 'live' } })).json()).mail, /보내지 못했어요.*not verified/); assert.equal(rows(post2)[0].status, 'live'); // 메일이 안 가도 승인은 그대로
     await admin2(`/${evil.id}`, { body: { status: 'off' } }); assert.equal((await admin2(`/${evil.id}/mail`, {})).status, 400);
     assert.ok(resultMail({ ...rows(post2)[0], status: 'live' }).html.length < 90_000); // Gmail은 102KB가 넘으면 자른다
 
+    // AI가 돌려보낸 것은 신청한 사람이 '사람에게 심사받기'를 눌렀을 때 운영자에게 알린다
+    web[RESEND] = inbox;
+    say.honest = { r: 'no', why: '근거 없는 말이 있어요.' }; const count = mails.length, back = await send({ e: post2, data: { url: `${HOME}c/` } }); delete say.honest; assert.equal(back.status, 'fix'); assert.equal(mails.length, count);
+    await post('ask', { id: back.id }, post2); await post('ask', { id: back.id }, post2); assert.equal(mails.length, count + 1); assert.deepEqual(mails.at(-1).to, ['smilepea@naver.com']); assert.ok(mails.at(-1).text.includes('근거 없는 말이 있어요.')); assert.ok(mails.at(-1).text.includes('사람이 다시 봐'));
+    await post('stop', { id: back.id }, post2);
+
     // ── 매일 다시 보기: 학생 사이트에 못 실을 내용으로 바뀌면 내리고, 잠깐 안 열리는 것은 둔다. 오래된 신청은 지운다 ──
     await admin2(`/${evil.id}`, { body: { status: 'live' } });
     web = {}; await dailyPartner(post2); assert.equal(rows(post2)[0].status, 'live');
-    web = { [HOME]: page('', '카지노 첫충 이벤트') }; await dailyPartner(post2); assert.equal(rows(post2)[0].status, 'off'); assert.match(rows(post2)[0].note, /카지노/);
+    web = { [HOME]: page('', '카지노 첫충 이벤트'), [RESEND]: inbox }; await dailyPartner(post2); assert.equal(rows(post2)[0].status, 'off'); assert.match(rows(post2)[0].note, /카지노/); assert.match(mails.at(-1).subject, /내렸어요/); assert.deepEqual(mails.at(-1).to, ['smilepea@naver.com']);
+    await admin2(`/${evil.id}`, { body: { status: 'live' } }); await dailyPartner(post2); assert.equal(rows(post2)[0].status, 'live'); // 운영자가 보고 다시 실은 것은 같은 이유로 또 내리지 않는다
+    web = { [HOME]: page('', '바카라 첫충 이벤트'), [RESEND]: inbox }; await dailyPartner(post2); assert.equal(rows(post2)[0].status, 'off');
+    assert.ok(post2.DB.db.prepare(`SELECT COUNT(*) AS n FROM events WHERE type = 'ad'`).get().n); post2.DB.db.exec(`UPDATE events SET ts = ts - ${3 * 86400000}`); await dailyPartner(post2); assert.equal(post2.DB.db.prepare(`SELECT COUNT(*) AS n FROM events WHERE type LIKE 'ad%'`).get().n, 0); // 횟수를 세는 값은 이틀 뒤에 지운다
     post2.DB.db.exec(`UPDATE partners SET done = done - ${91 * 86400000}`); await dailyPartner(post2); assert.equal(rows(post2).length, 0); assert.equal(await stored(post2), 0);
 
     // ── 심사 기준의 이름은 서버·광고 탭·관리자 화면이, 동의 날짜는 서버·올리기 화면이 같아야 한다 ──
@@ -184,6 +229,9 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     const none = { title: '', desc: '', text: '' }, why = text => Object.keys(rules(cleanPost({ ...POST, about: `${POST.about} ${text}` }).post, none));
     for (const [text, key] of [['스포츠 토토 사이트', 'safe'], ['과제 대행 해 드려요', 'safe'], ['전화 010-1234-5678', 'privacy'], ['오픈채팅으로 와 주세요', 'privacy'], ['https://a.kr 로 오세요', 'privacy'], ['국내 최초예요', 'honest'], ['성적 향상을 보장해요', 'honest'], ['100% 합격', 'honest']]) assert.deepEqual(why(text), [key], text);
     for (const text of ['최고 기록을 볼 수 있어요', '토토로 같은 캐릭터', '하루 세 번까지 다시 할 수 있어요', '1위부터 10위까지는 안 보여요'.replace('1위부터 10위까지는', '순위는'), '급식 메뉴를 보여 줘요', '최대 열 명까지 들어와요']) assert.deepEqual(why(text), [], text);
+    const seen = text => Boolean(rules(cleanPost(POST).post, { ...none, text }).safe);
+    for (const text of ['긴급전화 117', '영어 리딩 방법', '원서 리딩 방식', '등급전환 신청', '고급전략 모음', '분위기 급전환', '졸업 논문 대신 작품을 내요', '시험은 과제 대신 봐요', '스포츠 픽토그램']) assert.equal(seen(text), false, text);
+    for (const text of ['무직자 급전 당일', '주식 리딩방 입장', '리딩 방에서 만나요', '과제 대신 써 드려요', '과제를 대신 해 드려요', '논문대필', '스포츠픽 공유', '스포츠토토를 해요']) assert.equal(seen(text), true, text);
     const { post: clean } = cleanPost({ ...POST, name: '<b>이름', about: '<script>x</script>\r\n\r\n둘째 줄이에요. 이 줄도 글자로만 나와야 해요', what: '1. 하나: 설명\n- 둘째 기능', shots: [{ w: 'x', h: -1, alt: '"><img src=x>' }] });
     const html = articleHtml(clean, { url: 'https://a.kr/?a="b', date: '2026년 12월 25일', photo: name => `/p/${name}"x` });
     assert.ok(!/<script|<img src=x|<b>이|"b"|"x"/.test(html)); assert.match(html, /<li><strong>하나<\/strong> 설명<\/li><li>둘째 기능<\/li>/); assert.match(html, /<b>광고<\/b>/); assert.match(html, /rel="sponsored noopener"/);

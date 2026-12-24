@@ -26,14 +26,14 @@ export async function handlePartner(request, env, ctx, url) {
   const body = await readJson(request, 1000);
   if (!isKey(body?.key)) return json({ error: '화면을 새로 열고 다시 해 주세요.' }, 400);
   if (id === 'mine') return mine(env, body.key);
-  if (id === 'ask' || id === 'stop' || id === 'photo') return change(env, body.key, String(body.id), id, String(body.name));
+  if (id === 'ask' || id === 'stop' || id === 'photo') return change(env, ctx, body.key, String(body.id), id, String(body.name));
   const site = siteOf(body.url);
   if (!site) return json({ error: 'https://로 시작하는 사이트 주소를 적어 주세요.' }, 400);
   if (!['check', 'image', 'draft'].includes(id)) return null;
   const found = await readSite(site, body.key);
   if (!found.how) return json({ how: '', why: found.why });
   if (id === 'check') return json({ how: found.how, title: found.title, desc: found.desc, image: Boolean(found.image) });
-  if (id === 'draft') return draft(env, site, found);
+  if (id === 'draft') return draft(env, request, site, found);
   const image = found.image && await siteImage(site, found.image);
   return image ? new Response(image.body, { headers: { 'Content-Type': image.type, 'Cache-Control': 'no-store' } }) : notFound();
 }
@@ -48,18 +48,17 @@ async function photo(env, row, name, cache) {
   return new Response(value, { headers: { 'Content-Type': metadata.type, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
 }
 
-// AI는 무료 한도를 AI 도우미와 나눠 쓴다. 하루에 한 사이트가 쓰는 횟수와 전체 횟수를 정해 둔다.
-async function quota(env, type, host, each, total) {
-  const { ts, day, hour } = kstNow();
-  const { n, own } = await env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(path = ?), 0) AS own FROM events WHERE day = ? AND type = ?`).bind(host, day, type).first();
-  if (own >= each) return 'mine';
-  if (n >= total) return 'all';
-  await env.DB.prepare('INSERT INTO events (ts, day, hour, type, path) VALUES (?, ?, ?, ?, ?)').bind(ts, day, hour, type, host).run();
-  return '';
+// AI 무료 한도와 KV의 하루 쓰기 한도(1,000번)를 다른 기능과 나눠 써서 하루에 받는 수를 정해 둔다. 한 사이트와 한 사람(주소만 바꿔 가며 보내는 것까지)이
+// 각각 each번, 모두 합쳐 total번. 세고 더하는 일을 한 문장으로 해서 한꺼번에 보내도 넘지 못한다. 넘으면 false
+async function quota(env, request, type, host, each, total) {
+  const { ts, day, hour } = kstNow(), who = (await sha256Hex(`${env.ADMIN_SECRET || 'dev'}|${day}|${ipOf(request)}`)).slice(0, 16);
+  return Boolean(await env.DB.prepare(`INSERT INTO events (ts, day, hour, type, path, vid) SELECT ?, ?, ?, ?, ?, ?
+    WHERE (SELECT COUNT(*) FROM events WHERE day = ? AND type = ? AND (path = ? OR vid = ?)) < ? AND (SELECT COUNT(*) FROM events WHERE day = ? AND type = ?) < ? RETURNING id`)
+    .bind(ts, day, hour, type, host, who, day, type, host, who, each, day, type, total).first());
 }
 
-async function draft(env, site, found) {
-  if (await quota(env, 'ad-draft', site.host, 5, 50)) return json({ error: '오늘은 AI 초안을 더 만들 수 없어요. 직접 적어 주세요.' }, 429);
+async function draft(env, request, site, found) {
+  if (!(await quota(env, request, 'ad-draft', site.host, 5, 50))) return json({ error: '오늘은 AI 초안을 더 만들 수 없어요. 직접 적어 주세요.' }, 429);
   const post = await askDraft(env, site.url, found).catch(error => (console.error('partner draft', error?.message), null));
   return post ? json({ post }) : json({ error: 'AI가 초안을 만들지 못했어요. 직접 적어 주세요.' }, 502);
 }
@@ -92,20 +91,19 @@ async function apply(request, env, ctx) {
 
   const found = await readSite(site, body.key);
   if (!found.how) return json({ error: '사이트 주인인지 확인하지 못했어요. 인증 코드가 그대로 있는지 봐 주세요.', why: found.why, step: 'site' }, 403);
-  const full = await quota(env, 'ad', site.host, 8, 60);
-  if (full === 'mine') return fail('이 사이트는 오늘 여덟 번 보냈어요. 내일 다시 보내 주세요.', 'send', 429);
-  const ai = full ? null : await askReview(env, post, site.url, found, photoNames(post).map(name => `data:${photos[name].type};base64,${photos[name].bytes.toBase64()}`))
+  if (!(await quota(env, request, 'ad', site.host, 8, 60))) return fail('오늘은 더 보낼 수 없어요. 내일 다시 보내 주세요.', 'send', 429);
+  const ai = await askReview(env, post, site.url, found, photoNames(post).map(name => `data:${photos[name].type};base64,${photos[name].bytes.toBase64()}`))
     .catch(error => (console.error('partner review', error?.message), null));
   const hard = rules(post, found), report = ai || Object.keys(hard).length ? { ...ai, ...hard } : null;
   const status = Object.values(report || {}).some(item => item.r === 'no') ? 'fix' : 'wait';
 
   const id = [...crypto.getRandomValues(new Uint8Array(10))].map(b => (b % 36).toString(36)).join(''), owner = await ownerOf(body.key);
   await Promise.all(Object.entries(photos).map(([name, { bytes, type }]) => env.FEEDBACK_KV.put(photoKey(id, name), bytes, { metadata: { type } })));
-  const before = await all(env, `SELECT id, post FROM partners WHERE status IN ('wait', 'fix') AND (url = ? OR (host = ? AND owner = ?))`, site.url, site.host, owner);
+  const before = await all(env, `SELECT id, post FROM partners WHERE status IN ('wait', 'fix') AND url = ?`, site.url);
   const row = { id, at: Date.now(), url: site.url, host: site.host, how: found.how, owner, email, consent: CONSENT, post: JSON.stringify(post), ai: report && JSON.stringify(report), status };
   await env.DB.prepare(`INSERT INTO partners (${Object.keys(row)}) VALUES (${Object.keys(row).fill('?')})`).bind(...Object.values(row)).run();
   await remove(env, before); // 다시 보내면 앞서 보낸 것은 지운다. 게시 중인 광고는 새 것을 실을 때까지 그대로 둔다
-  if (status === 'wait' && env.RESEND_KEY) ctx.waitUntil(sendMail(env, ownerMail(row, report), `ad-new-${id}`));
+  if (status === 'wait' && env.RESEND_KEY) ctx.waitUntil(sendMail(env, ownerMail(row), `ad-new-${id}`));
   return json({ id, status, why: reasons(report) });
 }
 
@@ -125,12 +123,16 @@ async function mine(env, key) {
 }
 
 // photo: 고칠 때 보냈던 사진을 다시 받는다. ask: AI가 돌려보낸 신청을 그대로 운영자에게 보낸다(사람이 다시 보게 할 권리). stop: 내 광고를 내리고 이메일·글·사진을 바로 지운다
-async function change(env, key, id, what, name) {
-  const row = await env.DB.prepare('SELECT id, post, status, done FROM partners WHERE id = ? AND owner = ?').bind(id, await ownerOf(key)).first();
+async function change(env, ctx, key, id, what, name) {
+  const row = await env.DB.prepare('SELECT * FROM partners WHERE id = ? AND owner = ?').bind(id, await ownerOf(key)).first();
   if (!row) return notFound();
   if (what === 'photo') return photo(env, row, name, 'no-store');
   if (what === 'stop') await remove(env, [row]);
-  else if (row.status === 'fix' && !row.done) await env.DB.prepare(`UPDATE partners SET status = 'wait', at = ? WHERE id = ?`).bind(Date.now(), id).run();
+  else if (row.status === 'fix' && !row.done) {
+    const at = Date.now();
+    await env.DB.prepare(`UPDATE partners SET status = 'wait', at = ? WHERE id = ?`).bind(at, id).run();
+    if (env.RESEND_KEY) ctx.waitUntil(sendMail(env, ownerMail({ ...row, status: 'wait', at }), `ad-new-${id}`));
+  }
   return mine(env, key);
 }
 
@@ -156,7 +158,7 @@ export async function adminPartner(request, env, url) {
   const body = await readJson(request, 2000), note = String(body?.note ?? '').trim().slice(0, 500);
   if (request.method !== 'POST' || !['live', 'fix', 'off'].includes(body?.status)) return json({ error: 'invalid' }, 400);
   if (body.status === 'fix' && !note) return json({ error: '고칠 점을 적어 주세요.' }, 400);
-  if (body.status === 'live') await remove(env, await all(env, `SELECT id, post FROM partners WHERE status = 'live' AND id != ? AND (url = ? OR (host = ? AND owner = ?))`, id, row.url, row.host, row.owner));
+  if (body.status === 'live') await remove(env, await all(env, `SELECT id, post FROM partners WHERE status = 'live' AND id != ? AND url = ?`, id, row.url));
   const next = { ...row, status: body.status, note, done: Date.now() };
   await env.DB.prepare('UPDATE partners SET status = ?, note = ?, done = ?, mailed = NULL WHERE id = ?').bind(next.status, note, next.done, id).run();
   return auto && env.RESEND_KEY && next.status !== 'off' ? mail(env, next, next.done) : json({ ok: true });
@@ -174,8 +176,12 @@ async function mail(env, row, once) {
 // ponytail: 하루에 다섯 곳씩 돌아가며 본다(무료 Worker는 한 번에 CPU 10ms). 광고가 수십 개로 늘면 크론을 나눈다
 export async function dailyPartner(env) {
   await remove(env, await all(env, `SELECT id, post FROM partners WHERE status IN ('fix', 'off') AND COALESCE(done, at) < ?`, Date.now() - 90 * DAY));
-  await Promise.all((await all(env, `SELECT id, url, post FROM partners WHERE status = 'live' ORDER BY RANDOM() LIMIT 5`)).map(async row => {
-    const bad = rules(JSON.parse(row.post), await lookAt(siteOf(row.url))).safe;
-    if (bad) await env.DB.prepare(`UPDATE partners SET status = 'off', note = ?, done = ? WHERE id = ?`).bind(bad.why, Date.now(), row.id).run();
+  await env.DB.prepare(`DELETE FROM events WHERE type LIKE 'ad%' AND ts < ?`).bind(Date.now() - 2 * DAY).run();
+  await Promise.all((await all(env, `SELECT * FROM partners WHERE status = 'live' ORDER BY RANDOM() LIMIT 5`)).map(async row => {
+    const report = JSON.parse(row.ai), { safe } = rules(JSON.parse(row.post), await lookAt(siteOf(row.url)));
+    if (!safe || safe.why === report?.safe?.why) return; // 운영자가 이미 보고 실은 말이면 그대로 둔다
+    const next = { ...row, status: 'off', note: safe.why, ai: JSON.stringify({ ...report, safe }), done: Date.now() };
+    await env.DB.prepare('UPDATE partners SET status = ?, note = ?, ai = ?, done = ? WHERE id = ?').bind(next.status, next.note, next.ai, next.done, row.id).run();
+    if (env.RESEND_KEY) await sendMail(env, ownerMail(next), `ad-off-${row.id}-${next.done}`);
   }));
 }
