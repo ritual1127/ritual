@@ -32,11 +32,11 @@ function weightedSum(items) {
   return roundFloat(items.reduce((sum, { score, weight }) => sum + score * weight, 0) / 100);
 }
 
-// 가이드 글의 빠른 계산. 점수·비율이 둘 다 빈 행(null)은 없는 평가로 빼고, 하나만 빈 행은 빈칸으로 센다.
+// 가이드 글의 빠른 계산. 점수가 비고 비율도 비었거나 0%인 행은 없는 평가로 빼고, 하나만 빈 행은 빈칸으로 센다.
 // 범위 밖 값이 있으면 null. 빈칸이 있거나 비율 합계가 100이 아니면 등급 없이 지금까지 반영된 점수만 낸다.
 function quickScore(rows) {
   const inRange = value => value === null || (Number.isFinite(value) && value >= 0 && value <= 100);
-  const filled = rows.filter(({ score, weight }) => score !== null || weight !== null);
+  const filled = rows.filter(({ score, weight }) => score !== null || (weight !== null && weight !== 0));
   if (!filled.length || !filled.every(({ score, weight }) => inRange(score) && inRange(weight))) return null;
   const complete = filled.filter(({ score, weight }) => score !== null && weight !== null);
   const blanks = filled.length - complete.length;
@@ -101,50 +101,74 @@ function convertGpa(value, fromScale, toScale) {
 // 수능 절대평가: 1~8등급 원점수 하한(그 아래는 9등급).
 const SUNEUNG_ABS = {
   english: { max: 100, cuts: [90, 80, 70, 60, 50, 40, 30, 20] },
-  history: { max: 50, cuts: [40, 35, 30, 25, 20, 15, 10, 5] }
+  history: { max: 50, cuts: [40, 35, 30, 25, 20, 15, 10, 5] },
+  language: { max: 50, cuts: [45, 40, 35, 30, 25, 20, 15, 10] }
 };
 
-function absGrade(subject, score) {
-  const table = SUNEUNG_ABS[subject];
-  if (!table || typeof score !== 'number' || !(score >= 0 && score <= table.max)) return null;
-  const index = table.cuts.findIndex(min => score >= min);
+// 원점수가 몇 등급인지. cuts는 1~8등급 하한. 범위 밖이면 null.
+function cutGrade({ max, cuts }, score) {
+  if (typeof score !== 'number' || !(score >= 0 && score <= max)) return null;
+  const index = cuts.findIndex(min => score >= min);
   return index === -1 ? 9 : index + 1;
 }
 
+function absGrade(subject, score) { return SUNEUNG_ABS[subject] ? cutGrade(SUNEUNG_ABS[subject], score) : null; }
+
 // 수능 최저 충족 여부. 켠 영역에서 필수 영역을 먼저 넣고 나머지는 좋은 등급부터 count개를 고른다.
-// 탐구 평균은 두 과목이 다 있어야 값이 생긴다(한 과목으로 몰래 계산하지 않는다).
+// rule.must: 'math'(포함) · 'kor|math'(하나 이상) · 'kor+math'(둘 다)
+// rule.inq: best(상위 1과목) · avg·avgFloor·avgUp(2과목 평균) · split(통합사회·통합과학을 따로) · sci(통합과학만)
+// rule.lang: 제2외국어·한문을 'inq'(탐구 한 과목으로) · 'eng'(영어 대신). 원래 등급보다 좋을 때만 바꾼다.
+// rule.hist·rule.engMax: 등급 합과 따로 보는 한국사·영어 상한. rule.up: 2등급도 1등급으로 쳐 주는 과목('eng'·'sci').
 function suneungMinimum(grades, rule) {
-  const areas = ['kor', 'math', 'eng', 'inq'].filter(area => rule.areas.includes(area));
-  if (!(rule.count >= 1) || rule.count > areas.length) return { status: 'invalid' };
-  const inqs = [grades.inq1, grades.inq2].filter(Boolean);
-  let inqValue = null;
-  if (rule.inq === 'best' && inqs.length) inqValue = Math.min(...inqs);
-  else if (rule.inq !== 'best' && inqs.length === 2) {
-    inqValue = (inqs[0] + inqs[1]) / 2;
-    if (rule.inq === 'avgFloor') inqValue = Math.floor(inqValue);
-  }
-  const value = area => (area === 'inq' ? inqValue : grades[area]) || null;
-  const must = areas.includes(rule.must) ? rule.must : '';
-  const ready = areas.filter(area => value(area) !== null);
+  const areas = ['kor', 'math', 'eng', 'inq', 'hist'].filter(area => rule.areas.includes(area));
+  const split = rule.inq === 'split' && areas.includes('inq');
+  const wanted = rule.must.split(/[+|]/).filter(area => areas.includes(area));
+  const need = rule.must.includes('+') ? wanted.length : Math.min(1, wanted.length);
+  if (!(rule.count >= Math.max(1, need)) || rule.count > areas.length + (split ? 1 : 0)) return { status: 'invalid' };
+  const langFor = areas.includes(rule.lang) && !(rule.lang === 'inq' && rule.inq === 'sci') ? rule.lang : '';
 
-  const missing = [];
-  const pending = ready.length < rule.count || (must && value(must) === null) || (rule.hist > 0 && !grades.hist);
-  if (pending) {
-    if (areas.includes('inq') && rule.inq !== 'best' && inqs.length === 1) missing.push('inq');
-    if (must && value(must) === null) missing.push('must');
+  // up·lang은 '2등급을 1등급으로', '제2외국어·한문으로 대신'이 쓰였다는 표시
+  const entry = (area, grade) => (grade === 2 && rule.up === area ? { area, grade: 1, up: true } : { area, grade: grade || null });
+  const better = (a, b) => ((a.grade ?? 10) <= (b.grade ?? 10) ? a : b);
+  const byGrade = (a, b) => a.grade - b.grade; // 안정 정렬이라 같은 등급이면 국어·수학·영어·탐구 순서가 유지된다
+  const lang = { area: 'lang', grade: grades.lang || null, lang: true };
+
+  const soc = entry('soc', grades.inq1), sci = entry('sci', grades.inq2);
+  let subjects = rule.inq === 'sci' ? [sci] : [soc, sci];
+  if (langFor === 'inq') subjects = better(soc, sci) === soc ? [soc, better(sci, lang)] : [sci, better(soc, lang)];
+  const taken = subjects.filter(subject => subject.grade);
+  let inq = { area: 'inq', grade: null };
+  if (!rule.inq.startsWith('avg')) { if (taken.length) inq = { ...taken.reduce((a, b) => better(a, b)), area: 'inq' }; }
+  else if (taken.length === 2) { // 평균은 두 과목이 다 있어야 한다(한 과목으로 몰래 계산하지 않는다)
+    const mean = (taken[0].grade + taken[1].grade) / 2;
+    inq = { area: 'inq', grade: { avgFloor: Math.floor(mean), avgUp: Math.ceil(mean) }[rule.inq] ?? mean, lang: taken.some(subject => subject.lang) };
+  }
+  let eng = entry('eng', grades.eng);
+  if (langFor === 'eng') eng = { ...better(eng, lang), area: 'eng' };
+
+  const ready = areas.flatMap(area => (area === 'eng' ? eng : area !== 'inq' ? entry(area, grades[area]) : split ? subjects : inq)).filter(item => item.grade !== null);
+  const must = ready.filter(item => wanted.includes(item.area)).sort(byGrade).slice(0, need);
+  const noHist = rule.hist > 0 && !grades.hist, noEng = rule.engMax > 0 && !grades.eng;
+  // 아직 안 넣은 과목: 넣으면 결과가 달라질 수 있다
+  const given = { ...grades, soc: grades.inq1, sci: grades.inq2 };
+  const unset = [...areas.flatMap(area => (area !== 'inq' ? area : rule.inq === 'sci' ? 'sci' : ['soc', 'sci'])), ...(langFor ? ['lang'] : [])].filter(area => !given[area]);
+  if (ready.length < rule.count || must.length < need || noHist || noEng) {
+    const missing = [];
+    if (areas.includes('inq') && rule.inq.startsWith('avg') && taken.length === 1) missing.push('inq');
+    if (must.length < need) missing.push('must');
     if (ready.length < rule.count) missing.push('count');
-    if (rule.hist > 0 && !grades.hist) missing.push('hist');
-    return { status: 'pending', missing, need: rule.count, have: ready.length };
+    if (noHist) missing.push('hist');
+    if (noEng) missing.push('eng');
+    return { status: 'pending', missing, unset, need: rule.count, have: ready.length };
   }
 
-  // sort는 안정 정렬이라 같은 등급이면 국어·수학·영어·탐구 순서가 유지된다.
-  const rest = ready.filter(area => area !== must).sort((a, b) => value(a) - value(b));
-  const picked = (must ? [must, ...rest] : rest).slice(0, rule.count).map(area => ({ area, grade: value(area) }));
+  const picked = [...must, ...ready.filter(item => !must.includes(item)).sort(byGrade)].slice(0, rule.count);
   const sum = roundFloat(picked.reduce((total, item) => total + item.grade, 0));
   const within = picked.filter(item => item.grade <= rule.limit).length;
   const each = rule.mode === 'each';
   const gap = each ? rule.count - within : roundFloat(Math.max(0, sum - rule.limit));
   const histOk = rule.hist > 0 ? grades.hist <= rule.hist : null;
-  const passed = each ? within === rule.count : sum <= rule.limit;
-  return { status: passed && histOk !== false ? 'met' : 'unmet', picked, sum, within, gap, histOk, inqValue };
+  const engOk = rule.engMax > 0 ? grades.eng <= rule.engMax : null;
+  const met = gap === 0 && histOk !== false && engOk !== false;
+  return { status: met ? 'met' : 'unmet', picked, sum, within, gap, histOk, engOk, inqValue: inq.grade, langUsed: picked.some(item => item.lang === true), unset };
 }

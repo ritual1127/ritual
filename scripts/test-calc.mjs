@@ -6,7 +6,7 @@ const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(new URL('../calc-core.js', import.meta.url), 'utf8'), context);
 // vm 안에서 만든 객체는 프로토타입이 달라 deepEqual 전에 현재 realm 객체로 옮긴다.
 const plain = value => JSON.parse(JSON.stringify(value));
-const c = vm.runInContext('({ formatNumber, fixedNumber, gradeFor, nextGradeGap, weightedSum, quickScore, ceil2, requiredScore, rankPercentile, rankGrade, rankTier, rankRowStatus, mapGrade, gpaSummary, convertGpa, projectedScore, absGrade, suneungMinimum })', context);
+const c = vm.runInContext('({ formatNumber, fixedNumber, gradeFor, nextGradeGap, weightedSum, quickScore, ceil2, requiredScore, rankPercentile, rankGrade, rankTier, rankRowStatus, mapGrade, gpaSummary, convertGpa, projectedScore, absGrade, cutGrade, suneungMinimum })', context);
 
 // 수행·지필
 assert.equal(c.weightedSum([{ score: 90, weight: 40 }, { score: 80, weight: 30 }, { score: 70, weight: 30 }]), 81);
@@ -38,6 +38,9 @@ assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 60 }, { score: null, w
 assert.deepEqual(plain(c.quickScore([{ score: 90, weight: null }, { score: 80, weight: null }])), { score: null, total: 0, blanks: 2, grade: null });
 assert.deepEqual(plain(c.quickScore([{ score: null, weight: 40 }, { score: null, weight: 60 }])), { score: null, total: 100, blanks: 2, grade: null });
 assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 0 }])), { score: 0, total: 0, blanks: 0, grade: null });
+// 0%라고 적은 줄은 점수가 비어 있어도 빈칸으로 세지 않는다(기말을 안 보는 과목)
+assert.deepEqual(plain(c.quickScore([{ score: 90, weight: 60 }, { score: 80, weight: 40 }, { score: null, weight: 0 }])), { score: 86, total: 100, blanks: 0, grade: 'B' });
+assert.equal(c.quickScore([{ score: null, weight: 0 }]), null);
 assert.equal(c.quickScore([{ score: 120, weight: 40 }]), null);
 assert.equal(c.quickScore([{ score: 90, weight: -5 }]), null);
 assert.equal(c.quickScore([{ score: null, weight: null }, { score: null, weight: null }]), null);
@@ -127,6 +130,72 @@ r = m({ kor: 2, eng: 2 }); assert.equal(r.status, 'pending'); assert.ok(r.missin
 r = m({ kor: 1, math: 1, eng: 1 }, { areas: ['kor', 'math'], count: 3 }); assert.equal(r.status, 'invalid');
 // 꺼진 영역은 등급이 있어도 고르지 않는다
 r = m({ kor: 1, math: 9, eng: 1, inq1: 1 }, { areas: ['kor', 'math', 'inq'], count: 2, limit: 2 }); assert.equal(r.status, 'met'); assert.deepEqual(r.picked.map(p => p.area), ['kor', 'inq']);
+
+// 통합사회·통합과학 따로(대학이 '사탐, 과탐'을 두 영역으로 세는 방식)
+const low = { kor: 4, math: 4, eng: 3, inq1: 2, inq2: 2 };
+r = m(low, { limit: 7, inq: 'split' }); assert.equal(r.status, 'met'); assert.equal(r.sum, 7); assert.deepEqual(r.picked.map(p => p.area), ['soc', 'sci', 'eng']);
+r = m(low, { limit: 7 }); assert.equal(r.status, 'unmet'); assert.equal(r.sum, 9);
+r = m({ ...low, kor: 1, math: 1 }, { count: 5, limit: 9, inq: 'split' }); assert.equal(r.status, 'met'); assert.equal(r.sum, 9);
+r = m({ kor: 1, math: 1, eng: 1, inq1: 1 }, { count: 5, inq: 'split' }); assert.equal(r.status, 'pending'); assert.deepEqual(r.unset, ['sci']);
+// 통합과학만·평균 반올림
+r = m({ kor: 1, math: 5, eng: 5, inq1: 1, inq2: 3 }, { count: 2, limit: 3, inq: 'sci' }); assert.equal(r.sum, 4); assert.equal(r.status, 'unmet');
+r = m({ kor: 1, math: 1, inq1: 1 }, { inq: 'sci' }); assert.equal(r.status, 'pending'); assert.deepEqual(r.unset, ['eng', 'sci']);
+r = m({ math: 1, eng: 1, inq1: 2, inq2: 3 }, { limit: 4, inq: 'avgUp' }); assert.equal(r.inqValue, 3); assert.equal(r.status, 'unmet');
+// 필수 영역 두 개: 하나 이상('|') / 둘 다('+')
+const yonsei = { areas: ['kor', 'math', 'inq'], inq: 'split', engMax: 3, hist: 4 };
+const y = { kor: 3, math: 3, eng: 3, hist: 4, inq1: 1, inq2: 1 };
+r = m(y, { ...yonsei, count: 2, limit: 4, must: 'kor|math' }); assert.equal(r.status, 'met'); assert.deepEqual(r.picked.map(p => p.area), ['kor', 'soc']);
+r = m({ ...y, kor: 4, math: 2 }, { ...yonsei, count: 2, limit: 4, must: 'kor|math' }); assert.deepEqual(r.picked.map(p => p.area), ['math', 'soc']);
+r = m({ ...y, kor: 2 }, { ...yonsei, count: 3, limit: 6, must: 'kor+math' }); assert.equal(r.status, 'met'); assert.deepEqual(r.picked.map(p => p.area), ['kor', 'math', 'soc']);
+r = m({ ...y, math: null }, { ...yonsei, count: 3, limit: 6, must: 'kor+math' }); assert.equal(r.status, 'pending'); assert.ok(r.missing.includes('must'));
+r = m({ ...y, math: null }, { ...yonsei, count: 2, limit: 4, must: 'kor|math' }); assert.equal(r.status, 'met');
+r = m({ kor: 1, math: 2, eng: 1, inq1: 2, inq2: 3 }, { limit: 5, must: 'math+inq', inq: 'avgFloor' }); assert.equal(r.status, 'met'); assert.equal(r.sum, 5);
+// 등급 합과 따로 보는 영어 상한
+r = m({ ...y, eng: 4 }, { ...yonsei, count: 2, limit: 4, must: 'kor|math' }); assert.equal(r.status, 'unmet'); assert.equal(r.engOk, false); assert.equal(r.gap, 0);
+r = m({ ...y, eng: null }, { ...yonsei, count: 2, limit: 4, must: 'kor|math' }); assert.equal(r.status, 'pending'); assert.ok(r.missing.includes('eng'));
+// 한국사를 반영 영역으로 세는 대학
+r = m({ kor: 4, math: 4, eng: 3, inq1: 3, inq2: 5, hist: 1 }, { areas: ['kor', 'math', 'eng', 'inq', 'hist'], limit: 7 }); assert.equal(r.status, 'met'); assert.equal(r.picked[0].area, 'hist');
+// 제2외국어·한문: 탐구 한 과목 자리(더 좋을 때만) 또는 영어 대신
+r = m({ kor: 2, math: 5, eng: 2, inq1: 4, inq2: 3, lang: 1 }, { limit: 5, lang: 'inq' }); assert.equal(r.status, 'met'); assert.equal(r.langUsed, true);
+r = m({ kor: 2, math: 5, eng: 2, inq1: 4, inq2: 3, lang: 1 }, { limit: 5 }); assert.equal(r.status, 'unmet'); assert.equal(r.langUsed, false);
+r = m({ kor: 2, eng: 2, inq1: 4, inq2: 3, lang: 1 }, { inq: 'avg', lang: 'inq' }); assert.equal(r.inqValue, 2); assert.equal(r.status, 'met');
+r = m({ kor: 5, math: 5, eng: 5, inq1: 4, inq2: 3, lang: 1 }, { count: 2, limit: 4, inq: 'split', lang: 'inq' }); assert.deepEqual(r.picked.map(p => p.area), ['lang', 'sci']);
+r = m({ kor: 1, math: 1, inq1: 1, inq2: 3, lang: 1 }, { inq: 'sci', lang: 'inq' }); assert.equal(r.inqValue, 3); // 통합과학 지정이면 대신하지 못한다
+r = m({ kor: 2, eng: 2, inq1: 1, inq2: 1, lang: 3 }, { lang: 'inq' }); assert.equal(r.langUsed, false);
+r = m({ kor: 3, eng: 5, lang: 2 }, { areas: ['kor', 'eng'], count: 2, limit: 5, lang: 'eng' }); assert.equal(r.status, 'met'); assert.equal(r.langUsed, true);
+r = m({ kor: 3, eng: 3 }, { areas: ['kor', 'eng'], count: 2, limit: 5, lang: 'eng' }); assert.equal(r.status, 'unmet'); assert.deepEqual(r.unset, ['lang']);
+// 2등급도 1등급으로 쳐 주는 대학
+r = m({ kor: 5, eng: 2, inq1: 6 }, { count: 2, limit: 6, up: 'eng' }); assert.equal(r.status, 'met'); assert.equal(r.sum, 6);
+r = m({ kor: 3, math: 3, eng: 4, inq1: 4, inq2: 2 }, { limit: 7, inq: 'split', up: 'sci' }); assert.equal(r.status, 'met'); assert.equal(r.sum, 7);
+
+// 원점수 → 등급(시험별 등급컷)
+assert.equal(c.cutGrade({ max: 50, cuts: [43, 39.5, 35, 29.5, 21.5, 13.5, 10, 7.5] }, 39.5), 2); assert.equal(c.cutGrade({ max: 50, cuts: [43, 39.5, 35, 29.5, 21.5, 13.5, 10, 7.5] }, 39), 3);
+assert.equal(c.cutGrade({ max: 50, cuts: [43, 39.5, 35, 29.5, 21.5, 13.5, 10, 7.5] }, 7), 9); assert.equal(c.cutGrade({ max: 50, cuts: [43] }, 51), null);
+assert.equal(c.absGrade('language', 45), 1); assert.equal(c.absGrade('language', 44), 2); assert.equal(c.absGrade('language', 9), 9);
+
+// 대학별 최저·등급컷 자료(suneung-rules.js): 오타로 말이 안 되는 조건이 들어가지 않게 전부 돌려 본다
+const { SUNEUNG_CUTS, SUNEUNG_RULES } = vm.runInContext(fs.readFileSync(new URL('../suneung-rules.js', import.meta.url), 'utf8') + ';({ SUNEUNG_CUTS, SUNEUNG_RULES })', vm.createContext({}));
+for (const [exam, cuts] of Object.entries(SUNEUNG_CUTS)) for (const slot of ['kor', 'math', 'inq1', 'inq2']) {
+  const list = cuts[slot], max = slot.startsWith('inq') ? 50 : 100;
+  assert.equal(list.length, 8, `${exam} ${slot}`);
+  assert.ok(list.every((cut, i) => cut <= max && cut * 2 % 1 === 0 && cut > (list[i + 1] ?? 0)), `${exam} ${slot} 내림차순`);
+}
+const names = Object.keys(SUNEUNG_RULES);
+assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'ko')));
+const all = grade => Object.fromEntries(['kor', 'math', 'eng', 'hist', 'inq1', 'inq2', 'lang'].map(slot => [slot, grade]));
+for (const name of names) {
+  const labels = SUNEUNG_RULES[name].map(([label]) => label);
+  assert.equal(new Set(labels).size, labels.length, `${name} 이름 겹침`);
+  // 화면이 ' · '로 전형(묶음 제목)과 모집단위(항목)를 나눈다
+  assert.ok(labels.every(label => label.split(' · ').length === 2), `${name} 이름은 '전형 · 모집단위' 꼴`);
+  for (const [label, rule] of SUNEUNG_RULES[name]) {
+    const where = `${name} ${label}`;
+    const best = m(all(1), rule), worst = m(all(9), rule);
+    assert.equal(best.status, 'met', where); assert.equal(worst.status, 'unmet', where);
+    assert.ok(rule.mode === 'each' ? rule.limit >= 1 && rule.limit <= 4 : rule.limit >= rule.count && rule.limit <= rule.count * 6, `${where} 기준 값`);
+    for (const area of (rule.must || '').split(/[+|]/).filter(Boolean)) assert.ok((rule.areas || ['kor', 'math', 'eng', 'inq']).includes(area), `${where} 필수 영역`);
+  }
+}
 
 // 시즌 안내·수능 D-day(season.js는 document가 없으면 화면을 건드리지 않는다)
 const sctx = vm.createContext({});

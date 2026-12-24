@@ -37,10 +37,10 @@ function gradeOverlapTable() {
 
 // 수행평가 글의 빠른 계산: 홈 계산기의 줄·입력칸 모양을 그대로 쓰고, 계산은 calc-core.js의 quickScore가 한다.
 // 비율은 placeholder만 둔다. 값을 미리 채우면 학교 비율과 다를 때 틀린 결과가 조용히 나온다.
-const quickRow = (name, weight, last) => `<div class="row quick-row"><span class="row-name">${name}</span><span class="input-wrap"><input class="input" type="number" min="0" max="100" step="any" inputmode="decimal" enterkeyhint="next" placeholder="점수" aria-label="${name} 받은 점수"><span class="unit">점</span></span><span class="input-wrap"><input class="input" type="number" min="0" max="100" step="any" inputmode="decimal" enterkeyhint="${last ? 'done' : 'next'}" placeholder="${weight}" aria-label="${name} 반영비율"><span class="unit">%</span></span></div>`;
+const quickRow = (name, weight, last) => `<div class="row quick-row"><span class="row-name">${name}</span><span class="input-wrap"><input class="input" type="number" min="0" max="100" step="any" inputmode="decimal" enterkeyhint="next" placeholder="점수" aria-label="${name} 점수(100점 만점)"><span class="unit">점</span></span><span class="input-wrap"><input class="input" type="number" min="0" max="100" step="any" inputmode="decimal" enterkeyhint="${last ? 'done' : 'next'}" placeholder="${weight}" aria-label="${name} 반영비율"><span class="unit">%</span></span></div>`;
 const QUICK_CALC = `      <section class="card quick-calc result-card" id="quickCalc" data-app="score" data-state="empty" aria-labelledby="quickTitle">
         <h2 id="quickTitle">빠른 계산</h2>
-        <div class="rows-head quick-row" aria-hidden="true"><span>평가</span><span>받은 점수</span><span>반영비율</span></div>
+        <div class="rows-head quick-row" aria-hidden="true"><span>평가</span><span>점수(100점 만점)</span><span>반영비율</span></div>
         <div class="rows">
           ${quickRow('수행평가', 40)}
           ${quickRow('중간고사', 30)}
@@ -50,7 +50,7 @@ const QUICK_CALC = `      <section class="card quick-calc result-card" id="quick
         <p class="quick-note" aria-live="polite">점수와 반영비율을 넣으면 바로 계산돼요.</p>
         <a class="more-link" href="/">평가가 더 많으면 전체 계산기로</a>
       </section>
-      <script src="../../calc-core.js?v=20261211" defer></script>
+      <script src="../../calc-core.js?v=20261224" defer></script>
       <script>
         addEventListener('DOMContentLoaded', () => {
           const box = document.getElementById('quickCalc');
@@ -469,8 +469,8 @@ function render(g) {
   <link rel="icon" href="../../icon-192.png?v=6">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../../styles.css?v=20261211b">
-  <script src="../../site-nav.js?v=20261220"></script>
+  <link rel="stylesheet" href="../../styles.css?v=20261224">
+  <script src="../../site-nav.js?v=20261224"></script>
   <script src="../../assistant.js?v=20261211" defer></script>
   <script type="application/ld+json">${schema}</script>
   <script type="application/ld+json">${crumbs}</script>

@@ -182,7 +182,8 @@
   // 계산기 입력 보조: 포커스 시 전체 선택, Enter로 다음 칸, blur 시 범위 보정
   document.addEventListener('focusin', event => {
     const input = event.target;
-    if (input.matches?.('.calc input[type="number"]')) setTimeout(() => input.select(), 0);
+    // select()는 그 칸으로 포커스를 다시 가져온다. 그사이 다음 칸으로 넘어갔으면 되돌리지 않는다.
+    if (input.matches?.('.calc input[type="number"]')) setTimeout(() => { if (document.activeElement === input) input.select(); }, 0);
   });
   document.addEventListener('keydown', event => {
     const input = event.target;

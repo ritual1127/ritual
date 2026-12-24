@@ -45,8 +45,8 @@
   <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png?v=6">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="styles.css?v=20261211b">
-  <script src="site-nav.js?v=20261220"></script>
+  <link rel="stylesheet" href="styles.css?v=20261224">
+  <script src="site-nav.js?v=20261224"></script>
   <script src="assistant.js?v=20261211" defer></script>
 </head>
 <body data-app="score">
@@ -82,7 +82,7 @@
     <nav class="tool-seg" aria-label="같은 종류 도구" style="--n:6"><a href="/" aria-current="page">수행·지필</a><a href="/target-score/">목표점수</a><a href="/rank/">내신등급</a><a href="/suneung/">수능</a><a href="/gpa/">학점</a><a href="/gpa-converter/">GPA 환산</a></nav>
     <script src="season.js?v=20261211b"></script>
 
-    <script src="calc-core.js?v=20261211"></script>
+    <script src="calc-core.js?v=20261224"></script>
     <div class="calc">
       <form class="input-stack" id="gradeForm" novalidate>
         <section class="card step" aria-labelledby="performanceTitle">
@@ -94,7 +94,7 @@
               <button type="button" data-count="performance" data-delta="1" aria-label="수행평가 개수 늘리기">+</button>
             </div>
           </div>
-          <div class="rows-head" aria-hidden="true"><span>번호</span><span>받은 점수</span><span>반영비율</span></div>
+          <div class="rows-head" aria-hidden="true"><span>번호</span><span>점수(100점 만점)</span><span>반영비율</span></div>
           <div class="rows" id="performanceRows"></div>
           <p class="row-error mt-sm" id="performanceRange" aria-live="polite" hidden>점수와 반영비율은 0~100까지만 넣을 수 있어요.</p>
           <p class="empty-line" id="performanceEmpty" hidden>수행평가가 없어요. + 버튼으로 추가할 수 있어요.</p>
@@ -109,7 +109,7 @@
               <button type="button" data-count="exam" data-delta="1" aria-label="지필고사 개수 늘리기">+</button>
             </div>
           </div>
-          <div class="rows-head" aria-hidden="true"><span>번호</span><span>받은 점수</span><span>반영비율</span></div>
+          <div class="rows-head" aria-hidden="true"><span>번호</span><span>점수(100점 만점)</span><span>반영비율</span></div>
           <div class="rows" id="examRows"></div>
           <p class="row-error mt-sm" id="examRange" aria-live="polite" hidden>점수와 반영비율은 0~100까지만 넣을 수 있어요.</p>
           <p class="empty-line" id="examEmpty" hidden>지필고사가 없어요. + 버튼으로 추가할 수 있어요.</p>
@@ -225,7 +225,7 @@
             input.value = item[field];
             input.dataset.kind = kind;
             input.dataset.index = index;
-            input.setAttribute('aria-label', `${KINDS[kind]} ${index + 1}번 ${field === 'score' ? '점수' : '반영비율'}`);
+            input.setAttribute('aria-label', `${KINDS[kind]} ${index + 1}번 ${field === 'score' ? '점수(100점 만점)' : '반영비율'}`);
           });
           return row;
         }));
@@ -274,7 +274,9 @@
 
       function update() {
         save();
-        const rows = [...state.performance, ...state.exam].map(({ score, weight }) => ({ score: num(score), weight: num(weight) }));
+        const all = Object.keys(KINDS).flatMap(kind => state[kind].map(({ score, weight }, index) => ({ name: `${KINDS[kind]} ${index + 1}번`, score: num(score), weight: num(weight) })));
+        // 0%로 두고 점수를 비운 칸은 안 보는 평가라 빈칸으로 세지 않는다.
+        const rows = all.filter(row => row.score !== null || row.weight !== 0);
         form.querySelectorAll('input[data-field]').forEach(input => input.setAttribute('aria-invalid', String(!inRange(num(input.value)))));
         // 빨간 칸의 이유는 결과 카드가 아니라 그 칸 바로 아래에서 보여 준다.
         Object.keys(KINDS).forEach(kind => { $(kind + 'Range').hidden = !$(kind + 'Rows').querySelector('[aria-invalid="true"]'); });
@@ -287,15 +289,18 @@
         const filled = rows.filter(row => row.score !== null);
         // 점수만 있고 비율이 빈 행도 빈칸이다. 조용히 빼고 계산하면 입력한 점수가 사라진다.
         const complete = filled.filter(row => row.weight !== null);
-        const blanks = rows.length - complete.length;
+        const blanks = rows.filter(row => row.score === null || row.weight === null);
         const weightText = `반영비율 ${formatNumber(weightTotal)}% · 입력 ${filled.length}/${rows.length}`;
 
-        if (!rows.length) return show('empty', { note: '수행평가나 지필고사를 1개 이상 추가해 주세요.' });
+        if (!all.length) return show('empty', { note: '수행평가나 지필고사를 1개 이상 추가해 주세요.' });
         if (!rows.every(row => inRange(row.score) && inRange(row.weight))) return show('warn', { note: '점수와 반영비율은 0~100 사이로 입력해 주세요.', meta: weightText });
         if (!filled.length) return show('empty', { note: '점수를 입력하면 바로 계산돼요.', meta: weightText });
 
         const sum = weightedSum(complete);
-        if (blanks) return show('partial', { label: '지금까지 반영된 점수', value: sum, note: `빈칸 ${blanks}개 남음 · 다 채우면 최종점수가 나와요.`, meta: weightText, mini: `${formatNumber(sum)}점` });
+        if (blanks.length) {
+          const where = blanks.slice(0, 3).map(row => `${row.name} ${row.score === null ? '점수' : '비율'}`).join(', ') + (blanks.length > 3 ? ` 외 ${blanks.length - 3}개` : '');
+          return show('partial', { label: '지금까지 반영된 점수', value: sum, note: `빈칸: ${where}. 다 채우면 최종점수가 나와요.`, meta: weightText, mini: `${formatNumber(sum)}점` });
+        }
         if (Math.abs(weightTotal - 100) > 0.01) return show('warn', { note: `반영비율 합계를 100%로 맞춰 주세요. (현재 ${formatNumber(weightTotal)}%)`, meta: weightText });
 
         const grade = gradeFor(sum);
