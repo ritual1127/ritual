@@ -197,17 +197,18 @@ for (const name of names) {
   }
 }
 
-// 제휴 광고 한 칸(partner.js): 기간, 화면, 번갈아 고르기. 실제 목록에 한 팀을 더하면 여기서 빠진 값도 잡는다
+// 제휴 광고 한 줄(partner.js): 기간, 화면, 시작하는 팀 돌리기. 실제 목록에 한 팀을 더하면 여기서 빠진 값도 잡는다
 const pctx = vm.createContext({});
 vm.runInContext(fs.readFileSync(new URL('../partner.js', import.meta.url), 'utf8'), pctx);
-const { PARTNERS, partnerFor } = vm.runInContext('({ PARTNERS, partnerFor })', pctx);
-const teams = [{ name: 'A', from: '2027-01-01', to: '2027-01-31' }, { name: 'B', from: '2027-01-10', to: '2027-02-10', pages: ['/gpa/'] }];
-const pf = (day, path, random = 0) => partnerFor(day, path, teams, random)?.name;
-assert.equal(pf('2026-12-31', '/'), undefined); assert.equal(pf('2027-01-01', '/'), 'A'); assert.equal(pf('2027-01-31', '/'), 'A'); assert.equal(pf('2027-02-01', '/'), undefined);
-assert.equal(pf('2027-01-10', '/gpa/', 0), 'A'); assert.equal(pf('2027-01-10', '/gpa/', .999), 'B'); assert.equal(pf('2027-01-10', '/', .999), 'A'); assert.equal(pf('2027-02-10', '/gpa/'), 'B');
+const { PARTNERS, PARTNER_COLORS, partnersFor } = vm.runInContext('({ PARTNERS, PARTNER_COLORS, partnersFor })', pctx);
+const teams = [{ name: 'A', from: '2027-01-01', to: '2027-01-31' }, { name: 'B', from: '2027-01-10', to: '2027-02-10', pages: ['/gpa/'] }, { name: 'C', from: '2027-01-10', to: '2027-01-20' }];
+const pf = (day, path, random = 0) => partnersFor(day, path, teams, random).map(ad => ad.name).join('');
+assert.equal(pf('2026-12-31', '/'), ''); assert.equal(pf('2027-01-01', '/'), 'A'); assert.equal(pf('2027-01-31', '/'), 'A'); assert.equal(pf('2027-02-01', '/'), ''); assert.equal(pf('2027-02-10', '/gpa/', .9), 'B');
+assert.equal(pf('2027-01-10', '/'), 'AC'); assert.deepEqual([0, .4, .999].map(random => pf('2027-01-10', '/gpa/', random)), ['ABC', 'BCA', 'CAB']);
 for (const ad of PARTNERS) {
   assert.ok(ad.name && ad.text && ad.from <= ad.to && /^https:\/\//.test(ad.url), `제휴 광고 ${ad.name}: 이름·한 줄·기간·주소`);
-  for (const file of [ad.image, ...(ad.pages || []).map(page => `${page}index.html`)].filter(Boolean)) assert.ok(fs.existsSync(new URL(`..${file}`, import.meta.url)), `제휴 광고 ${ad.name}: ${file} 없음`);
+  assert.ok(ad.image || ad.imagePc || PARTNER_COLORS[ad.color], `제휴 광고 ${ad.name}: 사진이나 색`);
+  for (const file of [ad.image, ad.imagePc, ...(ad.pages || []).map(page => `${page}index.html`)].filter(Boolean)) assert.ok(fs.existsSync(new URL(`..${file}`, import.meta.url)), `제휴 광고 ${ad.name}: ${file} 없음`);
 }
 
 // 시즌 안내·수능 D-day(season.js는 document가 없으면 화면을 건드리지 않는다)
