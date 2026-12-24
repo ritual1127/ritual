@@ -197,6 +197,19 @@ for (const name of names) {
   }
 }
 
+// 제휴 광고 한 칸(partner.js): 기간, 화면, 번갈아 고르기. 실제 목록에 한 팀을 더하면 여기서 빠진 값도 잡는다
+const pctx = vm.createContext({});
+vm.runInContext(fs.readFileSync(new URL('../partner.js', import.meta.url), 'utf8'), pctx);
+const { PARTNERS, partnerFor } = vm.runInContext('({ PARTNERS, partnerFor })', pctx);
+const teams = [{ name: 'A', from: '2027-01-01', to: '2027-01-31' }, { name: 'B', from: '2027-01-10', to: '2027-02-10', pages: ['/gpa/'] }];
+const pf = (day, path, random = 0) => partnerFor(day, path, teams, random)?.name;
+assert.equal(pf('2026-12-31', '/'), undefined); assert.equal(pf('2027-01-01', '/'), 'A'); assert.equal(pf('2027-01-31', '/'), 'A'); assert.equal(pf('2027-02-01', '/'), undefined);
+assert.equal(pf('2027-01-10', '/gpa/', 0), 'A'); assert.equal(pf('2027-01-10', '/gpa/', .999), 'B'); assert.equal(pf('2027-01-10', '/', .999), 'A'); assert.equal(pf('2027-02-10', '/gpa/'), 'B');
+for (const ad of PARTNERS) {
+  assert.ok(ad.name && ad.text && ad.from <= ad.to && /^https:\/\//.test(ad.url), `제휴 광고 ${ad.name}: 이름·한 줄·기간·주소`);
+  for (const file of [ad.image, ...(ad.pages || []).map(page => `${page}index.html`)].filter(Boolean)) assert.ok(fs.existsSync(new URL(`..${file}`, import.meta.url)), `제휴 광고 ${ad.name}: ${file} 없음`);
+}
+
 // 시즌 안내·수능 D-day(season.js는 document가 없으면 화면을 건드리지 않는다)
 const sctx = vm.createContext({});
 vm.runInContext(fs.readFileSync(new URL('../season.js', import.meta.url), 'utf8'), sctx);
