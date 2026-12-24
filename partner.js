@@ -1,6 +1,6 @@
 // 제휴 광고 한 줄. 계산기가 끝나고 설명이 나오기 전에 나온다. 휴대폰은 한 팀씩, PC는 세 팀이 나란히 보이고, 남은 팀은 5초마다 옆으로 넘어간다.
 // 지금 나갈 광고가 없으면 화면을 건드리지 않는다. 광고 탭(/partner/)의 미리보기도 여기 있는 partnerCard로 그린다.
-// 한 줄에 한 팀: { from, to(두 날 모두 포함), name, text, url(https), image(휴대폰 600x600), imagePc(PC 1200x600), color(글 광고의 배경색), pages(없으면 모든 도구 화면) }
+// 한 줄에 한 팀: { from, to(두 날 모두 포함), name, text, url(https 주소, 또는 광고 탭에 실린 글 /partner/…/), image(휴대폰 600x600), imagePc(PC 1200x400), color(글 광고의 배경색), pages(없으면 모든 도구 화면) }
 const PARTNERS = [];
 const PARTNER_COLORS = { blue: 'rank', green: 'food', orange: 'score', purple: 'gpa' }; // 값은 styles.css의 도구 색
 
@@ -12,12 +12,11 @@ function partnersFor(today, path, list = PARTNERS, random = Math.random()) {
 }
 
 function partnerCard({ name, text, url, image, imagePc, color }) {
-  const card = document.createElement('a');
+  const card = document.createElement('a'), post = /^\/partner\//.test(url);
   card.className = 'partner';
-  if (/^https:\/\//.test(url)) card.href = url;
-  card.target = '_blank';
-  card.rel = 'sponsored noopener';
-  card.innerHTML = '<span class="partner-text"><b></b><span></span><i>보러 가기</i></span>';
+  if (post || /^https:\/\//.test(url)) card.href = url;
+  if (!post) Object.assign(card, { target: '_blank', rel: 'sponsored noopener' });
+  card.innerHTML = `<span class="partner-text"><b></b><span></span><i>${post ? '글 읽기' : '보러 가기'}</i></span>`;
   card.querySelector('b').textContent = name;
   card.querySelector('b + span').textContent = text;
   if (image || imagePc) {

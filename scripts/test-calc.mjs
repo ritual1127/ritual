@@ -206,10 +206,21 @@ const pf = (day, path, random = 0) => partnersFor(day, path, teams, random).map(
 assert.equal(pf('2026-12-31', '/'), ''); assert.equal(pf('2027-01-01', '/'), 'A'); assert.equal(pf('2027-01-31', '/'), 'A'); assert.equal(pf('2027-02-01', '/'), ''); assert.equal(pf('2027-02-10', '/gpa/', .9), 'B');
 assert.equal(pf('2027-01-10', '/'), 'AC'); assert.deepEqual([0, .4, .999].map(random => pf('2027-01-10', '/gpa/', random)), ['ABC', 'BCA', 'CAB']);
 for (const ad of PARTNERS) {
-  assert.ok(ad.name && ad.text && ad.from <= ad.to && /^https:\/\//.test(ad.url), `제휴 광고 ${ad.name}: 이름·한 줄·기간·주소`);
+  assert.ok(ad.name && ad.text && ad.from <= ad.to && /^(https:\/\/|\/partner\/[\w-]+\/$)/.test(ad.url), `제휴 광고 ${ad.name}: 이름·한 줄·기간·주소`);
   assert.ok(ad.image || ad.imagePc || PARTNER_COLORS[ad.color], `제휴 광고 ${ad.name}: 사진이나 색`);
-  for (const file of [ad.image, ad.imagePc, ...(ad.pages || []).map(page => `${page}index.html`)].filter(Boolean)) assert.ok(fs.existsSync(new URL(`..${file}`, import.meta.url)), `제휴 광고 ${ad.name}: ${file} 없음`);
+  for (const file of [ad.image, ad.imagePc, ...[...(ad.pages || []), ad.url].filter(page => page.startsWith('/')).map(page => `${page}index.html`)].filter(Boolean)) assert.ok(fs.existsSync(new URL(`..${file}`, import.meta.url)), `제휴 광고 ${ad.name}: ${file} 없음`);
 }
+
+// 광고 글의 틀(partner/article.js): 보낸 글을 다시 읽으면 같은 값, 다 채워도 문의 창 한도(2,000자) 안, 적은 글자는 글자로만
+vm.runInContext(fs.readFileSync(new URL('../partner/article.js', import.meta.url), 'utf8'), pctx);
+const { PARTNER_PARTS, partnerText, partnerPost, partnerArticle } = vm.runInContext('({ PARTNER_PARTS, partnerText, partnerPost, partnerArticle })', pctx);
+const fullPost = { name: '가'.repeat(12), text: '나'.repeat(24), url: `https://a.kr/${'x'.repeat(187)}`, ...Object.fromEntries(Object.entries(PARTNER_PARTS).map(([key, [, , max]]) => [key, '다'.repeat(max)])) };
+const proposal = `[성적 계산기 광고 제안]\n방식: 글, 사진(파일은 따로 보낼게요)\n배경색: 파란색\n성적 계산기를 소개해 줄 곳: ${'라'.repeat(60)}\n\n${partnerText(fullPost)}`;
+assert.ok(proposal.length <= 2000, `제안 ${proposal.length}자`); assert.deepEqual(plain(partnerPost(proposal)), fullPost);
+assert.deepEqual(plain(partnerPost('## **이렇게 써요**\r\n1. 하나\n2. 둘\n\n이런 분께 맞아요:\n셋')), { steps: '1. 하나\n2. 둘', fit: '셋' });
+const html = partnerArticle({ name: '<b>이름', url: 'https://a.kr/?a="b', date: '2027-01-01', intro: '<script>x</script>\n사진: a.webp 1280x720 | "><img src=x>', steps: '1. 하나\n- 둘' });
+assert.ok(html.includes('&lt;script&gt;') && html.includes('<ol><li>하나</li><li>둘</li></ol>') && html.includes('<img src="a.webp" alt="&quot;&gt;&lt;img src=x&gt;" width="1280" height="720"') && html.includes('href="https://a.kr/?a=&quot;b" target="_blank" rel="sponsored noopener"') && html.includes('[광고]'));
+assert.ok(!/<script|<img src=x|<b>/.test(html)); assert.ok(!partnerArticle({ name: 'a', url: 'javascript:alert(1)', date: '' }).includes('href'));
 
 // 시즌 안내·수능 D-day(season.js는 document가 없으면 화면을 건드리지 않는다)
 const sctx = vm.createContext({});
