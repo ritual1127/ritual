@@ -183,9 +183,9 @@ export default {
 
   // 매일 KST 11:30(=UTC 02:30)에 저장된 모든 구독자에게 빈 푸시를 보낸다.
   // 실제 급식 메뉴 조회는 각 기기의 서비스워커가 push 이벤트를 받은 순간 직접 한다.
-  // 광고 사이트 다시 보기는 바깥 요청 한도를 알림과 나눠 쓰지 않게 정오에 따로 돈다.
+  // 광고 사이트 다시 보기는 바깥 요청 한도를 알림과 나눠 쓰지 않게 한 시간 뒤에 따로 돈다.
   async scheduled(event, env, ctx) {
-    if (event.cron === "0 3 * * *") return dailyPartner(env);
+    if (new Date(event.scheduledTime).getUTCHours() === 3) return dailyPartner(env);
     ctx.waitUntil(pruneData(env).catch((error) => console.error("prune", error?.message)));
     const list = await env.PUSH_KV.list();
     for (const { name } of list.keys) {
