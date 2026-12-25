@@ -283,6 +283,7 @@ body[data-app] .page-head h1 { font-size: 22px; line-height: 1.2; letter-spacing
   .page { padding-top: 48px; }
   .calc { grid-template-columns: minmax(0, 1fr) 400px; column-gap: 48px; }
   .calc > .result-card { position: sticky; top: 90px; }
+  .calc > .result-card:has(+ .ref-card) { grid-row: 1 / span 2; grid-column: 2; }
 }
 
 /* ── 구역 · 카드: 흰 캔버스, 18px, 헤어라인, 그림자 없음 ── */
@@ -874,7 +875,8 @@ details.faq p { padding: 0 0 16px; margin: 0; font-size: 15px; line-height: 1.6;
 /* ── 제휴 광고 한 줄(partner.js): 계산기와 설명 사이. 휴대폰은 한 팀씩, PC는 세 팀이 나란히 ── */
 .partners { margin-top: 32px; }
 .partners-head { display: flex; align-items: center; gap: 6px; min-height: 32px; margin-bottom: 8px; }
-.partners-head .season-tag { margin-right: auto; font-size: 12px; color: var(--ink-80); }
+.partners-head .season-tag { font-size: 12px; color: var(--ink-80); }
+.partners-free { flex: 1; min-width: 0; font-size: 13px; color: var(--ink-2); }
 .partners-dots { display: flex; gap: 6px; }
 .partners-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--divider); transition: background-color .2s; }
 .partners-dots .is-on { background: var(--ink-2); }
@@ -904,28 +906,36 @@ details.faq p { padding: 0 0 16px; margin: 0; font-size: 15px; line-height: 1.6;
 @media (min-width: 720px) { .partners-row .partner { flex: 1 0 calc((100% - 32px) / 3); } }
 @media (min-width: 960px) { .partners { margin-top: 48px; } }
 /* ── 컴퓨터 첫 화면 ──────────────────────────
-   광고는 스크롤해야 나온다(와플 포함). 빈칸으로 미는 대신 화면 높이에 맞춰 채운다:
-   1) 조금 남으면 계산기 구역 사이에 똑같이 나눠 첫 화면을 꽉 채운다(아래 여백은 위 여백과 같은 48px)
-   2) 많이 남으면 설명이 이어지고, 광고는 첫 화면 바로 아래의 문단 사이에 들어간다(partner.js의 partnerPlace)
-   기둥(.page::before)은 창을 키우는 등 어떤 때에도 광고와 바닥글이 첫 화면에 못 올라오게 막는 마지막 안전장치.
+   광고 자리는 언제나 계산기 바로 아래고(문서 순서도 그대로), 스크롤해야 보인다(와플 포함).
+   화면이 계산기보다 높으면 --g만큼 입력칸·글자·간격이 같이 커져서 첫 화면을 채운다.
+   --end = --g가 0일 때 계산기가 끝나는 자리, --n = --g가 1px 늘 때 계산기가 길어지는 px(둘 다 잰 값이라 계산기 모양을 바꾸면 다시 잰다).
+   그래도 남는 아주 높은 화면과 창을 키우는 순간은 기둥(.page::before)이 광고와 바닥글을 첫 화면 아래에 붙잡아 둔다.
    와플이 글 중간에 넣는 카드는 스스로 첫 화면 아래를 고르므로 뺀다(밀면 글 한가운데가 빈다).
    급식·시간표는 학교를 고르기 전엔 짧아서 광고를 바로 이어 보여 준다 */
 @media screen and (min-width: 960px), screen and (hover: hover) and (pointer: fine) {
   body:not([data-app="food"], [data-app="class"]) .page:not(.admin, .ad-page)::before { content: ""; float: left; height: calc(100vh - 24px + 16px); }
   .partners, [data-waffle]:not([data-waffle-auto="mid"]), .site-footer { clear: both; }
-  .partners + h2 { margin-top: 48px; }
 }
 @media screen and (min-width: 960px) {
-  body:not([data-app="food"], [data-app="class"]) .page:not(.admin, .ad-page)::before { height: calc(100vh - 116px + 16px); }
-  .page { --calc-top: 180px; }
-  .page:has(> .season) { --calc-top: 248px; }
-  [data-app="target"] .page { --calc-top: 223px; }
-  [data-app="target"] .page:has(> .season) { --calc-top: 291px; }
+  body:not([data-app="food"], [data-app="class"]) .page:not(.admin, .ad-page)::before { height: calc(100vh - 116px + 16px - var(--g) * 1.5); }
+  .page { --g: 0px; --season: 0px; }
+  .page:has(> .season) { --season: 68px; }
+  .page:has(> .calc) { --g: clamp(0px, calc((100vh - var(--end) - var(--season) - 48px) / var(--n)), 26px); padding-top: calc(48px + var(--g) * 1.5); }
+  [data-app="score"] .page { --end: 736px; --n: 10.7; }
+  [data-app="target"] .page { --end: 1007px; --n: 13.7; }
+  [data-app="rank"] .page { --end: 1340px; --n: 14.6; }
+  [data-app="suneung"] .page { --end: 1335px; --n: 12.2; }
+  [data-app="gpa"] .page { --end: 879px; --n: 11; }
+  [data-app="convert"] .page { --end: 1251px; --n: 4.9; }
+  .calc .input-stack { gap: calc(36px + var(--g) * 2.2); }
+  .calc .card-head { margin-bottom: calc(12px + var(--g) * .4); }
+  .calc .card-head h2 { font-size: calc(21px + var(--g) * .2); }
+  .calc .rows, .calc #rows { gap: calc(10px + var(--g) * .4); }
+  .calc .input { height: calc(52px + var(--g) * .6); font-size: calc(17px + var(--g) * .12); }
+  .calc .seg button { min-height: calc(44px + var(--g) * .5); }
+  .calc :is(.meter-card, .ref-card, .result-card) { padding: calc(24px + var(--g) * .4); }
+  .calc .result-value { font-size: calc(64px + var(--g) * .8); }
 }
-/* 높이 범위 = 그 계산기가 끝나는 자리 + 48px부터 90px 더 남을 때까지(구역 사이가 더 벌어지면 흩어져 보인다) */
-@media screen and (min-width: 960px) and (min-height: 853px) and (max-height: 945px) { [data-app="score"] .input-stack { min-height: calc(100vh - var(--calc-top) - 48px); align-content: space-between; } }
-@media screen and (min-width: 960px) and (min-height: 928px) and (max-height: 1020px) { [data-app="gpa"] .input-stack { min-height: calc(100vh - var(--calc-top) - 48px); align-content: space-between; } }
-@media screen and (min-width: 960px) and (min-height: 1124px) and (max-height: 1216px) { [data-app="target"] .input-stack { min-height: calc(100vh - var(--calc-top) - 48px); align-content: space-between; } }
 @container (max-width: 940px) { .partners-row.is-tall .partner { flex-basis: calc((100% - 16px) / 2); } }
 /* 우리 계산기 카드: 그 도구의 색을 옅게 깔고 아이콘을 가운데 크게, 다른 도구를 양옆에 작게. 정사각형 자리에는 가운데만 */
 .is-house .partner-pic { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, color-mix(in srgb, var(--app-a) 16%, var(--canvas)), color-mix(in srgb, var(--app-b) 26%, var(--canvas))); }

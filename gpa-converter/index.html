@@ -22,7 +22,7 @@
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../icon-192.png?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20261228">
+  <link rel="stylesheet" href="../styles.css?v=20261229">
   <script src="../site-nav.js?v=20261226b"></script>
   <script src="../assistant.js?v=20261226b" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"GPA 만점 환산기","description":"숫자 GPA를 4.5, 4.3, 4.0 등 다른 만점 기준으로 단순 비례 환산하는 참고용 계산기입니다.","url":"https://gradecal.kr/gpa-converter/","applicationCategory":"EducationalApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
@@ -104,16 +104,19 @@
         <p class="result-note" id="convertedNote">GPA와 만점을 넣으면 바로 환산돼요.</p>
         <p class="result-meta">단순 비례 참고값이에요. 대학·기관의 공식 환산표가 아니에요.</p>
       </section>
+
+      <section class="card ref-card" aria-labelledby="tableTitle">
+        <div class="card-head"><h2 id="tableTitle">만점 변환표</h2></div>
+        <p>같은 줄은 만점 대비 같은 위치입니다(단순 비례). 학교나 기관의 공식 환산표와 다를 수 있습니다.</p>
+        <div class="table-wrap"><table class="table"><thead><tr><th scope="col">4.5 만점</th><th scope="col" class="num">4.3 만점</th><th scope="col" class="num">4.0 만점</th></tr></thead><tbody><tr><td>4.5</td><td class="num">4.30</td><td class="num">4.00</td></tr><tr><td>4.3</td><td class="num">4.11</td><td class="num">3.82</td></tr><tr><td>4.0</td><td class="num">3.82</td><td class="num">3.56</td></tr><tr><td>3.8</td><td class="num">3.63</td><td class="num">3.38</td></tr><tr><td>3.5</td><td class="num">3.34</td><td class="num">3.11</td></tr><tr><td>3.3</td><td class="num">3.15</td><td class="num">2.93</td></tr><tr><td>3.0</td><td class="num">2.87</td><td class="num">2.67</td></tr><tr><td>2.5</td><td class="num">2.39</td><td class="num">2.22</td></tr><tr><td>2.0</td><td class="num">1.91</td><td class="num">1.78</td></tr></tbody></table></div>
+      </section>
     </div>
 
-    <script src="../partner.js?v=20261228"></script>
+    <script src="../partner.js?v=20261229"></script>
     <section class="note" aria-labelledby="howTitle">
       <h2 id="howTitle">GPA 만점 환산 공식</h2>
       <p><strong>현재 GPA ÷ 현재 만점 × 변환할 만점</strong>입니다. 예를 들어 4.5 만점의 3.6은 4.3 만점에서 3.44입니다.</p>
       <div class="examples"><article><h3>4.5 → 4.3</h3><p>3.8 ÷ 4.5 × 4.3 = 3.63입니다.</p></article><article><h3>4.0 → 4.5</h3><p>3.2 ÷ 4.0 × 4.5 = 3.60입니다.</p></article></div>
-      <h2>만점 변환표</h2>
-      <p>같은 줄은 만점 대비 같은 위치입니다(단순 비례). 학교나 기관의 공식 환산표와 다를 수 있습니다.</p>
-      <div class="table-wrap"><table class="table"><thead><tr><th scope="col">4.5 만점</th><th scope="col" class="num">4.3 만점</th><th scope="col" class="num">4.0 만점</th></tr></thead><tbody><tr><td>4.5</td><td class="num">4.30</td><td class="num">4.00</td></tr><tr><td>4.3</td><td class="num">4.11</td><td class="num">3.82</td></tr><tr><td>4.0</td><td class="num">3.82</td><td class="num">3.56</td></tr><tr><td>3.8</td><td class="num">3.63</td><td class="num">3.38</td></tr><tr><td>3.5</td><td class="num">3.34</td><td class="num">3.11</td></tr><tr><td>3.3</td><td class="num">3.15</td><td class="num">2.93</td></tr><tr><td>3.0</td><td class="num">2.87</td><td class="num">2.67</td></tr><tr><td>2.5</td><td class="num">2.39</td><td class="num">2.22</td></tr><tr><td>2.0</td><td class="num">1.91</td><td class="num">1.78</td></tr></tbody></table></div>
       <h2>4.3 만점 학점을 4.5·4.0 만점으로</h2>
       <p>성적표가 4.3 만점이면 이 표로 봅니다. 예를 들어 4.3 만점의 3.7은 4.5 만점에서 3.87, 4.0 만점에서 3.44입니다.</p>
       <div class="table-wrap"><table class="table"><thead><tr><th scope="col">4.3 만점</th><th scope="col" class="num">4.5 만점</th><th scope="col" class="num">4.0 만점</th></tr></thead><tbody><tr><td>4.3</td><td class="num">4.50</td><td class="num">4.00</td></tr><tr><td>4.0</td><td class="num">4.19</td><td class="num">3.72</td></tr><tr><td>3.7</td><td class="num">3.87</td><td class="num">3.44</td></tr><tr><td>3.5</td><td class="num">3.66</td><td class="num">3.26</td></tr><tr><td>3.3</td><td class="num">3.45</td><td class="num">3.07</td></tr><tr><td>3.0</td><td class="num">3.14</td><td class="num">2.79</td></tr><tr><td>2.7</td><td class="num">2.83</td><td class="num">2.51</td></tr><tr><td>2.3</td><td class="num">2.41</td><td class="num">2.14</td></tr><tr><td>2.0</td><td class="num">2.09</td><td class="num">1.86</td></tr></tbody></table></div>
@@ -133,7 +136,7 @@
   <footer class="site-footer">
     <p>계산 결과는 참고용이며 학교·대학의 공식 성적 처리 규정을 우선 확인하세요.</p>
     <nav class="footer-links" aria-label="도구 전체"><a href="/">수행평가 점수 계산기</a><a href="/target-score/">목표점수 계산기</a><a href="/rank/">내신 석차등급 계산기</a><a href="/suneung/">수능 최저 계산기</a><a href="/gpa/">학점 계산기</a><a href="/gpa-converter/">GPA 환산기</a><a href="/todayfood/">오늘의 급식</a><a href="/todayclass/">오늘의 시간표</a></nav>
-    <nav class="footer-links" aria-label="사이트 정보"><a href="/about/">소개</a><a href="/blog/">계산 가이드</a><a href="/faq/">자주 묻는 질문</a><a href="/guide/">사용법</a><a href="/privacy/">개인정보처리방침</a><a href="/partner/">광고·제휴</a><a href="/service-intro.pdf" download="성적계산기_서비스소개서.pdf">서비스 소개서(PDF)</a><a href="/service-intro-summary.pdf" download="성적계산기_한눈에보는소개.pdf">한눈에 보는 소개(PDF)</a></nav>
+    <nav class="footer-links" aria-label="사이트 정보"><a href="/about/">소개</a><a href="/blog/">계산 가이드</a><a href="/faq/">자주 묻는 질문</a><a href="/guide/">사용법</a><a href="/privacy/">개인정보처리방침</a><a href="/partner/">광고·제휴</a><a href="/design/">디자인</a></nav>
     <p class="copyright">© 2026 성적 계산기</p>
   </footer>
 

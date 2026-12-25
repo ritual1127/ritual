@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>성적계산기 디자인 - 정체성과 원칙, 색·글자, DESIGN.md</title>
+  <meta name="description" content="성적계산기가 왜 이렇게 생겼는지 소개해요. 답이 먼저 보이는 화면, 색과 글자 규칙, 앞으로의 방향을 볼 수 있고 DESIGN.md 파일도 내려받을 수 있어요.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://gradecal.kr/design/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="성적계산기 디자인">
+  <meta property="og:description" content="성적계산기가 왜 이렇게 생겼는지 소개해요. 답이 먼저 보이는 화면, 색과 글자 규칙, 앞으로의 방향을 볼 수 있고 DESIGN.md 파일도 내려받을 수 있어요.">
+  <meta property="og:url" content="https://gradecal.kr/design/">
+  <meta property="og:site_name" content="성적계산기">
+  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../icon-192.png?v=6">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="../styles.css?v=20261229">
+  <script src="../site-nav.js?v=20261226b"></script>
+  <script src="../calc-core.js?v=20261226b"></script>
+  <script src="../assistant.js?v=20261226b" defer></script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"성적계산기 디자인","url":"https://gradecal.kr/design/","inLanguage":"ko-KR","about":{"@id":"https://gradecal.kr/#organization"}}</script>
+  <style>
+    .ds { padding-bottom: 88px; }
+    .ds h2 { font-size: 30px; line-height: 1.2; letter-spacing: -.018em; }
+    .ds-hero { padding: 24px 0 8px; text-align: center; }
+    .ds-hero h1 { font-size: clamp(38px, 10.4vw, 72px); line-height: 1.1; letter-spacing: -.035em; }
+    .ds-lead { max-width: 30em; margin: 18px auto 0; font-size: 19px; line-height: 1.5; color: var(--ink-2); }
+    .ds-get { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+    .ds-tile { border-radius: 28px; background: var(--canvas); overflow: hidden; }
+    .ds-demo { display: grid; gap: 28px; margin-top: 44px; padding: 32px 24px; }
+    .ds-demo form { display: grid; gap: 16px; }
+    .ds-demo output { display: block; font-size: clamp(88px, 27vw, 168px); font-weight: 600; line-height: 1; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+    .ds-demo output small { margin-left: 6px; font-size: 28px; letter-spacing: -.02em; color: var(--ink-2); }
+    .ds-demo .grade { margin-top: 14px; }
+    .ds-part { margin-top: 96px; }
+    .ds-part > p { max-width: 34em; margin-top: 12px; font-size: 17px; line-height: 1.6; color: var(--ink-2); }
+    .ds-rules { display: grid; gap: 16px; margin-top: 28px; }
+    .ds-rule { display: flex; flex-direction: column; padding: 28px 24px; }
+    .ds-rule h3, .ds-steps h3 { font-size: 21px; line-height: 1.3; letter-spacing: -.012em; }
+    .ds-rule p { margin-top: 6px; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
+    .ds-show { flex: 1; display: grid; place-items: center; min-height: 168px; margin-top: 20px; }
+    .ds-size { display: flex; align-items: baseline; gap: 22px; }
+    .ds-size b { font-size: 88px; font-weight: 600; line-height: 1; letter-spacing: -.05em; }
+    .ds-size span { font-size: 14px; color: var(--ink-2); }
+    .ds-press { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
+    .ds-press .seg { gap: 8px; }
+    .ds-icons { display: grid; grid-template-columns: repeat(4, auto); gap: 18px 24px; }
+    .ds-icons a { display: grid; justify-items: center; gap: 8px; min-width: 56px; color: var(--ink-2); font-size: 13px; }
+    .ds-icons .app-icon { width: 54px; height: 54px; }
+    .ds-gap { position: relative; width: min(100%, 300px); display: grid; gap: 36px; }
+    .ds-gap i { height: 46px; border: 1px solid var(--field-line); border-radius: 11px; background: var(--canvas); }
+    .ds-gap b { position: absolute; left: 50%; top: 46px; height: 36px; display: grid; place-items: center; padding-left: 12px; border-left: 1.5px solid var(--bad); color: var(--bad); font-size: 13px; font-weight: 600; }
+    .ds-colors { display: grid; gap: 16px; margin-top: 28px; }
+    .ds-colors ul { list-style: none; padding: 26px 24px; border-radius: 28px; background: var(--bg); color: var(--tx); }
+    .ds-colors li { display: flex; align-items: center; gap: 14px; min-height: 52px; font-size: 15px; }
+    .ds-colors li::before { content: ""; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(128, 128, 134, .35); }
+    .ds-colors li span { flex: 1; }
+    .ds-colors code { font: 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 0; color: var(--sub); }
+    .ds-colors li:first-child { margin-bottom: 6px; font-size: 21px; font-weight: 600; }
+    .ds-colors li:first-child::before { display: none; }
+    .ds-type { margin-top: 28px; padding: 8px 24px; }
+    .ds-type div { display: grid; gap: 4px; padding: 20px 0; border-top: 1px solid var(--hairline); }
+    .ds-type div:first-child { border-top: 0; }
+    .ds-type dt { font-size: 13px; color: var(--ink-2); }
+    .ds-type dd { min-width: 0; overflow-wrap: anywhere; }
+    .ds-shape { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 28px 12px; margin-top: 16px; padding: 32px 24px; }
+    .ds-shape div { display: grid; justify-items: center; gap: 12px; text-align: center; font-size: 14px; color: var(--ink-2); }
+    .ds-shape i { width: 116px; height: 72px; border: 1.5px solid var(--ink-3); }
+    .ds-shape b { display: block; font-size: 17px; font-weight: 600; color: var(--ink); }
+    .ds-say { display: grid; gap: 16px; margin-top: 28px; }
+    .ds-say div { padding: 24px; }
+    .ds-say s { display: block; font-size: 15px; color: var(--ink-2); text-decoration-color: var(--bad); }
+    .ds-say p { margin-top: 10px; font-size: 21px; font-weight: 600; line-height: 1.4; letter-spacing: -.015em; }
+    .ds-steps { list-style: none; display: grid; gap: 28px; margin-top: 32px; }
+    .ds-steps li { padding-top: 20px; border-top: 2px solid var(--ink); }
+    .ds-steps li + li { border-color: var(--divider); }
+    .ds-steps b { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+    .ds-steps h3 { margin-top: 4px; }
+    .ds-steps p { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+    .ds-never { list-style: none; display: grid; gap: 0 32px; margin-top: 14px; padding: 12px 24px; }
+    .ds-sub { margin-top: 56px; font-size: 21px; letter-spacing: -.012em; }
+    .ds-never li { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 17px; }
+    .ds-never li::before { content: ""; flex: none; width: 16px; height: 2px; border-radius: 1px; background: var(--ink-3); }
+    .ds-file { display: grid; gap: 28px; margin-top: 96px; padding: 40px 24px; background: #1D1D1F; color: #F5F5F7; }
+    .ds-file p { margin-top: 12px; font-size: 17px; line-height: 1.6; color: #A1A1A6; }
+    .ds-file .btn { margin-top: 22px; background: #0071E3; color: #fff; }
+    .ds-file .more-link { display: flex; margin-top: 10px; color: #2997FF; }
+    .ds-file pre { margin: 0; padding: 22px; border-radius: 18px; background: #000; color: #D2D2D7; font: 13px/1.75 ui-monospace, Consolas, monospace; letter-spacing: 0; overflow-x: auto; }
+    .ds-file pre b { font-weight: 400; color: #64D2FF; }
+    @media (min-width: 734px) {
+      .ds h2 { font-size: 40px; }
+      .ds-hero { padding-top: 40px; }
+      .ds-demo { grid-template-columns: 260px 1fr; align-items: center; gap: 48px; padding: 48px; }
+      .ds-demo > div { text-align: center; }
+      .ds-rules, .ds-colors, .ds-say, .ds-never { grid-template-columns: 1fr 1fr; }
+      .ds-rule { padding: 36px; }
+      .ds-colors ul { padding: 32px 36px; }
+      .ds-type { padding: 12px 36px; }
+      .ds-type div { grid-template-columns: 180px 1fr; align-items: baseline; }
+      .ds-say div { padding: 32px 36px; }
+      .ds-steps { grid-template-columns: repeat(3, 1fr); }
+      .ds-never { padding: 16px 36px; }
+      .ds-file { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; padding: 56px 48px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <header class="appbar">
+    <div class="appbar-inner glass" data-mini="false">
+      <a class="logo" href="/"><img class="logo-icon" src="/favicon.png?v=6" alt="" width="28" height="28"><span class="logo-text">성적계산기</span></a>
+      <button type="button" class="tool-menu-btn" aria-expanded="false" aria-controls="toolMenu" aria-label="도구 메뉴"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
+      <nav class="tools glass" id="toolMenu" aria-label="도구">
+        <a class="tool" href="/"><span class="app-icon" data-app="score" aria-hidden="true"></span><span class="tool-name">수행·지필</span></a>
+        <a class="tool" href="/target-score/"><span class="app-icon" data-app="target" aria-hidden="true"></span><span class="tool-name">목표점수</span></a>
+        <a class="tool" href="/rank/"><span class="app-icon" data-app="rank" aria-hidden="true"></span><span class="tool-name">내신등급</span></a>
+        <a class="tool" href="/suneung/"><span class="app-icon" data-app="suneung" aria-hidden="true"></span><span class="tool-name">수능</span></a>
+        <a class="tool" href="/gpa/"><span class="app-icon" data-app="gpa" aria-hidden="true"></span><span class="tool-name">학점</span></a>
+        <a class="tool" href="/gpa-converter/"><span class="app-icon" data-app="convert" aria-hidden="true"></span><span class="tool-name">GPA 환산</span></a>
+        <span class="tools-sep" aria-hidden="true"></span>
+        <a class="tool" href="/todayfood/"><span class="app-icon" data-app="food" aria-hidden="true"></span><span class="tool-name">급식</span></a>
+        <a class="tool" href="/todayclass/"><span class="app-icon" data-app="class" aria-hidden="true"></span><span class="tool-name">시간표</span></a>
+      </nav>
+      <button type="button" class="bar-main" data-label="성적계산기"><span class="bar-text"><span class="bar-label">성적계산기</span><span class="bar-value"></span></span><span class="bar-badge" hidden></span></button>
+      <button type="button" class="theme-toggle" aria-pressed="false" aria-label="다크 모드">
+        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="page ds">
+    <header class="ds-hero">
+      <h1>숫자를 넣으면,<br>답이 먼저 보이게</h1>
+      <p class="ds-lead">성적계산기는 조용한 계산기예요. 점수를 넣는 순간 답이 커지고, 나머지는 물러나요. 그 생각을 색과 글자와 말투로 옮긴 방법이에요.</p>
+      <div class="ds-get"><a class="btn" href="/design/DESIGN.txt" download="DESIGN.md">DESIGN.md 내려받기</a><a class="btn-ghost" href="#next">앞으로의 방향</a></div>
+    </header>
+
+    <section class="ds-tile ds-demo" aria-label="직접 넣어 보기">
+      <form id="demo" novalidate>
+        <label class="field"><span class="field-label">수행평가 40%</span><span class="input-wrap"><input class="input" type="number" inputmode="decimal" min="0" max="100" step="any" value="92"><span class="unit">점</span></span></label>
+        <label class="field"><span class="field-label">지필고사 60%</span><span class="input-wrap"><input class="input" type="number" inputmode="decimal" min="0" max="100" step="any" value="88"><span class="unit">점</span></span></label>
+      </form>
+      <div data-app="score"><output id="demoValue" for="demo">89.6<small>점</small></output><span class="grade" id="demoGrade">B</span></div>
+    </section>
+
+    <section class="ds-part" aria-labelledby="who">
+      <h2 id="who">네 가지만 지켜요</h2>
+      <p>새 화면을 만들 때마다 이 네 가지로 되돌아가요.</p>
+      <div class="ds-rules">
+        <article class="ds-tile ds-rule"><h3>답이 제일 커요</h3><p>화면에서 가장 큰 글자는 언제나 계산 결과예요.</p><div class="ds-show"><div class="ds-size" aria-hidden="true"><b>89.6</b><span>내 최종점수</span></div></div></article>
+        <article class="ds-tile ds-rule"><h3>파랑은 누르는 것에만 써요</h3><p>파란 글자와 버튼은 누를 수 있다는 뜻이에요.</p><div class="ds-show"><div class="ds-press"><a class="btn" href="/">계산하기</a><a class="btn-ghost" href="/blog/">가이드 보기</a><a href="/faq/">자주 묻는 질문</a></div></div></article>
+        <article class="ds-tile ds-rule"><h3>색은 도구마다 하나예요</h3><p>아이콘 색만 봐도 어떤 도구인지 알 수 있어요.</p><div class="ds-show"><nav class="ds-icons" aria-label="도구 아이콘"><a href="/"><span class="app-icon" data-app="score" aria-hidden="true"></span>수행·지필</a><a href="/target-score/"><span class="app-icon" data-app="target" aria-hidden="true"></span>목표점수</a><a href="/rank/"><span class="app-icon" data-app="rank" aria-hidden="true"></span>내신등급</a><a href="/suneung/"><span class="app-icon" data-app="suneung" aria-hidden="true"></span>수능</a><a href="/gpa/"><span class="app-icon" data-app="gpa" aria-hidden="true"></span>학점</a><a href="/gpa-converter/"><span class="app-icon" data-app="convert" aria-hidden="true"></span>GPA 환산</a><a href="/todayfood/"><span class="app-icon" data-app="food" aria-hidden="true"></span>급식</a><a href="/todayclass/"><span class="app-icon" data-app="class" aria-hidden="true"></span>시간표</a></nav></div></article>
+        <article class="ds-tile ds-rule"><h3>그림자 대신 여백으로 나눠요</h3><p>가는 선과 넉넉한 간격이면 충분해요.</p><div class="ds-show"><div class="ds-gap" aria-hidden="true"><i></i><i></i><b>36px</b></div></div></article>
+      </div>
+    </section>
+
+    <section class="ds-part" aria-labelledby="color">
+      <h2 id="color">색</h2>
+      <p>밝은 화면과 어두운 화면이 같은 역할을 나눠 가져요. 글자와 바탕의 명암 차이를 4.5배 넘게 두어서 작은 화면에서도 잘 읽혀요.</p>
+      <div class="ds-colors"><ul style="--bg:#FFFFFF;--tx:#1D1D1F;--sub:#6E6E73"><li>밝은 화면</li><li style="--c:#F5F5F7"><span>바탕</span><code>#F5F5F7</code></li><li style="--c:#FFFFFF"><span>카드와 입력칸</span><code>#FFFFFF</code></li><li style="--c:#1D1D1F"><span>글자</span><code>#1D1D1F</code></li><li style="--c:#6E6E73"><span>설명 글자</span><code>#6E6E73</code></li><li style="--c:#0066CC"><span>누르는 것</span><code>#0066CC</code></li><li style="--c:#008009"><span>맞음</span><code>#008009</code></li><li style="--c:#E30000"><span>틀림</span><code>#E30000</code></li></ul><ul style="--bg:#000000;--tx:#F5F5F7;--sub:#A1A1A6"><li>어두운 화면</li><li style="--c:#000000"><span>바탕</span><code>#000000</code></li><li style="--c:#1D1D1F"><span>카드와 입력칸</span><code>#1D1D1F</code></li><li style="--c:#F5F5F7"><span>글자</span><code>#F5F5F7</code></li><li style="--c:#A1A1A6"><span>설명 글자</span><code>#A1A1A6</code></li><li style="--c:#2997FF"><span>누르는 것</span><code>#2997FF</code></li><li style="--c:#30D158"><span>맞음</span><code>#30D158</code></li><li style="--c:#FF453A"><span>틀림</span><code>#FF453A</code></li></ul></div>
+    </section>
+
+    <section class="ds-part" aria-labelledby="type">
+      <h2 id="type">글자와 모양</h2>
+      <p>주로 다섯 가지 크기를 써요. 숫자는 폭이 같아서 값이 바뀌어도 흔들리지 않아요.</p>
+      <dl class="ds-tile ds-type">
+        <div><dt>결과 64px</dt><dd style="font-size:64px;font-weight:600;line-height:1.07;letter-spacing:-.03em">97.5점</dd></div>
+        <div><dt>도구 이름 30px</dt><dd style="font-size:30px;font-weight:600;line-height:1.2">목표점수 계산기</dd></div>
+        <div><dt>구역 제목 21px</dt><dd style="font-size:21px;font-weight:600">지금까지 본 평가</dd></div>
+        <div><dt>본문 17px</dt><dd>점수를 넣으면 바로 계산돼요.</dd></div>
+        <div><dt>입력칸 이름 14px</dt><dd style="font-size:14px;font-weight:600">반영비율</dd></div>
+      </dl>
+      <div class="ds-tile ds-shape">
+        <div><i style="border-radius:11px"></i><span><b>11px</b>입력칸</span></div>
+        <div><i style="border-radius:18px"></i><span><b>18px</b>카드</span></div>
+        <div><i style="border-radius:99px"></i><span><b>알약</b>버튼과 고르기</span></div>
+        <div><i style="width:44px;height:44px;margin:14px 0;border-radius:50%"></i><span><b>44px</b>누르는 자리의 최소 크기</span></div>
+      </div>
+    </section>
+
+    <section class="ds-part" aria-labelledby="say">
+      <h2 id="say">말투</h2>
+      <p>옆자리 친구가 알려 주듯 짧게 말해요. 무엇이 잘못됐는지와 무엇을 하면 되는지를 같이 적어요.</p>
+      <div class="ds-say">
+        <div class="ds-tile"><s>유효하지 않은 값입니다.</s><p>점수와 반영비율은 0~100 사이로 입력해 주세요.</p></div>
+        <div class="ds-tile"><s>계산을 수행할 수 없습니다.</s><p>남은 시험 비율이 0%라 계산할 수 없어요.</p></div>
+      </div>
+    </section>
+
+    <section class="ds-part" id="next" aria-labelledby="nextTitle">
+      <h2 id="nextTitle">앞으로의 방향</h2>
+      <p>기능을 늘리는 것보다, 학기 중 필요한 순간에 딱 맞는 답을 먼저 보여 주는 쪽으로 가요.</p>
+      <ol class="ds-steps">
+        <li><b>지금</b><h3>넣으면 바로 답</h3><p>계산기 여섯 개와 급식, 시간표가 한곳에 있어요. 궁금한 건 AI 도우미에게 바로 물어볼 수 있어요.</p></li>
+        <li><b>2027년 봄까지</b><h3>필요한 때에 먼저</h3><p>안드로이드 앱을 내고, 새 학기 시간표 안내와 새 모집요강에 맞춘 수능 최저 조건을 준비해요.</p></li>
+        <li><b>그다음</b><h3>자주 묻는 것부터</h3><p>문의와 AI 도우미에 많이 들어온 질문으로 계산기와 가이드를 다듬어요. 5등급제를 쓰는 학년이 늘어나는 것도 함께 따라가요.</p></li>
+      </ol>
+      <h3 class="ds-sub">방향이 바뀌어도 하지 않을 것</h3>
+      <ul class="ds-tile ds-never">
+        <li>가입을 요구하지 않아요</li>
+        <li>계산기에 넣은 성적을 서버로 보내지 않아요</li>
+        <li>입력칸과 결과 사이에 광고를 넣지 않아요</li>
+        <li>제휴 광고에 돈을 받지 않아요</li>
+      </ul>
+    </section>
+
+    <section class="ds-tile ds-file" aria-labelledby="file">
+      <div>
+        <h2 id="file">DESIGN.md</h2>
+        <p>이 페이지의 규칙을 파일 하나에 담았어요. AI에게 주고 “이 규칙대로 화면을 만들어 줘”라고 해도 돼요. 색과 글자 규칙은 자유롭게 쓰고, 성적계산기 이름과 로고만 빼 주세요.</p>
+        <a class="btn" href="/design/DESIGN.txt" download="DESIGN.md">DESIGN.md 내려받기</a>
+        <a class="more-link" href="/service-intro-summary.pdf">한눈에 보는 소개(PDF)</a>
+        <a class="more-link" href="/service-intro.pdf">서비스 소개서(PDF)</a>
+      </div>
+      <pre aria-hidden="true"><b>background:</b>  #F5F5F7 / #000000
+<b>surface:</b>     #FFFFFF / #1D1D1F
+<b>text:</b>        #1D1D1F / #F5F5F7
+<b>action:</b>      #0066CC / #2997FF
+
+<b>result:</b>      64px / 600 / 1.07
+<b>body:</b>        17px / 400 / 1.47
+
+<b>field:</b>       11px
+<b>card:</b>        18px
+<b>touch:</b>       44px</pre>
+    </section>
+    <script>
+      const inputs = [...document.querySelectorAll('#demo input')], value = document.getElementById('demoValue'), mark = document.getElementById('demoGrade');
+      document.getElementById('demo').addEventListener('submit', event => event.preventDefault());
+      document.getElementById('demo').addEventListener('input', () => {
+        const [a, b] = inputs.map(input => input.value === '' ? NaN : Number(input.value)), ok = [a, b].every(score => score >= 0 && score <= 100), sum = roundFloat(a * .4 + b * .6);
+        value.firstChild.nodeValue = ok ? formatNumber(sum) : '—'; mark.hidden = !ok; if (ok) mark.textContent = gradeFor(sum);
+      });
+    </script>
+  </main>
+
+  <footer class="site-footer">
+    <p>계산 결과는 참고용이며 학교·대학의 공식 성적 처리 규정을 우선 확인하세요.</p>
+    <nav class="footer-links" aria-label="도구 전체"><a href="/">수행평가 점수 계산기</a><a href="/target-score/">목표점수 계산기</a><a href="/rank/">내신 석차등급 계산기</a><a href="/suneung/">수능 최저 계산기</a><a href="/gpa/">학점 계산기</a><a href="/gpa-converter/">GPA 환산기</a><a href="/todayfood/">오늘의 급식</a><a href="/todayclass/">오늘의 시간표</a></nav>
+    <nav class="footer-links" aria-label="사이트 정보"><a href="/about/">소개</a><a href="/blog/">계산 가이드</a><a href="/faq/">자주 묻는 질문</a><a href="/guide/">사용법</a><a href="/privacy/">개인정보처리방침</a><a href="/partner/">광고·제휴</a><a href="/design/">디자인</a></nav>
+    <p class="copyright">© 2026 성적 계산기</p>
+  </footer>
+  <script src="https://waffleweb.co/sdk.js" data-install="off" async></script>
+</body>
+</html>
