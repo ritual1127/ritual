@@ -50,7 +50,7 @@
     <div id="home">
       <script>if (/[?&]ad=/.test(location.search)) document.getElementById('home').hidden = true;</script>
       <header class="page-head"><h1>광고·제휴</h1></header>
-      <p class="partner-lead">성적 계산기를 쓰는 학생들에게 내 서비스를 소개할 수 있어요. 계산기 아래에 사진 카드가 나오고, 여기에 소개 글이 한 편 실려요. 광고비는 언제나 없어요.</p>
+      <p class="partner-lead">성적 계산기를 쓰는 학생들에게 내 서비스를 소개할 수 있어요. 계산기 아래에 사진 카드가 나오고, 여기에 소개 글이 한 편 실려요. 90일 동안 나오고, 광고비는 언제나 없어요.</p>
       <a class="btn" href="/partner/new/">광고 올리기</a>
 
       <section class="topic" aria-labelledby="listTitle" id="listBox" hidden>
@@ -85,6 +85,8 @@
       <section class="note">
         <h2>왜 무료인가요</h2>
         <p>돈을 벌려는 자리가 아니라, 서로 소개해서 방문자를 함께 늘리려고 만든 자리예요. 그래서 여기에 싣는 광고는 언제나 무료예요. 와플(waffleweb.co)이 보여 주는 광고는 와플이 따로 운영하는 거라 여기에 들어가지 않아요.</p>
+        <h2>얼마나 나오나요</h2>
+        <p>실린 날부터 90일 동안 나와요. 그 뒤에도 이어서 실을지는 그때 다시 정해요. 내 광고는 신청한 브라우저에서 언제든 직접 내릴 수 있어요.</p>
         <h2>받지 않는 광고</h2>
         <p>도박, 성인, 술·담배, 대출·투자 권유, 과제나 시험을 대신 해 주는 서비스는 받지 않아요. 실린 뒤에도 사이트를 다시 열어 보고, 이런 내용으로 바뀌었으면 바로 내려요.</p>
         <h2>어디에 나오나요</h2>
@@ -108,7 +110,7 @@
 
   <script src="../partner.js?v=20261229" data-preview></script>
   <script type="module">
-    import { articleHtml } from './article.js?v=20261225';
+    import { articleHtml } from './article.js?v=20261230';
     const $ = id => document.getElementById(id), id = new URLSearchParams(location.search).get('ad');
     const get = async path => { const res = await fetch(`${PARTNER_API}/partner${path}`); if (!res.ok) throw new Error(res.status); return res.json(); };
     if (id !== null) {

@@ -16,6 +16,12 @@ export const FACTS = {
 };
 export const NAME_MAX = 16, LINE_MAX = 24, SHOTS_MAX = 4;
 
+// 광고는 실린 날(done)부터 90일 동안 나온다. 남은 날은 한국 날짜로 세고, 끝난 날이 지나면 음수다.
+// 저절로 내려가지는 않는다. 관리자 화면에서 보고 내리거나, 내렸다가 다시 실어 90일을 새로 센다.
+export const AD_DAYS = 90, adEnd = done => done + AD_DAYS * 864e5;
+const koreanDay = ms => Math.floor((ms + 9 * 36e5) / 864e5);
+export const daysLeft = (done, now = Date.now()) => koreanDay(adEnd(done)) - koreanDay(now);
+
 const oneLine = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const lines = text => text.split('\n').map(line => line.replace(/^\s*(?:\d+[.)]|[-•*·])\s+/, '').trim()).filter(Boolean);
 

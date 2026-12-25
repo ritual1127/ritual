@@ -5,7 +5,7 @@ import { codeOf, headMetas, readSite, siteOf, visibleText } from '../src/partner
 import { CONSENT, dailyPartner } from '../src/partner.js';
 import { CHECKS, rules } from '../src/partner-review.js';
 import { resultMail } from '../src/mail.js';
-import { PARTS, articleHtml, cleanPost } from '../../partner/article.js';
+import { PARTS, adEnd, articleHtml, cleanPost, daysLeft } from '../../partner/article.js';
 
 Uint8Array.prototype.toBase64 ??= function () { return Buffer.from(this).toString('base64'); }; // Workers에는 있고 Node 24에는 아직 없다
 
@@ -194,6 +194,9 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     assert.match(mails[0].subject, /^\[광고 신청\] <b>플랜<\/b>&", 내일 \d\d:\d\d까지/); assert.deepEqual(mails[0].to, ['smilepea@naver.com']);
     assert.deepEqual(await (await admin2(`/${evil.id}`, { body: { status: 'live' } })).json(), { ok: true, mail: 'sent' });
     assert.deepEqual(mails[1].to, ['me@example.kr']); assert.match(mails[1].subject, /실렸어요$/); assert.match(mails[1].html, new RegExp(`/partner/\\?ad=${evil.id}"`)); assert.ok(!mails[1].html.includes('<b>플랜')); assert.ok(mails[1].html.includes('&lt;b&gt;플랜&lt;/b&gt;&amp;&quot;')); assert.ok(mails[1].text.includes('실린 글 보기'));
+    const posted = Date.UTC(2026, 11, 25, 7, 30); // 한국 시간 12월 25일 오후 4시 30분에 실으면 3월 25일까지
+    assert.deepEqual([posted, posted + 8 * 36e5, adEnd(posted), adEnd(posted) + 864e5].map(now => daysLeft(posted, now)), [90, 89, 0, -1]); // 날짜는 한국 자정에 바뀐다
+    assert.match(resultMail({ ...rows(post2)[0], status: 'live', done: posted }).text, /게시 기간: 90일, 2027년 3월 25일까지/);
     assert.equal(mails[1].headers.Authorization, 'Bearer re_test'); assert.ok(mails[1].headers['User-Agent'] && mails[1].headers['Idempotency-Key']); assert.ok(rows(post2)[0].mailed);
     await admin2('/mail', { body: { auto: false } }); assert.deepEqual((await (await admin2('', { method: 'GET' })).json()).mail, { ready: true, auto: false });
     await admin2(`/${evil.id}`, { body: { status: 'fix', note: '사진 속 글자를\n키워 주세요.' } }); assert.equal(mails.length, 2); assert.equal(rows(post2)[0].mailed, null);

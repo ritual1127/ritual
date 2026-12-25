@@ -112,7 +112,7 @@
 
     <form class="ad-step" id="send" novalidate hidden>
       <h2 tabindex="-1">확인하고 보내기</h2>
-      <p class="ad-lead">AI가 바로 심사하고, 사람이 한 번 더 보고 실어요. 길어도 하루 안에 끝나요.</p>
+      <p class="ad-lead">AI가 바로 심사하고, 사람이 한 번 더 보고 실어요. 길어도 하루 안에 끝나요. 실리면 90일 동안 나와요.</p>
       <div id="card"></div>
       <button type="button" class="ad-link" id="previewToo">소개 글 미리보기</button>
       <div class="field ad-block">
@@ -154,7 +154,7 @@
 
   <script src="../../partner.js?v=20261229" data-preview></script>
   <script type="module">
-    import { FACTS, LINE_MAX, NAME_MAX, PARTS, SHOTS_MAX, articleHtml, cleanPost, safe } from '../article.js?v=20261225';
+    import { AD_DAYS, FACTS, LINE_MAX, NAME_MAX, PARTS, SHOTS_MAX, adEnd, articleHtml, cleanPost, daysLeft, safe } from '../article.js?v=20261230';
 
     const CONSENT = '2026-12-25'; // 동의 문구를 고치면 feedback-api/src/partner.js의 CONSENT와 같이 바꾼다
     const $ = id => document.getElementById(id), forms = [...document.querySelectorAll('.ad-step')], tabs = [...$('steps').children];
@@ -499,7 +499,7 @@
       ads = items ??= (await call('mine', {})).items || [];
       $('mine').hidden = !items.length;
       $('mine').innerHTML = items.map(({ id, name, status, at, done, why }) => `<article><h2><span class="season-tag">${STATE[status]}</span>${safe(name)}</h2>
-        <p>${why.length ? why.map(safe).join('\n') : { wait: `${day(at + 864e5)}까지 결과를 알려 드려요.`, live: `${day(done, {})}부터 실리고 있어요.` }[status] || ''}</p>
+        <p>${why.length ? why.map(safe).join('\n') : { wait: `${day(at + 864e5)}까지 결과를 알려 드려요.`, live: daysLeft(done) < 0 ? `${AD_DAYS}일이 지났어요. 내리기 전까지는 그대로 나와요.` : `${day(adEnd(done), {})}까지 나와요. ${daysLeft(done) ? `${daysLeft(done)}일 남았어요.` : '오늘이 마지막 날이에요.'}` }[status] || ''}</p>
         <p class="ad-actions">${status === 'live' ? `<a class="ad-link more-link" href="/partner/?ad=${id}">실린 글</a>` : ''}${status === 'off' ? '' : `<button type="button" class="ad-link" data-edit="${id}">고치기</button>`}${status === 'fix' && !done ? `<button type="button" class="ad-link" data-ask="${id}">사람에게 심사받기</button>` : ''}<button type="button" class="ad-link" data-stop="${id}">${{ live: '내리기', off: '지우기' }[status] || '취소하기'}</button></p></article>`).join('') + '<button type="button" class="ad-link" data-more>다른 사이트 광고 올리기</button>';
     }
     async function edit(button) { // 이 브라우저에 쓰던 글이 다른 광고의 것이면, 보냈던 글과 사진을 서버에서 다시 받는다

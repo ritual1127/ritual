@@ -21,7 +21,7 @@
   const region = (() => { try { return new Intl.DisplayNames(['ko'], { type: 'region' }); } catch { return null; } })();
   const when = ts => new Date(ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  let token = null, days = 7, data = null, chatFilter = 'all', inqFilter = 'new', inquiries = [], ads = [], adMail = {}, adFilter = 'wait';
+  let token = null, days = 7, data = null, chatFilter = 'all', inqFilter = 'new', inquiries = [], ads = [], adMail = {}, adFilter = 'wait', adRules;
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
     if (saved && saved.exp > Date.now()) token = saved.token;
@@ -298,15 +298,23 @@
   }
 
   async function loadAds() {
-    const { items, mail } = await api('/admin/partner');
+    const [{ items, mail }, rules] = await Promise.all([api('/admin/partner'), import('/partner/article.js?v=20261230')]);
+    adRules = rules;
     ads = items; adMail = mail;
     drawAds();
     if (data) kpis();
   }
 
+  // 게시 중인 광고의 남은 기한. 일주일 남으면 붉게 보인다
+  const adLeft = ad => {
+    const left = adRules.daysLeft(ad.done);
+    return { left, text: left > 0 ? `${num(left)}일 남음` : left ? `기한이 ${num(-left)}일 지남` : '오늘 끝남' };
+  };
+
   function drawAds() {
-    const open = ads.filter(ad => ad.status === 'wait').length, shown = ads.filter(ad => adFilter === 'rest' ? ['fix', 'off'].includes(ad.status) : ad.status === adFilter);
-    $('adCount').textContent = `심사할 것 ${num(open)} · 게시 중 ${num(ads.filter(ad => ad.status === 'live').length)}`;
+    const open = ads.filter(ad => ad.status === 'wait').length, live = ads.filter(ad => ad.status === 'live').sort((a, b) => a.done - b.done);
+    const shown = adFilter === 'live' ? live : ads.filter(ad => adFilter === 'rest' ? ['fix', 'off'].includes(ad.status) : ad.status === adFilter);
+    $('adCount').textContent = `심사할 것 ${num(open)} · 게시 중 ${num(live.length)}${live.length ? ` · 먼저 끝나는 ${live[0].post.name} ${adLeft(live[0]).text}` : ''}`;
     $('mailAuto').setAttribute('aria-pressed', String(adMail.auto));
     $('mailInfo').textContent = !adMail.ready ? '아직 메일 열쇠(RESEND_KEY)가 없어서 저절로 보내지지 않아요. 메일 보기에서 복사해 직접 보내면 돼요.' : adMail.auto ? '싣거나 고쳐 달라고 하면 신청한 사람에게 바로 메일이 가요.' : '메일은 보내기를 눌러야 가요.';
     $('ads').replaceChildren(...(shown.length ? shown.map(adItem) : [make('p', 'empty', adFilter === 'wait' ? '심사할 광고가 없어요' : '아직 없어요')]));
@@ -315,6 +323,10 @@
   function adItem(ad) {
     const { post, ai, status } = ad, item = make('div', 'ad'), head = make('div', 'item-head'), left = Math.ceil((ad.at + 86400000 - Date.now()) / 3600000);
     head.append(make('span', `pill ${status === 'wait' && left < 4 ? 'bug' : ['wait', 'live'].includes(status) ? '' : 'done'}`, status !== 'wait' ? AD_STATE[status] : left > 0 ? `${left}시간 안에` : '하루가 지났어요'), make('span', '', `${when(ad.at)} 신청`), make('span', '', `주인 확인: ${AD_HOW[ad.how] || ad.how}`));
+    if (status === 'live') {
+      const { left, text } = adLeft(ad), day = ms => new Date(ms).toLocaleDateString('ko-KR', { dateStyle: 'long', timeZone: 'Asia/Seoul' });
+      head.children[0].after(make('span', `pill ${left <= 7 ? 'bug' : 'ai'}`, text), make('span', '', `${day(ad.done)}부터 ${day(adRules.adEnd(ad.done))}까지`));
+    }
     const site = make('a', '', ad.url), mail = make('a', '', ad.email), line = make('div', 'item-head');
     Object.assign(site, { href: ad.url, target: '_blank', rel: 'noopener noreferrer' });
     mail.href = `mailto:${encodeURIComponent(ad.email).replace(/%40/g, '@')}`;
@@ -352,9 +364,9 @@
     };
     const open = async (node, draw) => { if (view.childNodes.length && view.dataset.now === node.textContent) return view.replaceChildren(); view.dataset.now = node.textContent; view.replaceChildren(...await draw()); };
     const post2 = button('글 보기', node => open(node, async () => {
-      const { articleHtml } = await import('/partner/article.js?v=20261225'), article = make('article', 'prose'), box = make('div', 'admin-post');
+      const article = make('article', 'prose'), box = make('div', 'admin-post');
       const src = Object.fromEntries(await Promise.all(['pc', ...post.shots.keys()].map(async name => [name, await picture(ad, name)])));
-      article.innerHTML = articleHtml(post, { url: ad.url, date: when(ad.done || ad.at), photo: name => src[name] }); // 신청한 글자는 articleHtml이 모두 글자로만 넣는다
+      article.innerHTML = adRules.articleHtml(post, { url: ad.url, date: when(ad.done || ad.at), photo: name => src[name] }); // 신청한 글자는 articleHtml이 모두 글자로만 넣는다
       box.append(article);
       return [box];
     }));

@@ -1,5 +1,5 @@
 // 광고 심사 결과 메일. Resend의 HTTP API로 보낸다. RESEND_KEY 비밀값이 없으면 보내지 않고, 관리자 화면에서 복사해 직접 보낸다.
-import { safe } from '../../partner/article.js';
+import { AD_DAYS, adEnd, safe } from '../../partner/article.js';
 import { kstNow } from './lib.js';
 
 const SITE = 'https://gradecal.kr', API = 'https://seongjeok-feedback-api.smilepea.workers.dev';
@@ -27,8 +27,8 @@ export function resultMail(row) {
   const { name } = JSON.parse(row.post), host = row.url.replace(/^https:\/\/(?:www\.)?|[/?#].*$/g, '');
   return row.status === 'live' ? build(row.email, {
     subject: `[성적 계산기] ${name} 광고가 실렸어요`, mark: '✓', color: '#34C759', title: '광고가 실렸어요',
-    lead: `${name} 광고가 심사를 통과했어요. 지금부터 계산기 아래와 광고 탭에서 볼 수 있어요.`,
-    image: `${API}/partner/${row.id}/pc`, facts: [['서비스', name], ['주소', host], ['게시한 날', day(row.done)]],
+    lead: `${name} 광고가 심사를 통과했어요. 지금부터 ${AD_DAYS}일 동안 계산기 아래와 광고 탭에서 볼 수 있어요.`,
+    image: `${API}/partner/${row.id}/pc`, facts: [['서비스', name], ['주소', host], ['게시한 날', day(row.done)], ['게시 기간', `${AD_DAYS}일, ${day(adEnd(row.done))}까지`]],
     button: ['실린 글 보기', `${SITE}/partner/?ad=${row.id}`],
     foot: "바꾸거나 내리고 싶으면 신청했던 브라우저에서 '광고 올리기'를 열어 주세요. 이 메일에 답장해도 돼요."
   }) : build(row.email, {
