@@ -902,8 +902,13 @@ details.faq p { padding: 0 0 16px; margin: 0; font-size: 15px; line-height: 1.6;
   .partners { margin-top: 48px; }
   .partners-row .partner { flex: 1 0 calc((100% - 32px) / 3); }
   .partners-row .partner-pic { width: 276px; min-height: 92px; }
+  .partners-row .is-spot .partner-pic { width: 88px; }
 }
 .is-tall .partner-pic, .partners-row.is-tall .partner-pic { width: auto; min-height: 104px; }
+/* 빈자리 카드: 점선 테두리와 더하기 표시 */
+.partner.is-spot { border-style: dashed; border-color: var(--divider); background: none; }
+.is-spot .partner-pic { display: grid; place-items: center; background: none; color: var(--ink-2); }
+.is-spot .icon { width: 28px; height: 28px; }
 /* 광고 탭(/partner/): 실린 광고 목록, 심사 순서와 기준 */
 .partner-list { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); margin-top: 14px; }
 .partner-lead { max-width: 584px; margin: -8px 0 20px; font-size: 17px; line-height: 1.55; color: var(--ink-2); }

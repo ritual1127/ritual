@@ -1,5 +1,5 @@
 // 광고 한 줄. 계산기가 끝나고 설명이 나오기 전에 나온다. 휴대폰은 한 팀씩, PC는 세 팀이 나란히 보이고, 남은 팀은 5초마다 옆으로 넘어간다.
-// 게시 중인 광고는 서버에서 받는다(feedback-api/src/partner.js). 없거나 못 받으면 화면을 건드리지 않는다. 광고 화면들도 partnerCard로 카드를 그린다.
+// 게시 중인 광고는 서버에서 받는다(feedback-api/src/partner.js). 세 팀이 안 되면 맨 뒤에 빈자리 카드를 붙이고, 못 받으면 화면을 건드리지 않는다. 광고 화면들도 partnerCard로 카드를 그린다.
 const PARTNER_API = (typeof window !== 'undefined' && window.SITE_API) || 'https://seongjeok-feedback-api.smilepea.workers.dev';
 
 // 열 때마다 시작하는 팀을 바꿔서 첫 자리를 고르게 나눈다.
@@ -22,14 +22,25 @@ function partnerCard({ id, name, text, url, image = `${PARTNER_API}/partner/${id
   return card;
 }
 
+// 빈자리 카드: 광고를 올리는 화면으로 간다.
+function partnerSpot() {
+  const card = document.createElement('a');
+  card.className = 'partner is-spot';
+  card.href = '/partner/new/';
+  card.innerHTML = '<span class="partner-text"><b>여기 광고 자리 있어요</b><span>내 사이트를 학생들에게 소개해 보세요</span><i>광고 올리기</i></span><span class="partner-pic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>';
+  return card;
+}
+
 function partnerRow(ads, place) {
+  const cards = ads.map(ad => partnerCard(ad));
+  if (cards.length < 3) cards.push(partnerSpot());
   const box = document.createElement('section');
   box.className = 'partners';
   box.setAttribute('aria-label', '광고');
-  box.innerHTML = `<div class="partners-head"><span class="season-tag">광고</span><span class="partners-dots" aria-hidden="true">${'<i></i>'.repeat(ads.length)}</span>
+  box.innerHTML = `<div class="partners-head"><span class="season-tag">광고</span><span class="partners-dots" aria-hidden="true">${'<i></i>'.repeat(cards.length)}</span>
     <button type="button" class="partners-play"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button></div><div class="partners-row"></div>`;
   const row = box.querySelector('.partners-row'), play = box.querySelector('.partners-play'), dots = [...box.querySelectorAll('.partners-dots i')];
-  row.append(...ads.map(ad => partnerCard(ad)));
+  row.append(...cards);
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let moving;
@@ -39,7 +50,7 @@ function partnerRow(ads, place) {
     play.querySelector('path').setAttribute('d', moving ? 'M9 6v12M15 6v12' : 'M8 5.5v13l10-6.5z');
   };
   const sync = () => { // 다 보이면 넘길 것이 없으니 점과 버튼을 숨긴다
-    row.classList.toggle('is-tall', innerWidth >= 960 && ads.length > 2);
+    row.classList.toggle('is-tall', innerWidth >= 960 && cards.length > 2);
     box.classList.toggle('is-still', row.scrollWidth - row.clientWidth < 8);
     const view = row.getBoundingClientRect();
     [...row.children].forEach((card, i) => { const at = card.getBoundingClientRect(), middle = at.left + at.width / 2; dots[i].classList.toggle('is-on', middle > view.left && middle < view.right); });
@@ -75,7 +86,7 @@ function partnerPinWaffle() {
 
 if (typeof document !== 'undefined' && !('preview' in document.currentScript.dataset)) {
   const place = document.currentScript, ready = new Promise(done => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', done) : done());
-  Promise.all([fetch(`${PARTNER_API}/partner`).then(res => res.ok ? res.json() : { items: [] }), ready])
-    .then(([{ items }]) => { if (items.length && partnerPinWaffle()) partnerRow(partnersFrom(items), place); })
+  Promise.all([fetch(`${PARTNER_API}/partner`).then(res => res.ok ? res.json() : Promise.reject()), ready])
+    .then(([{ items }]) => { if (partnerPinWaffle()) partnerRow(partnersFrom(items), place); })
     .catch(() => {});
 }
