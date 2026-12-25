@@ -267,8 +267,7 @@
         for (const slot of SLOTS) {
           const grade = saved.grades?.[slot], raw = saved.raw?.[slot];
           data.grades[slot] = Number.isInteger(grade) && grade >= 1 && grade <= 9 ? grade : null;
-          const fromRaw = typeof raw === 'string' && raw !== '' ? rawGrade(slot, raw, data.exam) : null;
-          if (fromRaw) { data.raw[slot] = raw; data.grades[slot] = fromRaw; }
+          if (typeof raw === 'string' && raw !== '') { data.raw[slot] = raw; data.grades[slot] = rawGrade(slot, raw, data.exam); }
         }
         // 고른 대학이 있으면 저장된 조건 대신 지금 자료의 조건을 쓴다(자료를 고치면 따라가게).
         if (trackOf(saved.uni, saved.track)) return Object.assign(data, preset(saved.uni, saved.track));
@@ -321,9 +320,9 @@
         for (const slot of SLOTS) {
           const input = form.querySelector(`[data-raw="${slot}"]`);
           if (input.value !== raw[slot]) input.value = raw[slot];
-          const invalid = raw[slot] !== '' && rawGrade(slot, raw[slot], state.exam) === null;
+          const invalid = raw[slot] !== '' && grades[slot] === null;
           input.setAttribute('aria-invalid', String(invalid));
-          bad = bad || invalid;
+          bad = bad || (invalid && (slot !== 'lang' || Boolean(rule.lang))); // 숨은 제2외국어 칸은 세지 않는다
         }
         $('rawError').hidden = !bad;
         $('langRow').hidden = !rule.lang;
@@ -351,6 +350,7 @@
         if (box.dataset.picked !== state.uni + state.track) { box.dataset.picked = state.uni + state.track; box.open = !state.uni; }
         $('ruleToggle').hidden = $('ruleSaid').hidden = !state.uni;
         if (state.uni) ruleWords(state).forEach((text, i) => { $('ruleSaid').children[i].textContent = text; });
+        return bad;
       }
 
       function show(stateName, { label = '최저 충족 여부', value = '—', unit = '', status = '', note = '', meta = '', mini = '' }) {
@@ -383,7 +383,11 @@
 
       function update() {
         try { localStorage.setItem('suneungCalc', JSON.stringify(state)); } catch {}
-        renderInputs();
+        // 범위 밖 원점수가 하나라도 있으면 나머지 과목만으로 충족·미충족을 말하지 않는다.
+        if (renderInputs()) {
+          cheer(false);
+          return show('empty', { note: '범위를 벗어난 원점수를 고치면 바로 확인돼요.' });
+        }
         const { grades, rule } = state;
         if (!SLOTS.some(slot => grades[slot])) {
           cheer(false);
@@ -433,11 +437,10 @@
         const el = event.target;
         const { rule, grades, raw } = state;
         if (el.dataset.raw) {
-          // 범위 밖 원점수는 등급을 바꾸지 않고 칸만 오류로 표시한다(max를 두지 않아 공용 blur 보정이 몰래 고치지 않는다).
+          // 범위 밖 원점수는 등급을 비우고 칸을 오류로 표시한다(max를 두지 않아 공용 blur 보정이 몰래 고치지 않는다).
           const slot = el.dataset.raw;
           raw[slot] = el.value;
-          const grade = el.value === '' ? null : rawGrade(slot, el.value, state.exam);
-          if (el.value === '' || grade !== null) grades[slot] = grade;
+          grades[slot] = el.value === '' ? null : rawGrade(slot, el.value, state.exam);
           return update();
         }
         if (el.dataset.grade) {
@@ -447,7 +450,7 @@
         }
         if (el.id === 'examSelect') {
           state.exam = el.value;
-          for (const slot of SLOTS) if (raw[slot] !== '') grades[slot] = rawGrade(slot, raw[slot], state.exam) ?? grades[slot];
+          for (const slot of SLOTS) if (raw[slot] !== '') grades[slot] = rawGrade(slot, raw[slot], state.exam);
           return update();
         }
         if (el.id === 'uniSelect' || el.id === 'trackSelect') {
