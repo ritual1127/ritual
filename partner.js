@@ -83,9 +83,20 @@ function partnerRow(ads, place) {
     const end = row.scrollLeft + row.clientWidth > row.scrollWidth - 8;
     row.scrollTo({ left: end ? 0 : row.scrollLeft + row.children[1].offsetLeft - row.children[0].offsetLeft, behavior: calm ? 'auto' : 'smooth' });
   }, 5000);
-  place.after(box);
+  partnerPlace(box, place);
+  addEventListener('resize', () => scrollY || partnerPlace(box, place)); // 맨 위에서 창 크기를 바꾸면 자리도 다시 고른다
   sync();
   new ResizeObserver(sync).observe(row);
+}
+
+// 휴대폰과 급식·시간표는 계산기 바로 아래. 컴퓨터에서는 첫 화면보다 아래에 있는 첫 경계(설명 앞, 없으면 설명 속 제목 앞)라서 빈칸 없이 스크롤해야 보인다.
+function partnerPlace(box, place) {
+  const note = document.querySelector('.note'), below = (e, gap) => e.getBoundingClientRect().top + gap > innerHeight - 1; // 이미 내려서 보고 있으면 지금 화면보다 아래
+  if (!note || ['food', 'class'].includes(document.body.dataset.app) || !matchMedia('(min-width: 960px), (hover: hover) and (pointer: fine)').matches) { if (!box.isConnected) place.after(box); return; }
+  box.remove();
+  // 광고 위 여백은 48px, 설명 위는 56px, 제목 위는 24px
+  const spot = below(note, -8) ? note : [...note.querySelectorAll(':scope > h2')].slice(1).find(h2 => below(h2, 24));
+  if (spot) spot.before(box); else note.after(box);
 }
 
 // 와플은 긴 화면의 문단 사이에도 카드를 넣어서 이 줄과 한 화면에 겹친다. 자리를 직접 준 화면에는 다른 곳에 넣지 않으므로, 맨 아래로 정해 준다.
