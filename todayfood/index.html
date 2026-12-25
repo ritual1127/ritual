@@ -18,9 +18,9 @@
   <link rel="icon" href="../icon-192.png?v=6">
   <link rel="preconnect" href="https://open.neis.go.kr" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20261226">
-  <script src="../site-nav.js?v=20261224"></script>
-  <script src="../assistant.js?v=20261211" defer></script>
+  <link rel="stylesheet" href="../styles.css?v=20261226b">
+  <script src="../site-nav.js?v=20261226b"></script>
+  <script src="../assistant.js?v=20261226b" defer></script>
 </head>
 <body data-app="food">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -77,7 +77,7 @@
       </div>
     </section>
 
-    <script src="../partner.js?v=20261226"></script>
+    <script src="../partner.js?v=20261226b"></script>
     <section class="note" aria-labelledby="mealHowTitle">
       <h2 id="mealHowTitle">우리 학교 급식표 보는 법</h2>
       <p>학교 이름을 검색해 고르면 오늘의 급식이 조식·중식·석식별로 나옵니다. 화살표로 전날과 다음날 식단을 넘겨 볼 수 있고, 고른 학교는 이 기기에 기억해 두어 다음부터 바로 열립니다. '링크 공유'로 친구에게 같은 학교 급식표를 보낼 수도 있습니다.</p>
@@ -99,7 +99,7 @@
     <p class="copyright">© 2026 성적 계산기</p>
   </footer>
 
-  <script src="../neis-common.js?v=20261224"></script>
+  <script src="../neis-common.js?v=20261226b"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -121,7 +121,8 @@
       const queryCampus = new URLSearchParams(location.search).get('u');
       const known = id => CAMPUSES.some(([key]) => key === id);
       let campus = known(queryCampus) ? queryCampus : known(stored('campus')) ? stored('campus') : null;
-      let mode = queryCampus && campus ? 'campus' : stored('mealMode') === 'campus' ? 'campus' : 'school';
+      // 공유받은 주소가 마지막에 보던 화면보다 먼저다
+      let mode = queryCampus && campus ? 'campus' : schoolFromQuery() ? 'school' : stored('mealMode') === 'campus' ? 'campus' : 'school';
       const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
       const el = (tag, className, text) => {
@@ -195,7 +196,7 @@
           slots = result.slots;
           if (!slots.length) return status('이 날은 급식 정보가 없어요. (주말·방학 등)');
         }
-        if (!slots.some(item => item.code === mealCode)) mealCode = slots[0].code;
+        if (!slots.some(item => item.code === mealCode)) mealCode = slots.at(mealCode === '3' ? -1 : 0).code;
         $('mealTabs').replaceChildren(...slots.map(item => {
           const button = Object.assign(document.createElement('button'), { type: 'button', textContent: item.label });
           button.dataset.code = item.code;
@@ -249,7 +250,8 @@
         const registration = await workerReady();
         const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
         await saveNotifySchool(school);
-        await fetch(`${PUSH_API}/subscribe`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: subscription.toJSON() }) }).catch(() => {});
+        const saved = await fetch(`${PUSH_API}/subscribe`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: subscription.toJSON() }) }).catch(() => null);
+        if (!saved?.ok) { await subscription.unsubscribe(); throw new Error('subscribe'); } // 서버에 안 남으면 알림이 안 오므로 켜짐으로 두지 않는다
         setNotify(true);
         window.gaEvent?.('meal_alert_on');
         $('notifyHint').textContent = DEFAULT_HINT;
@@ -289,7 +291,7 @@
           document.title = '오늘의 학식 - 대학 학식 메뉴 조회 | 성적 계산기';
           // 학교가 많아 검색칸으로 거른다. 줄임말("연대", "성대")도 찾히게 별칭을 같이 본다
           const search = el('div', 'school-search mt');
-          const input = Object.assign(el('input', 'input'), { id: 'campusSearchInput', type: 'search', placeholder: '대학 이름 (예: 연세대, 카이스트)', autocomplete: 'off', enterKeyHint: 'search' });
+          const input = Object.assign(el('input', 'input'), { id: 'campusSearchInput', type: 'search', placeholder: '대학 이름 (예: 부산대, 카이스트)', autocomplete: 'off', enterKeyHint: 'search' });
           const label = Object.assign(el('label', 'sr-only', '대학 이름'), { htmlFor: 'campusSearchInput' });
           search.append(label, input);
           const picks = el('div', 'seg mt');

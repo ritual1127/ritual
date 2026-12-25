@@ -20,9 +20,9 @@
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../icon-192.png?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20261226">
-  <script src="../site-nav.js?v=20261224"></script>
-  <script src="../assistant.js?v=20261211" defer></script>
+  <link rel="stylesheet" href="../styles.css?v=20261226b">
+  <script src="../site-nav.js?v=20261226b"></script>
+  <script src="../assistant.js?v=20261226b" defer></script>
 </head>
 <body data-app="gpa">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -57,7 +57,7 @@
     <nav class="tool-seg" aria-label="같은 종류 도구" style="--n:6"><a href="/">수행·지필</a><a href="/target-score/">목표점수</a><a href="/rank/">내신등급</a><a href="/suneung/">수능</a><a href="/gpa/" aria-current="page">학점</a><a href="/gpa-converter/">GPA 환산</a></nav>
     <script src="../season.js?v=20261211b"></script>
 
-    <script src="../calc-core.js?v=20261224"></script>
+    <script src="../calc-core.js?v=20261226b"></script>
     <div class="calc">
       <form class="input-stack" id="gpaForm" novalidate>
         <section class="card step" aria-labelledby="scaleTitle">
@@ -105,7 +105,7 @@
       </section>
     </div>
 
-    <script src="../partner.js?v=20261226"></script>
+    <script src="../partner.js?v=20261226b"></script>
     <section class="note" aria-labelledby="howTitle">
       <h2 id="howTitle">평점평균(GPA) 계산법</h2>
       <p>평점평균은 Σ(과목 평점 × 학점) ÷ Σ평점 반영 학점입니다. F는 0점으로 분모에 포함되고 P는 평점 평균에서 제외됩니다.</p>
@@ -133,7 +133,7 @@
   <template id="courseTemplate">
     <div class="course">
       <input class="input" data-field="name" type="text" placeholder="예: 미적분학" enterkeyhint="next">
-      <span class="input-wrap"><input class="input" data-field="credit" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" placeholder="3"><span class="unit">학점</span></span>
+      <span class="input-wrap"><input class="input" data-field="credit" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" placeholder="예: 3"><span class="unit">학점</span></span>
       <select class="input" data-field="grade"></select>
       <button type="button" class="icon-btn" data-remove><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
@@ -229,14 +229,16 @@
           });
           return tr;
         }));
-        cheer(gpa !== null && gpa / Number(scale) >= .9);
+        // 이름이나 성적을 고른 과목인데 학점이 비었거나 잘못되면 평점에서 빠진다. 말없이 빼면 평점이 높게 보인다.
+        const missed = parsed.filter(row => row.credit !== 0 && !(row.credit > 0) && (row.name || row.grade !== 'A+' || row.credit !== null)).length;
+        cheer(!missed && gpa !== null && gpa / Number(scale) >= .9);
         if (!total) return show('empty', { note: '학점을 입력하면 바로 계산돼요.' });
         if (gpa === null) return show('warn', { note: 'P 과목만 있어 평점을 계산할 수 없어요.', meta: `총 이수 ${formatNumber(total)}학점 · 평점 반영 0학점` });
         const percent = gpa / Number(scale) * 100;
         show('done', {
           value: fixedNumber(gpa),
           note: `만점 대비 ${formatNumber(percent, 1)}%`,
-          meta: `총 이수 ${formatNumber(total)}학점 · 평점 반영 ${formatNumber(graded)}학점`,
+          meta: `총 이수 ${formatNumber(total)}학점 · 평점 반영 ${formatNumber(graded)}학점${missed ? ` · 학점을 안 넣은 과목 ${missed}개는 빠졌어요` : ''}`,
           mini: `${fixedNumber(gpa)} / ${scale}`
         });
       }
@@ -295,7 +297,8 @@
         rows = defaultRows();
         renderRows();
         update();
-        showToast('입력을 초기화했어요', { action: '되돌리기', onAction: () => { rows = JSON.parse(before); renderRows(); update(); } });
+        // 이미 빈 화면에서 또 누르면 앞의 되돌리기를 그대로 둔다(빈 화면으로 되돌리는 알림이 덮어쓰면 입력을 잃는다)
+        if (before !== JSON.stringify(defaultRows())) showToast('입력을 초기화했어요', { action: '되돌리기', onAction: () => { rows = JSON.parse(before); renderRows(); update(); } });
       });
 
       renderScale();

@@ -20,9 +20,9 @@
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../icon-192.png?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20261226">
-  <script src="../site-nav.js?v=20261224"></script>
-  <script src="../assistant.js?v=20261211" defer></script>
+  <link rel="stylesheet" href="../styles.css?v=20261226b">
+  <script src="../site-nav.js?v=20261226b"></script>
+  <script src="../assistant.js?v=20261226b" defer></script>
 </head>
 <body data-app="suneung">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -57,7 +57,7 @@
     <nav class="tool-seg" aria-label="같은 종류 도구" style="--n:6"><a href="/">수행·지필</a><a href="/target-score/">목표점수</a><a href="/rank/">내신등급</a><a href="/suneung/" aria-current="page">수능</a><a href="/gpa/">학점</a><a href="/gpa-converter/">GPA 환산</a></nav>
     <p class="season" id="dday"><span class="season-tag">2027학년도 수능</span><span class="season-text">2026년 11월 19일(목) · 성적 통지 12월 11일(금)</span></p>
 
-    <script src="../calc-core.js?v=20261224"></script>
+    <script src="../calc-core.js?v=20261226b"></script>
     <script src="../suneung-rules.js?v=20261224"></script>
     <div class="calc">
       <form class="input-stack" id="suneungForm" novalidate>
@@ -136,7 +136,7 @@
       </section>
     </div>
 
-    <script src="../partner.js?v=20261226"></script>
+    <script src="../partner.js?v=20261226b"></script>
     <section class="note" aria-labelledby="howTitle">
       <h2 id="howTitle">수능 최저학력기준 계산법</h2>
       <p>수능 최저학력기준은 수시 합격에 필요한 최소 수능 등급이에요. 보통 <strong>국어·수학·영어·탐구 중 3개 영역 등급 합 6 이내</strong>처럼 정해지고, 좋은 등급부터 골라 더한 값을 기준과 비교해요. 대학과 전형을 고르면 조건이 채워지고, 목록에 없는 곳은 모집요강의 조건을 그대로 옮겨 넣으면 돼요.</p>
@@ -506,7 +506,8 @@
         const before = JSON.stringify(state);
         state = blank();
         update();
-        showToast('입력을 초기화했어요', { action: '되돌리기', onAction: () => { state = JSON.parse(before); update(); } });
+        // 이미 빈 화면에서 또 누르면 앞의 되돌리기를 그대로 둔다(빈 화면으로 되돌리는 알림이 덮어쓰면 입력을 잃는다)
+        if (before !== JSON.stringify(blank())) showToast('입력을 초기화했어요', { action: '되돌리기', onAction: () => { state = JSON.parse(before); update(); } });
       });
 
       update();

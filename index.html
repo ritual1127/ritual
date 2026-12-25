@@ -44,9 +44,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
   <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="styles.css?v=20261226">
-  <script src="site-nav.js?v=20261224"></script>
-  <script src="assistant.js?v=20261211" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226b">
+  <script src="site-nav.js?v=20261226b"></script>
+  <script src="assistant.js?v=20261226b" defer></script>
 </head>
 <body data-app="score">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -81,7 +81,7 @@
     <nav class="tool-seg" aria-label="같은 종류 도구" style="--n:6"><a href="/" aria-current="page">수행·지필</a><a href="/target-score/">목표점수</a><a href="/rank/">내신등급</a><a href="/suneung/">수능</a><a href="/gpa/">학점</a><a href="/gpa-converter/">GPA 환산</a></nav>
     <script src="season.js?v=20261211b"></script>
 
-    <script src="calc-core.js?v=20261224"></script>
+    <script src="calc-core.js?v=20261226b"></script>
     <div class="calc">
       <form class="input-stack" id="gradeForm" novalidate>
         <section class="card step" aria-labelledby="performanceTitle">
@@ -139,7 +139,7 @@
       </section>
     </div>
 
-    <script src="partner.js?v=20261226"></script>
+    <script src="partner.js?v=20261226b"></script>
     <section class="note" aria-labelledby="howTitle">
       <h2 id="howTitle">수행평가·지필고사 최종점수 계산법</h2>
       <p>각 평가 점수에 반영비율을 곱한 값을 모두 더하면 최종 원점수가 됩니다. 예를 들어 수행평가 90점(40%), 중간고사 80점(30%), 기말고사 70점(30%)이면 최종점수는 81점입니다.</p>
@@ -308,7 +308,9 @@
         show('done', {
           value: sum,
           grade,
-          note: next ? `${next.grade}까지 ${formatNumber(next.gap)}점 남았어요` : 'A등급 구간이에요',
+          // 원점수는 정수로 반올림해 적으므로 89.5점은 90점이 된다. 그 점수로 성취도를 정하는 학교가 있어 함께 알려 준다.
+          note: !next ? 'A등급 구간이에요' : next.gap <= .5 ? `생활기록부 원점수는 반올림해 ${formatNumber(sum + next.gap)}점이라, 학교 기준에 따라 ${next.grade}가 될 수 있어요`
+            : `${next.grade}까지 ${formatNumber(next.gap)}점 남았어요`,
           meta: weightText,
           mini: `${formatNumber(sum)}점 · ${grade}`,
           formula: `${rows.map(row => `${formatNumber(row.score)}×${formatNumber(row.weight)}%`).join(' + ')} = ${formatNumber(sum)}점`
@@ -360,7 +362,8 @@
         state = DEFAULTS();
         renderAll();
         update();
-        showToast('입력을 초기화했어요', { action: '되돌리기', onAction: () => { state = JSON.parse(before); renderAll(); update(); } });
+        // 이미 빈 화면에서 또 누르면 앞의 되돌리기를 그대로 둔다(빈 화면으로 되돌리는 알림이 덮어쓰면 입력을 잃는다)
+        if (before !== JSON.stringify(DEFAULTS())) showToast('입력을 초기화했어요', { action: '되돌리기', onAction: () => { state = JSON.parse(before); renderAll(); update(); } });
       });
 
       renderAll();

@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/favicon.png">
-  <link rel="stylesheet" href="../styles.css?v=20261226">
-  <script src="../site-nav.js?v=20261224"></script>
+  <link rel="stylesheet" href="../styles.css?v=20261226b">
+  <script src="../site-nav.js?v=20261226b"></script>
   <style>
     .admin { max-width: 1180px; }
     .admin-title { flex: 1; min-width: 200px; font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -.015em; }
@@ -76,7 +76,7 @@
     .progress span { display: block; height: 100%; width: 0; background: var(--primary); transition: width .2s; }
     .muted { color: var(--ink-2); font-size: 14px; }
     .scroll { max-height: 520px; overflow-y: auto; }
-    .ad { display: grid; gap: 14px; padding: 20px 0; border-top: 1px solid var(--hairline); }
+    .ad { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: 14px; padding: 20px 0; border-top: 1px solid var(--hairline); }
     .ad:first-child { border-top: 0; padding-top: 4px; }
     .ad h3 { font-size: 19px; }
     .ad .item-head a { padding: 4px 0; overflow-wrap: anywhere; }

@@ -4,14 +4,19 @@ const NEIS_TIMETABLE_PATH = { ELEMENTARY: 'elsTimetable', MIDDLE: 'misTimetable'
 const MEAL_LABELS = { '1': '조식', '2': '중식', '3': '석식' };
 
 function loadNeisSchool() { return JSON.parse(localStorage.getItem('neisSchool') || 'null'); }
-function saveNeisSchool(school) { localStorage.setItem('neisSchool', JSON.stringify(school)); }
+function saveNeisSchool(school) {
+  // 학과 이름은 그 학교 것이라 다른 학교에 남기지 않는다.
+  if (loadNeisSchool()?.schoolCode !== school.schoolCode) saveNeisClass({ ...loadNeisClass(), department: '' });
+  localStorage.setItem('neisSchool', JSON.stringify(school));
+}
 function clearNeisSchool() { localStorage.removeItem('neisSchool'); }
 function loadNeisClass() { return JSON.parse(localStorage.getItem('neisClass') || '{}'); }
 function saveNeisClass(info) { localStorage.setItem('neisClass', JSON.stringify(info)); }
 
+// 학교 종류 이름: 초등학교, 중학교, 고등학교 말고도 '각종학교(중)', '방송통신중학교'가 있다.
 function neisSchoolKind(name) {
-  if (name && name.includes('초등')) return 'ELEMENTARY';
-  if (name && name.includes('중학')) return 'MIDDLE';
+  if (name && name.includes('초')) return 'ELEMENTARY';
+  if (name && name.includes('중')) return 'MIDDLE';
   return 'HIGH';
 }
 
@@ -26,7 +31,7 @@ function neisDateLabel(date) {
 
 function defaultMealCode(now = new Date()) {
   const m = now.getHours() * 60 + now.getMinutes();
-  if (m >= 17 * 60 + 20 || m < 7 * 60 + 20) return '1';
+  if (m < 7 * 60 + 20) return '1';
   if (m < 12 * 60 + 40) return '2';
   return '3';
 }
@@ -37,16 +42,28 @@ async function neisJson(url, retry = url) {
   return ask(url, 4000).catch(() => ask(retry, 8000));
 }
 
+// 나이스는 정식 이름에 들어 있는 글자만 찾는다. 결과가 없으면 띄어쓰기를 빼고, 그래도 없으면 줄임말('대원외고')을 풀어서 다시 묻는다.
+const SCHOOL_SHORT = [['외고', '외국어고'], ['과고', '과학고'], ['여고', '여자고'], ['여중', '여자중'], ['공고', '공업고'], ['상고', '상업고']];
 async function searchNeisSchool(name) {
-  const json = await neisJson(`${NEIS_BASE}/schoolInfo?Type=json&pIndex=1&pSize=30&SCHUL_NM=${encodeURIComponent(name)}`);
-  if (!json.schoolInfo) return [];
-  return json.schoolInfo[1].row.map(r => ({
+  const plain = name.replace(/\s/g, '');
+  const full = SCHOOL_SHORT.reduce((text, [short, long]) => text.replace(short, long), plain);
+  let found;
+  for (const text of new Set([name, plain, full])) {
+    found = (await neisJson(`${NEIS_BASE}/schoolInfo?Type=json&pIndex=1&pSize=100&SCHUL_NM=${encodeURIComponent(text)}`)).schoolInfo;
+    if (found) break;
+  }
+  if (!found) return { total: 0, schools: [] };
+  const schools = found[1].row.map(r => ({
     officeCode: r.ATPT_OFCDC_SC_CODE,
     officeName: r.ATPT_OFCDC_SC_NM,
     schoolCode: r.SD_SCHUL_CODE,
     schoolName: r.SCHUL_NM,
+    address: r.ORG_RDNMA,
     kind: neisSchoolKind(r.SCHUL_KND_SC_NM)
   }));
+  // 이름이 똑같은 학교를 맨 위로
+  const other = school => school.schoolName !== plain && school.schoolName !== full;
+  return { total: found[0].head[0].list_total_count, schools: schools.sort((a, b) => other(a) - other(b)) };
 }
 
 // 급식은 하루 세 끼(3줄)라 인증키 없이 5줄까지 주는 나이스에 바로 묻는다(프록시는 미국을 거쳐 1초쯤 걸린다).
@@ -69,23 +86,37 @@ async function fetchNeisMeal(school, dateYmd) {
   };
 }
 
-async function fetchNeisTimetable(school, dateYmd, grade, classNum, department) {
+// 특성화고는 같은 학년·반이 학과마다 있다. 학과가 하나면 그대로 쓰고, 여럿이면 적은 이름과 맞는 하나만 고른다('전자과'로 '컴퓨터전자과'를 찾는다).
+// 하나로 못 고르면 다른 학과 시간표를 보여 주지 않고, 고를 수 있는 학과 이름을 돌려준다.
+function pickDepartment(rows, typed = '') {
+  const nameOf = row => (row.DDDEP_NM || '').trim(), key = text => text.replace(/\s|과$/g, '');
+  const names = [...new Set(rows.map(nameOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+  if (names.length < 2) return { rows, departments: [] };
+  const want = key(typed), same = names.filter(name => key(name) === want);
+  const hits = same.length || !want ? same : names.filter(name => key(name).includes(want));
+  return hits.length === 1 ? { rows: rows.filter(row => nameOf(row) === hits[0]), departments: [] } : { rows: [], departments: names };
+}
+
+// from~to(YYYYMMDD) 시간표를 한 번에 가져와 날짜별로 묶는다. 학과를 골라야 하면 departments에 이름이 온다.
+async function fetchNeisTimetables(school, from, to, grade, classNum, department) {
   const path = NEIS_TIMETABLE_PATH[school.kind] || 'hisTimetable';
-  let url = `${NEIS_BASE}/${path}?Type=json&pIndex=1&pSize=100` +
+  const json = await neisJson(`${NEIS_BASE}/${path}?Type=json&pIndex=1&pSize=1000` +
     `&ATPT_OFCDC_SC_CODE=${school.officeCode}&SD_SCHUL_CODE=${school.schoolCode}` +
-    `&ALL_TI_YMD=${dateYmd}&GRADE=${grade}&CLASS_NM=${classNum}`;
-  if (school.kind === 'HIGH' && department) url += `&DDDEP_NM=${encodeURIComponent(department)}`;
-  const json = await neisJson(url);
-  if (!json[path]) return { periods: [] };
-  const rows = json[path][1].row;
-  const byPeriod = {};
-  rows.forEach(row => {
-    if (school.kind === 'HIGH' && department && (row.DDDEP_NM || '').trim() !== department) return;
-    const p = +row.PERIO;
-    if (!byPeriod[p] && row.ITRT_CNTNT) byPeriod[p] = row.ITRT_CNTNT.trim();
-  });
-  const periods = Object.keys(byPeriod).map(Number).sort((a, b) => a - b).map(p => ({ period: p, subject: byPeriod[p] }));
-  return { periods };
+    `&TI_FROM_YMD=${from}&TI_TO_YMD=${to}&GRADE=${grade}&CLASS_NM=${classNum}`);
+  const { rows, departments } = pickDepartment(json[path]?.[1].row || [], department);
+  const byDate = {};
+  for (const row of rows) {
+    if (!row.ITRT_CNTNT) continue;
+    const periods = byDate[row.ALL_TI_YMD] ||= [];
+    if (!periods.some(({ period }) => period === +row.PERIO)) periods.push({ period: +row.PERIO, subject: row.ITRT_CNTNT.trim() });
+  }
+  Object.values(byDate).forEach(periods => periods.sort((a, b) => a.period - b.period));
+  return { byDate, departments };
+}
+
+async function fetchNeisTimetable(school, dateYmd, grade, classNum, department) {
+  const { byDate, departments } = await fetchNeisTimetables(school, dateYmd, dateYmd, grade, classNum, department);
+  return { periods: byDate[dateYmd] || [], departments };
 }
 
 // date가 속한 주의 월요일을 반환
@@ -95,36 +126,6 @@ function mondayOf(date) {
   const diff = day === 0 ? -6 : 1 - day;
   d.setDate(d.getDate() + diff);
   return d;
-}
-
-// 월요일부터 5일(월~금) 시간표를 한 번의 API 호출로 가져와 날짜별로 그룹핑
-async function fetchNeisWeekTimetable(school, mondayDate, grade, classNum, department) {
-  const fridayDate = new Date(mondayDate);
-  fridayDate.setDate(mondayDate.getDate() + 4);
-  const path = NEIS_TIMETABLE_PATH[school.kind] || 'hisTimetable';
-  let url = `${NEIS_BASE}/${path}?Type=json&pIndex=1&pSize=200` +
-    `&ATPT_OFCDC_SC_CODE=${school.officeCode}&SD_SCHUL_CODE=${school.schoolCode}` +
-    `&TI_FROM_YMD=${neisYmd(mondayDate)}&TI_TO_YMD=${neisYmd(fridayDate)}` +
-    `&GRADE=${grade}&CLASS_NM=${classNum}`;
-  if (school.kind === 'HIGH' && department) url += `&DDDEP_NM=${encodeURIComponent(department)}`;
-  const json = await neisJson(url);
-  if (!json[path]) return {};
-  const rows = json[path][1].row;
-  const byDate = {};
-  rows.forEach(row => {
-    if (school.kind === 'HIGH' && department && (row.DDDEP_NM || '').trim() !== department) return;
-    if (!row.ITRT_CNTNT) return;
-    const ymd = row.ALL_TI_YMD;
-    if (!byDate[ymd]) byDate[ymd] = {};
-    const p = +row.PERIO;
-    if (!byDate[ymd][p]) byDate[ymd][p] = row.ITRT_CNTNT.trim();
-  });
-  const result = {};
-  Object.keys(byDate).forEach(ymd => {
-    result[ymd] = Object.keys(byDate[ymd]).map(Number).sort((a, b) => a - b)
-      .map(p => ({ period: p, subject: byDate[ymd][p] }));
-  });
-  return result;
 }
 
 // URL 쿼리(?o=&s=&n=&k=)로 전달된 학교 정보를 읽는다. 공유 링크로 바로 들어왔을 때 검색을 건너뛰기 위함.
@@ -188,7 +189,7 @@ function renderSchoolPicker(container, onReady) {
   const label = el('label', 'sr-only', '학교 이름');
   label.htmlFor = 'schoolSearchInput';
   const input = el('input', 'input');
-  Object.assign(input, { id: 'schoolSearchInput', type: 'search', placeholder: '학교 이름 (예: 한국고)', autocomplete: 'off', enterKeyHint: 'search' });
+  Object.assign(input, { id: 'schoolSearchInput', type: 'search', placeholder: '학교 이름 (예: 서울과학고)', autocomplete: 'off', enterKeyHint: 'search' });
   const submit = el('button', 'btn', '검색');
   submit.type = 'submit';
   const results = el('div', 'school-results');
@@ -202,18 +203,20 @@ function renderSchoolPicker(container, onReady) {
     results.replaceChildren(el('p', 'status', '검색 중…'));
     const found = await searchNeisSchool(name).catch(() => null);
     if (!found) { results.replaceChildren(el('p', 'status', '검색하지 못했어요. 잠시 후 다시 시도해 주세요.')); return; }
-    if (!found.length) { results.replaceChildren(el('p', 'status', '검색 결과가 없어요. 학교 이름을 줄여서 검색해 보세요.')); return; }
+    const { total, schools } = found;
+    if (!schools.length) { results.replaceChildren(el('p', 'status', '검색 결과가 없어요. 학교 이름을 줄여서 검색해 보세요.')); return; }
     const list = el('ul', 'school-list');
-    found.forEach(item => {
+    schools.forEach(item => {
       const option = el('button', 'school-option');
       option.type = 'button';
-      option.append(el('strong', '', item.schoolName), el('span', 'school-meta', item.officeName));
+      option.append(el('strong', '', item.schoolName), el('span', 'school-meta', item.address || item.officeName));
       option.onclick = () => { saveNeisSchool(item); renderSchoolPicker(container, onReady); };
       const li = el('li');
       li.append(option);
       list.append(li);
     });
     results.replaceChildren(list);
+    if (total > schools.length) results.prepend(el('p', 'status', `${total}곳 중 ${schools.length}곳만 보여요. 학교 이름을 더 적어 주세요.`));
   });
   onReady(null);
 }

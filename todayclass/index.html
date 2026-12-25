@@ -18,9 +18,9 @@
   <link rel="icon" href="../icon-192.png?v=6">
   <link rel="preconnect" href="https://meister-calendar-neis-proxy.smilepea.workers.dev" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20261226">
-  <script src="../site-nav.js?v=20261224"></script>
-  <script src="../assistant.js?v=20261211" defer></script>
+  <link rel="stylesheet" href="../styles.css?v=20261226b">
+  <script src="../site-nav.js?v=20261226b"></script>
+  <script src="../assistant.js?v=20261226b" defer></script>
 </head>
 <body data-app="class">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -75,7 +75,7 @@
       <div id="timetable" aria-live="polite"></div>
     </section>
 
-    <script src="../partner.js?v=20261226"></script>
+    <script src="../partner.js?v=20261226b"></script>
     <section class="note" aria-labelledby="classHowTitle">
       <h2 id="classHowTitle">학교 시간표 보는 법</h2>
       <p>학교 이름을 검색해 고르고 학년과 반을 넣으면 우리 반 오늘 시간표가 나옵니다. '한 주'를 누르면 월요일부터 금요일까지 한 번에 볼 수 있고, 화살표로 전날·다음날이나 지난주·다음 주로 넘어갑니다. 고른 학교와 반은 이 기기에 기억해 둡니다.</p>
@@ -94,7 +94,7 @@
     <p class="copyright">© 2026 성적 계산기</p>
   </footer>
 
-  <script src="../neis-common.js?v=20261224"></script>
+  <script src="../neis-common.js?v=20261226b"></script>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -133,6 +133,23 @@
         $('todayBtn').hidden = isCurrent;
       }
 
+      // 특성화고처럼 학과마다 시간표가 다르면 아무 학과나 보여 주지 않고 고르게 한다.
+      function renderDepartments(names) {
+        const picks = el('div', { className: 'seg mt' });
+        picks.append(...names.map(name => {
+          const button = el('button', { type: 'button', textContent: name });
+          button.onclick = () => { $('deptInput').value = name; load(); };
+          return button;
+        }));
+        $('timetable').replaceChildren(el('p', { className: 'status', textContent: '학과마다 시간표가 다른 학교예요. 학과를 골라 주세요.' }), picks);
+      }
+      // 선택과목 이동수업은 나이스에 반별로 올라오지 않아 교시가 비어 보인다.
+      const showGaps = lists => {
+        if (school.kind === 'HIGH' && lists.some(list => list.length && list.at(-1).period > list.length)) {
+          $('timetable').append(el('p', { className: 'field-hint mt', textContent: '빠진 교시는 선택과목처럼 반별로 올라오지 않은 수업일 수 있어요.' }));
+        }
+      };
+
       function renderDay(periods) {
         if (!periods.length) return status('이 날은 시간표 정보가 없어요. (주말·방학 등)');
         const list = el('ol', { className: 'period-list' });
@@ -142,6 +159,7 @@
           return item;
         }));
         $('timetable').replaceChildren(list);
+        showGaps([periods]);
       }
 
       function renderWeek(byDate, monday) {
@@ -170,6 +188,7 @@
         const wrap = el('div', { className: 'table-wrap' });
         wrap.append(table);
         $('timetable').replaceChildren(wrap);
+        showGaps(lists);
       }
 
       async function load() {
@@ -184,11 +203,11 @@
         try {
           if (view === 'week') {
             const monday = mondayOf(currentDate);
-            const byDate = await fetchNeisWeekTimetable(school, monday, grade, classNum, department);
-            if (id === requestId) renderWeek(byDate, monday);
+            const { byDate, departments } = await fetchNeisTimetables(school, neisYmd(monday), neisYmd(addDays(monday, 4)), grade, classNum, department);
+            if (id === requestId) departments.length ? renderDepartments(departments) : renderWeek(byDate, monday);
           } else {
-            const { periods } = await fetchNeisTimetable(school, neisYmd(currentDate), grade, classNum, department);
-            if (id === requestId) renderDay(periods);
+            const { periods, departments } = await fetchNeisTimetable(school, neisYmd(currentDate), grade, classNum, department);
+            if (id === requestId) departments.length ? renderDepartments(departments) : renderDay(periods);
           }
         } catch {
           if (id === requestId) status('시간표를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');

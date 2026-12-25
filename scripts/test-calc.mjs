@@ -6,7 +6,7 @@ const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(new URL('../calc-core.js', import.meta.url), 'utf8'), context);
 // vm 안에서 만든 객체는 프로토타입이 달라 deepEqual 전에 현재 realm 객체로 옮긴다.
 const plain = value => JSON.parse(JSON.stringify(value));
-const c = vm.runInContext('({ formatNumber, fixedNumber, gradeFor, nextGradeGap, weightedSum, quickScore, ceil2, requiredScore, rankPercentile, rankGrade, rankTier, rankRowStatus, mapGrade, gpaSummary, convertGpa, projectedScore, absGrade, cutGrade, suneungMinimum })', context);
+const c = vm.runInContext('({ formatNumber, fixedNumber, gradeFor, nextGradeGap, weightedSum, quickScore, ceil2, requiredScore, rankPercentile, rankGrade, classGrade, rankTier, rankRowStatus, mapGrade, gpaSummary, convertGpa, projectedScore, absGrade, cutGrade, suneungMinimum })', context);
 
 // 수행·지필
 assert.equal(c.weightedSum([{ score: 90, weight: 40 }, { score: 80, weight: 30 }, { score: 70, weight: 30 }]), 81);
@@ -15,6 +15,9 @@ assert.equal(c.weightedSum([{ score: 89.7, weight: 30 }, { score: 90.3, weight: 
 assert.equal(c.gradeFor(90), 'A');
 assert.equal(c.gradeFor(89.99), 'B');
 assert.equal(c.gradeFor(59.99), 'E');
+// 90점으로 보이면 A다: 합계는 소수 둘째 자리까지 반올림해 쓴다
+assert.equal(c.gradeFor(89.995), 'A');
+assert.equal(c.nextGradeGap(89.995), null);
 assert.deepEqual(plain(c.nextGradeGap(86.5)), { grade: 'A', gap: 3.5 });
 assert.equal(c.nextGradeGap(95), null);
 assert.equal(c.formatNumber(86.5), '86.5');
@@ -64,6 +67,22 @@ assert.equal(c.rankGrade(4.01, 9), 2);
 assert.equal(c.rankGrade(100, 9), 9);
 assert.equal(c.rankGrade(10, 5), 1);
 assert.equal(c.rankGrade(10.1, 5), 2);
+// 학교생활기록부 기재요령·학업성적관리 시행지침의 예: 등급별 누적 인원은 반올림, 두 등급에 걸친 동점자만 중간석차백분율
+const byHead = (rank, tie, total, system) => c.classGrade({ rank, tie, total }, system);
+assert.equal(byHead(10, 1, 96, 5), 1); // 9.6명 = 10명
+assert.equal(byHead(11, 1, 96, 5), 2);
+assert.equal(byHead(1, 19, 96, 5), 2); // 10.42%
+assert.equal(byHead(2, 15, 120, 5), 1); // 7.5%
+assert.equal(byHead(4, 1, 96, 9), 1); // 3.84명 = 4명
+assert.equal(byHead(1, 7, 96, 9), 2); // 4.17%
+assert.equal(byHead(2, 6, 130, 9), 1); // 3.46%
+assert.equal(byHead(1, 1, 12, 9), 2); // 0.48명이면 1등급이 없다
+assert.equal(byHead(96, 1, 96, 9), 9);
+for (const system of [5, 9]) for (let total = 1; total <= 300; total++) for (let rank = 1, last = 1; rank <= total; rank++) { // 등수가 내려갈 때 등급이 좋아지지 않는다
+  const grade = byHead(rank, 1, total, system);
+  assert.ok(grade >= last && grade <= system, `${total}명 ${rank}등 ${system}등급제`);
+  last = grade;
+}
 assert.equal(c.rankTier(3, 9), 'B');
 assert.equal(c.rankTier(5, 5), 'E');
 assert.equal(c.rankRowStatus({ total: 30, rank: 29, tie: 3 }), 'invalid');
@@ -200,7 +219,9 @@ for (const name of names) {
 // 제휴 광고 한 줄(partner.js): 시작하는 팀을 고르게 돌린다. 글의 틀과 신청·심사는 feedback-api/test.mjs가 본다
 const pctx = vm.createContext({});
 vm.runInContext(fs.readFileSync(new URL('../partner.js', import.meta.url), 'utf8'), pctx);
-const { partnersFrom } = vm.runInContext('({ partnersFrom })', pctx);
+const { partnersFrom, PARTNER_HOUSE } = vm.runInContext('({ partnersFrom, PARTNER_HOUSE })', pctx);
+assert.ok(PARTNER_HOUSE.length >= 3); // 보고 있는 계산기를 빼도 두 장을 채울 수 있어야 한다
+for (const { url, app } of PARTNER_HOUSE) assert.match(fs.readFileSync(new URL(`..${url}index.html`, import.meta.url), 'utf8'), new RegExp(`<body data-app="${app}"`));
 assert.deepEqual([0, .4, .999].map(random => partnersFrom(['A', 'B', 'C'], random).join('')), ['ABC', 'BCA', 'CAB']); assert.deepEqual(plain(partnersFrom([], .5)), []);
 
 // 시즌 안내·수능 D-day(season.js는 document가 없으면 화면을 건드리지 않는다)

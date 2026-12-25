@@ -99,6 +99,9 @@
   }
   applyTheme(savedTheme());
 
+  // 아이폰 사파리는 touchstart를 듣는 곳이 있어야 누르는 동안 :active 모양을 보여 준다
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
   function setupThemeToggle() {
     const button = document.querySelector('.theme-toggle');
     if (!button) return;
@@ -194,6 +197,14 @@
     const next = fields[fields.indexOf(input) + 1];
     if (next) next.focus(); else input.blur();
   });
+  // 파이어폭스는 숫자 칸에 글자도 넣어 준다. 크롬처럼 처음부터 막는다(칸에는 보이는데 계산에서는 빠지는 일이 없게).
+  document.addEventListener('beforeinput', event => {
+    if (event.data && /[^\d.eE+-]/.test(event.data) && event.target.matches?.('input[type="number"]')) event.preventDefault();
+  });
+  // PC에서 숫자 칸을 누른 채 화면을 내리면 휠이 점수를 바꾼다. 칸에서 빠져나와 화면만 내려가게 한다.
+  document.addEventListener('wheel', event => {
+    if (event.target === document.activeElement && event.target.type === 'number') event.target.blur();
+  }, { passive: true, capture: true });
   // 범위 보정은 말없이 하지 않는다: 105가 조용히 100이 되면 결과가 실제보다 높게 나와도 모른다.
   // 받침 있으면 '을'·'으로'. 숫자는 끝자리 읽는 소리로 고른다(0 영·3 삼·6 육만 받침, 1·7·8은 ㄹ이라 '로').
   const objectJosa = word => ((word.charCodeAt(word.length - 1) - 0xAC00) % 28 > 0 ? '을' : '를');

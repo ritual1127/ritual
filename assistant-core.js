@@ -122,7 +122,10 @@
     const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const shift = n => { const d = new Date(base); d.setDate(d.getDate() + n); return d; };
     let m = s.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
-    if (m) return new Date(now.getFullYear(), Number(m[1]) - 1, Number(m[2]));
+    if (m) { // 해를 안 적었으면 오늘과 가까운 쪽: 12월에 물은 '1월 5일'은 내년이다
+      const at = year => new Date(year, Number(m[1]) - 1, Number(m[2])), days = (at(now.getFullYear()) - base) / 864e5;
+      return at(now.getFullYear() + (days < -183 ? 1 : days > 183 ? -1 : 0));
+    }
     if (/모레/.test(s)) return shift(2);
     if (/내일/.test(s)) return shift(1);
     if (/어제/.test(s)) return shift(-1);
@@ -143,8 +146,10 @@
   function intent(text, now = new Date()) {
     const s = norm(text).replace(/\s+/g, ' ').trim();
     if (!s) return null;
-    if (/급식|점심|중식|석식|조식|식단|학교\s*밥|밥\s*(뭐|메뉴)|메뉴\s*뭐/.test(s)) return { kind: 'meal', date: dayFrom(s, now) };
-    if (/시간표|몇\s*교시|교시\s*(에|는)?\s*뭐|수업\s*뭐/.test(s)) return { kind: 'timetable', date: dayFrom(s, now) };
+    // '수능 시간표', '공부 시간표 짜는 법', '급식 알림 켜는 법'은 우리 학교 자료를 묻는 게 아니라서 다음 단계(문답·AI)로 넘긴다.
+    const about = /수능|모의|모평|학평|시험|고사|공부|계획|짜(?:는|기|줘|고|야)|자습|강의|수강|대학|방법|어떻게(?!\s*(?:돼|되))|알림|신청|몇\s*시/.test(s);
+    if (!about && /급식|점심|중식|석식|조식|식단|학교\s*밥|밥\s*(뭐|메뉴)|메뉴\s*뭐/.test(s)) return { kind: 'meal', date: dayFrom(s, now) };
+    if (!about && /시간표|몇\s*교시|교시\s*(에|는)?\s*뭐|수업\s*뭐/.test(s)) return { kind: 'timetable', date: dayFrom(s, now) };
 
     const tieMatch = s.match(/(?:동점자?|동석차)\s*(?:는|가|이|수)?\s*(\d+)\s*명|(\d+)\s*명(?:이|이서|과)?\s*동점/);
     const tie = tieMatch ? Number(tieMatch[1] || tieMatch[2]) : 1;
@@ -189,7 +194,7 @@
     if (!(total > 0) || !(rank > 0) || !(tie >= 1) || rank + tie - 1 > total) return '석차와 수강자 수를 다시 확인해 주세요. 석차(동점 포함)는 수강자 수보다 클 수 없어요.';
     const p = g.rankPercentile(rank, tie, total);
     const formula = tie > 1 ? `(${rank} + (${tie} − 1) ÷ 2) ÷ ${total} × 100` : `${rank} ÷ ${total} × 100`;
-    return `**석차백분율 ${g.formatNumber(p)}%**예요.\n- 5등급제(2025년 고1부터): **${g.rankGrade(p, 5)}등급**\n- 9등급제(2024년 이전 입학): **${g.rankGrade(p, 9)}등급**\n식: ${formula}${tie > 1 ? '(동점자는 중간 석차)' : ''}\n동점자 처리는 학교 규정을 따르니 [석차로 등급 계산](/rank/)에서 과목별로 확인해 보세요.`;
+    return `**석차백분율 ${g.formatNumber(p)}%**예요.\n- 5등급제(2025년 고1부터): **${g.classGrade({ rank, tie, total }, 5)}등급**\n- 9등급제(2024년 이전 입학): **${g.classGrade({ rank, tie, total }, 9)}등급**\n식: ${formula}${tie > 1 ? '(동점자는 중간 석차)' : ''}\n등급별 인원은 수강자 수에 비율을 곱해 반올림해요. 동점자 처리는 학교 규정을 따르니 [석차로 등급 계산](/rank/)에서 과목별로 확인해 보세요.`;
   }
   function percentReply({ percent }) {
     return `상위 ${g.formatNumber(percent)}%는\n- 5등급제: **${g.rankGrade(percent, 5)}등급** (1등급 10%, 2등급 34%, 3등급 66%, 4등급 90%까지)\n- 9등급제: **${g.rankGrade(percent, 9)}등급** (1등급 4%, 2등급 11%, 3등급 23%, 4등급 40%까지)\n예요. 경계에 걸리면 수강자 수에 따라 달라질 수 있어요.`;

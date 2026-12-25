@@ -1,5 +1,5 @@
-// 광고 한 줄. 계산기가 끝나고 설명이 나오기 전에 나온다. 휴대폰은 한 팀씩, PC는 세 팀이 나란히 보이고, 남은 팀은 5초마다 옆으로 넘어간다.
-// 게시 중인 광고는 서버에서 받는다(feedback-api/src/partner.js). 세 팀이 안 되면 맨 뒤에 빈자리 카드를 붙이고, 못 받으면 화면을 건드리지 않는다. 광고 화면들도 partnerCard로 카드를 그린다.
+// 광고 한 줄. 계산기가 끝나고 설명이 나오기 전에 나온다. 휴대폰은 한 장씩, 넓은 화면은 세 장(급식·시간표처럼 좁은 쪽은 두 장)이 나란히 보이고, 남은 카드는 5초마다 옆으로 넘어간다.
+// 게시 중인 광고는 서버에서 받는다(feedback-api/src/partner.js). 늘 세 장이 되게 우리 계산기 카드로 채우고 맨 뒤에 빈자리 카드를 붙인다. 세 팀이 차면 둘 다 빠진다. 못 받으면 화면을 건드리지 않는다. 광고 화면들도 partnerCard로 카드를 그린다.
 const PARTNER_API = (typeof window !== 'undefined' && window.SITE_API) || 'https://seongjeok-feedback-api.smilepea.workers.dev';
 
 // 열 때마다 시작하는 팀을 바꿔서 첫 자리를 고르게 나눈다.
@@ -14,11 +14,27 @@ function partnerCard({ id, name, text, url, image = `${PARTNER_API}/partner/${id
   card.className = 'partner';
   if (post) card.href = `/partner/?ad=${encodeURIComponent(id)}`;
   else { if (/^https:\/\//.test(url)) card.href = url; Object.assign(card, { target: '_blank', rel: 'sponsored noopener' }); }
-  card.innerHTML = `<span class="partner-text"><b></b><span></span><i>${post ? '글 읽기' : '보러 가기'}</i></span><picture class="partner-pic"><source media="(min-width: 960px)"><img alt="" loading="lazy"></picture>`;
+  card.innerHTML = `<span class="partner-text"><b></b><span></span><i>${post ? '글 읽기' : '보러 가기'}</i></span><picture class="partner-pic"><source media="(min-width: 720px)"><img alt="" loading="lazy"></picture>`;
   card.querySelector('b').textContent = name;
   card.querySelector('b + span').textContent = text;
-  card.querySelector('source').srcset = imagePc;
+  const wide = card.querySelector('source');
+  if (post) wide.media = 'all'; // 목록은 휴대폰에서도 사진이 위에 넓게 들어간다
+  wide.srcset = imagePc;
   card.querySelector('img').src = image;
+  return card;
+}
+
+// 우리 계산기 카드. 지금 보고 있는 계산기는 빼고, 그림은 도구 아이콘으로 그린다.
+const PARTNER_HOUSE = [
+  { app: 'rank', url: '/rank/', name: '내신등급 계산기', text: '석차만 넣으면 등급이 나와요' },
+  { app: 'suneung', url: '/suneung/', name: '수능 최저 계산기', text: '대학별 최저를 맞췄는지 봐요' },
+  { app: 'score', url: '/', name: '수행평가 계산기', text: '이번 학기 점수를 바로 계산해요' }
+];
+function partnerHouse({ app, url, name, text }) {
+  const card = document.createElement('a'), sides = PARTNER_HOUSE.filter(one => one.app !== app);
+  card.className = 'partner is-house';
+  card.href = url;
+  card.innerHTML = `<span class="partner-text"><b>${name}</b><span>${text}</span><i>계산하기</i></span><span class="partner-pic" data-app="${app}" aria-hidden="true">${[sides[0].app, app, sides[1].app].map(one => `<span class="app-icon" data-app="${one}"></span>`).join('')}</span>`;
   return card;
 }
 
@@ -27,12 +43,13 @@ function partnerSpot() {
   const card = document.createElement('a');
   card.className = 'partner is-spot';
   card.href = '/partner/new/';
-  card.innerHTML = '<span class="partner-text"><b>여기 광고 자리 있어요</b><span>내 사이트를 학생들에게 소개해 보세요</span><i>광고 올리기</i></span><span class="partner-pic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>';
+  card.innerHTML = '<span class="partner-text"><b>여기 광고 자리 있어요</b><span>내 사이트를 소개해 보세요</span><i>광고 올리기</i></span><span class="partner-pic"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>';
   return card;
 }
 
 function partnerRow(ads, place) {
-  const cards = ads.map(ad => partnerCard(ad));
+  const cards = ads.map(ad => partnerCard(ad)), house = PARTNER_HOUSE.filter(({ url }) => url !== location.pathname);
+  while (cards.length < 2) cards.push(partnerHouse(house.shift()));
   if (cards.length < 3) cards.push(partnerSpot());
   const box = document.createElement('section');
   box.className = 'partners';
@@ -49,8 +66,8 @@ function partnerRow(ads, place) {
     play.setAttribute('aria-label', moving ? '광고 넘기기 멈추기' : '광고 넘기기');
     play.querySelector('path').setAttribute('d', moving ? 'M9 6v12M15 6v12' : 'M8 5.5v13l10-6.5z');
   };
-  const sync = () => { // 다 보이면 넘길 것이 없으니 점과 버튼을 숨긴다
-    row.classList.toggle('is-tall', innerWidth >= 960 && cards.length > 2);
+  const sync = () => { // 여러 장이 나란히 서면 사진을 위로 올리고, 다 보이면 넘길 것이 없으니 점과 버튼을 숨긴다
+    row.classList.toggle('is-tall', innerWidth >= 720);
     box.classList.toggle('is-still', row.scrollWidth - row.clientWidth < 8);
     const view = row.getBoundingClientRect();
     [...row.children].forEach((card, i) => { const at = card.getBoundingClientRect(), middle = at.left + at.width / 2; dots[i].classList.toggle('is-on', middle > view.left && middle < view.right); });

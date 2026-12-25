@@ -28,6 +28,12 @@ assert.equal(kind('오늘 급식 뭐야?'), 'meal');
 assert.equal(kind('내일 석식 메뉴'), 'meal');
 assert.equal(kind('금요일 시간표 알려줘'), 'timetable');
 assert.equal(kind('3교시 뭐야'), 'timetable');
+// 학교 자료를 묻는 게 아닌 시간표·급식 질문은 규칙이 가로채지 않는다
+for (const q of ['수능 시간표 알려줘', '공부 시간표 짜는 법', '중간고사 시간표 언제 나와', '급식 알림 어떻게 켜?', '점심시간에 공부하는 방법']) assert.equal(kind(q), null, q);
+assert.equal(kind('내일 급식 어떻게 돼?'), 'meal');
+assert.equal(ymd(A.dayFrom('1월 5일 시간표', new Date(2026, 11, 25))), '2027-1-5');
+assert.equal(ymd(A.dayFrom('12월 24일 급식', new Date(2027, 0, 3))), '2026-12-24');
+assert.match(A.rankReply({ rank: 10, total: 96 }), /5등급제\(2025년 고1부터\): \*\*1등급/);
 assert.deepEqual(plain(A.intent('200명 중에 15등이면 몇 등급이야?', now)), { kind: 'rank', total: 200, rank: 15, tie: 1 });
 assert.deepEqual(plain(A.intent('15등인데 수강자 수는 180명이야', now)), { kind: 'rank', rank: 15, total: 180, tie: 1 });
 assert.deepEqual(plain(A.intent('석차 12/250 등급?', now)), { kind: 'rank', rank: 12, total: 250, tie: 1 });

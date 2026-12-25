@@ -3,7 +3,7 @@
 // 엔진(assistant-core.js)·계산(calc-core.js)·지식(assistant/kb.json)은 패널을 처음 열 때만 불러온다.
 (function () {
   if (location.pathname.startsWith('/admin')) return;
-  const V = '20261211';
+  const V = '20261226b';
   const API = window.SITE_API || 'https://seongjeok-feedback-api.smilepea.workers.dev';
   const STORE = 'assistChat';
   const SUGGEST = ['200명 중 15등이면 몇 등급?', '5등급제 등급 비율 알려줘', '내일 급식 뭐야?', '기말에서 몇 점 받아야 A야?'];
@@ -222,7 +222,8 @@
       }
       const info = window.loadNeisClass?.() || {};
       if (!info.grade || !info.classNum) return { text: `시간표를 보려면 학년과 반이 필요해요. [오늘의 시간표](/todayclass/)에서 한 번 입력해 두면 다음부터 바로 알려 드릴게요.` };
-      const { periods } = await window.fetchNeisTimetable(school, window.neisYmd(it.date), info.grade, info.classNum, info.department);
+      const { periods, departments } = await window.fetchNeisTimetable(school, window.neisYmd(it.date), info.grade, info.classNum, info.department);
+      if (departments?.length) return { text: `**${school.schoolName}**는 학과마다 시간표가 달라요. [오늘의 시간표](/todayclass/)에서 학과를 한 번 골라 두면 다음부터 바로 알려 드릴게요.` };
       const which = Number((q.match(/(\d)\s*교시/) || [])[1]);
       const shown = which ? periods.filter(p => p.period === which) : periods;
       if (!shown.length) return { text: `${label} ${info.grade}학년 ${info.classNum}반 시간표가 없어요. 주말·방학이거나 학교가 아직 올리지 않았을 수 있어요.`, sources: [{ t: '오늘의 시간표', u: '/todayclass/' }] };

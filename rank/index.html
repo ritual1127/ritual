@@ -20,9 +20,9 @@
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../icon-192.png?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20261226">
-  <script src="../site-nav.js?v=20261224"></script>
-  <script src="../assistant.js?v=20261211" defer></script>
+  <link rel="stylesheet" href="../styles.css?v=20261226b">
+  <script src="../site-nav.js?v=20261226b"></script>
+  <script src="../assistant.js?v=20261226b" defer></script>
 </head>
 <body data-app="rank">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -57,15 +57,16 @@
     <nav class="tool-seg" aria-label="같은 종류 도구" style="--n:6"><a href="/">수행·지필</a><a href="/target-score/">목표점수</a><a href="/rank/" aria-current="page">내신등급</a><a href="/suneung/">수능</a><a href="/gpa/">학점</a><a href="/gpa-converter/">GPA 환산</a></nav>
     <script src="../season.js?v=20261211b"></script>
 
-    <script src="../calc-core.js?v=20261224"></script>
+    <script src="../calc-core.js?v=20261226b"></script>
     <div class="calc">
       <form class="input-stack" id="rankForm" novalidate>
         <section class="card step" aria-labelledby="systemTitle">
           <div class="card-head"><div><h2 id="systemTitle">등급제</h2></div></div>
           <div class="seg" role="group" aria-label="등급제">
-            <button type="button" data-system="9" aria-pressed="true">9등급제</button>
-            <button type="button" data-system="5" aria-pressed="false">5등급제</button>
+            <button type="button" data-system="9" aria-pressed="false">9등급제</button>
+            <button type="button" data-system="5" aria-pressed="true">5등급제</button>
           </div>
+          <p class="field-hint mt">2025년부터 고1이 된 학생은 5등급제예요.</p>
         </section>
 
         <section class="card step" aria-labelledby="subjectTitle">
@@ -75,7 +76,7 @@
         </section>
 
         <section class="card ref-card" aria-labelledby="cutTitle">
-          <div class="card-head"><div><h2 id="cutTitle">9등급제 등급 구간</h2></div></div>
+          <div class="card-head"><div><h2 id="cutTitle">5등급제 등급 구간</h2></div></div>
           <div class="chip-grid" id="cutGrid"></div>
           <p class="field-hint mt">석차백분율 = (석차 + (동점자 수 − 1) ÷ 2) ÷ 수강자 수 × 100</p>
         </section>
@@ -103,7 +104,7 @@
       </section>
     </div>
 
-    <script src="../partner.js?v=20261226"></script>
+    <script src="../partner.js?v=20261226b"></script>
     <section class="note" aria-labelledby="howTitle">
       <h2 id="howTitle">석차백분율과 내신등급 계산법</h2>
       <p>동점자가 있으면 중간석차를 사용합니다. 중간석차는 <strong>석차 + (동점자 수 − 1) ÷ 2</strong>, 석차백분율은 중간석차 ÷ 수강자 수 × 100입니다. 과목 평균은 단순 평균이 아니라 각 등급에 단위수를 곱한 가중평균으로 계산합니다.</p>
@@ -112,7 +113,7 @@
       <p>이 계산기는 선택한 구간표에 따라 참고 결과를 보여 줍니다. 교육과정·입학전형 적용 시점과 학교 성적 처리 규정은 반드시 공식 안내를 확인하세요. 등급별 구간은 <a href="/blog/five-grade-system/">내신 5등급제 구간</a>과 <a href="/blog/nine-grade-system/">내신 9등급제 경계표</a>에서, 두 제도의 등급이 어디서 겹치는지는 <a href="/blog/five-vs-nine-grade/">5등급제·9등급제 비교와 백분율 대응표</a>에서 볼 수 있습니다.</p>
       <details class="faq"><summary>석차와 동점자 입력에는 어떤 제한이 있나요?</summary><p>석차 + 동점자 수 − 1이 수강자 수를 넘을 수 없습니다. 동점자 수는 나를 포함한 인원이라 동점자가 없으면 1을 넣습니다.</p></details>
       <details class="faq"><summary>단위수를 비우면 어떻게 되나요?</summary><p>계산 편의를 위해 1로 처리합니다. 정확한 가중평균에는 실제 단위수를 입력하세요.</p></details>
-      <details class="faq"><summary>석차백분율이 등급 경계와 같으면 어느 등급인가요?</summary><p>경계값까지 그 등급입니다. 9등급제에서 석차백분율 4.00%는 1등급이고, 4%를 조금이라도 넘으면 2등급입니다. 5등급제에서는 10.00%까지 1등급입니다.</p></details>
+      <details class="faq"><summary>석차백분율이 등급 경계와 같으면 어느 등급인가요?</summary><p>경계값까지 그 등급입니다. 등급별 인원은 수강자 수에 누적 비율을 곱해 반올림하므로, 96명이 듣는 과목이면 5등급제 1등급은 9.6명이 아니라 10명입니다. 그래서 10등은 10.42%여도 1등급입니다. 동점자가 두 등급에 걸칠 때는 중간석차백분율로 정해 5등급제는 10.00%까지, 9등급제는 4.00%까지 1등급입니다.</p></details>
       <a class="more-link" href="/blog/rank-percentile/">석차백분율 계산 순서 자세히 보기</a>
     </section>
   </main>
@@ -156,8 +157,8 @@
         try { saved = JSON.parse(localStorage.getItem('rankRows') || '[]'); } catch {}
         const rows = Array.isArray(saved) ? saved.filter(row => row && typeof row === 'object').slice(0, 30)
           .map(row => ({ name: text(row.name), unit: text(row.unit), total: text(row.total), rank: text(row.rank), tie: text(row.tie) || '1' })) : [];
-        let system = 9;
-        try { system = localStorage.getItem('rankSystem') === '5' ? 5 : 9; } catch {}
+        let system = 5;
+        try { system = localStorage.getItem('rankSystem') === '9' ? 9 : 5; } catch {}
         return { rows: rows.length ? rows : defaultRows(), system };
       }
       let { rows, system } = load();
@@ -229,10 +230,10 @@
           if (status === 'invalid') invalid++;
           if (status !== 'ok') return;
           const pct = rankPercentile(parsed.rank, parsed.tie, parsed.total);
-          const grade = rankGrade(pct, system);
+          const grade = classGrade(parsed, system);
           chip.dataset.grade = rankTier(grade, system);
           chip.textContent = `${formatNumber(pct)}% · ${grade}등급`;
-          results.push({ name: row.name.trim() || `과목 ${index + 1}`, unit: parsed.unit > 0 ? parsed.unit : 1, pct, grade });
+          results.push({ name: row.name.trim() || `과목 ${index + 1}`, unit: parsed.unit > 0 ? parsed.unit : 1, pct, grade, total: parsed.total });
         });
 
         $('resultTableWrap').hidden = !results.length;
@@ -255,9 +256,13 @@
           tr.append(...cells, gradeCell);
           return tr;
         }));
+        // 백분율은 넘었는데 인원 반올림으로 윗등급이 된 과목은 이유를 적어 준다.
+        const rounded = results.find(r => r.grade < rankGrade(r.pct, system));
         show('done', {
           value: fixedNumber(avg),
-          note: invalid ? `석차 입력이 잘못된 과목 ${invalid}개는 빼고 계산했어요.` : '과목별 등급에 단위수를 곱해 평균을 냈어요.',
+          note: invalid ? `석차 입력이 잘못된 과목 ${invalid}개는 빼고 계산했어요.`
+            : rounded ? `등급 인원은 반올림해요. ${formatNumber(rounded.total)}명이면 ${rounded.grade}등급은 ${rankPlaces(rounded.total, system)[rounded.grade - 1]}등까지예요.`
+            : '과목별 등급에 단위수를 곱해 평균을 냈어요.',
           meta: `단위수 합 ${formatNumber(units)} · 과목 ${results.length}개 · ${system}등급제`,
           mini: `${fixedNumber(avg)}등급`
         });
@@ -302,7 +307,8 @@
         rows = defaultRows();
         renderRows();
         update();
-        showToast('입력을 초기화했어요', { action: '되돌리기', onAction: () => { rows = JSON.parse(before); renderRows(); update(); } });
+        // 이미 빈 화면에서 또 누르면 앞의 되돌리기를 그대로 둔다(빈 화면으로 되돌리는 알림이 덮어쓰면 입력을 잃는다)
+        if (before !== JSON.stringify(defaultRows())) showToast('입력을 초기화했어요', { action: '되돌리기', onAction: () => { rows = JSON.parse(before); renderRows(); update(); } });
       });
 
       renderRows();

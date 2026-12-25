@@ -19,9 +19,11 @@ function fixedNumber(value, digits = 2) {
 
 function formatNumber(value, digits = 2) { return String(Number(fixedNumber(value, digits))); }
 
-function gradeFor(score) { return GRADE_CUTS.find(([, min]) => score >= min)[0]; }
+// 환산 점수 합계는 소수 둘째 자리까지 쓴다(학업성적관리 시행지침). 화면에 보이는 숫자와 등급이 어긋나지 않는다.
+function gradeFor(score) { return GRADE_CUTS.find(([, min]) => Number(fixedNumber(score)) >= min)[0]; }
 
 function nextGradeGap(score) {
+  score = Number(fixedNumber(score));
   const index = GRADE_CUTS.findIndex(([, min]) => score >= min);
   if (index === 0) return null;
   const [grade, min] = GRADE_CUTS[index - 1];
@@ -61,6 +63,14 @@ function rankPercentile(rank, tie, total) { return roundFloat((rank + (tie - 1) 
 function rankGrade(percentile, system) {
   const index = RANK_CUTS[system].findIndex(max => percentile <= max);
   return (index === -1 ? RANK_CUTS[system].length - 1 : index) + 1;
+}
+
+// 등급별 인원은 수강자 수 × 누적 비율을 반올림한 수다(교육부 학교생활기록부 기재요령). 동점자가 두 등급에 걸칠 때만 중간석차백분율로 가른다.
+function rankPlaces(total, system) { return RANK_CUTS[system].map(cut => Math.round(roundFloat(total * cut / 100))); }
+
+function classGrade({ rank, tie, total }, system) {
+  const places = rankPlaces(total, system), at = place => places.findIndex(last => place <= last) + 1;
+  return at(rank) === at(rank + tie - 1) ? at(rank) : rankGrade(rankPercentile(rank, tie, total), system);
 }
 
 function rankTier(grade, system) { return RANK_TIERS[system][grade - 1]; }

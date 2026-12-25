@@ -50,7 +50,7 @@ const QUICK_CALC = `      <section class="card quick-calc result-card" id="quick
         <p class="quick-note" aria-live="polite">점수와 반영비율을 넣으면 바로 계산돼요.</p>
         <a class="more-link" href="/">평가가 더 많으면 전체 계산기로</a>
       </section>
-      <script src="../../calc-core.js?v=20261224" defer></script>
+      <script src="../../calc-core.js?v=20261226b" defer></script>
       <script>
         addEventListener('DOMContentLoaded', () => {
           const box = document.getElementById('quickCalc');
@@ -149,7 +149,7 @@ const guides = [
     cta: '/rank/', ctaText: '9등급제로 계산하기',
     related: [['/blog/five-vs-nine-grade/','5등급제·9등급제 비교와 대응표'], ['/blog/five-grade-system/','내신 5등급제 구간'], ['/blog/rank-percentile/','석차백분율 구하는 법']],
     sources: [[null, '시·도교육청 고등학교 학업성적관리 시행지침(석차등급 산출 기준)']],
-    faqs: [['상위 4%는 모두 1등급인가요?','이 계산 기준에서는 중간석차 백분율이 4% 이하인 구간을 1등급으로 봅니다.'], ['등급 경계에서 반올림하나요?','임의로 먼저 반올림하지 말고 계산된 백분율과 학교의 공식 처리 기준을 확인하세요.']]
+    faqs: [['상위 4%는 모두 1등급인가요?','이 계산 기준에서는 중간석차 백분율이 4% 이하인 구간을 1등급으로 봅니다.'], ['등급 경계에서 반올림하나요?','등급별 누적 인원을 반올림합니다. 수강자가 130명이면 4%는 5.2명이므로 5등까지 1등급입니다. 동점자가 두 등급에 걸칠 때만 중간석차 백분율을 구간표와 비교하며, 이 백분율은 먼저 반올림하지 않습니다.']]
   },
   {
     slug: 'five-vs-nine-grade',
@@ -183,7 +183,7 @@ const guides = [
       ['예시 1: 동점자가 없을 때', '120명 중 12등이라면 12÷120×100 = <strong>10%</strong>입니다. 즉 수강자 중 상위 10% 지점입니다.'],
       ['예시 2: 동점자 4명일 때', '150명 중 20등이고 같은 석차가 4명이면 중간석차는 20 + (4−1)÷2 = 21.5등입니다. 21.5÷150×100 = 약 <strong>14.33%</strong>입니다.'],
       ['순위를 잘못 넣지 마세요', '1등부터 시작하는 석차를 입력해야 합니다. 등수와 동점자 수를 더해 차지하는 마지막 자리가 수강자 수를 넘으면 입력이 불가능한 조합입니다.'],
-      ['백분율 다음에 등급 구간 확인', '백분율을 구한 뒤 자신에게 적용되는 5등급 또는 9등급 누적 경계와 비교합니다. 예시 1의 10%는 9등급제에서 4% 초과 11% 이하 구간이라 <strong>2등급</strong>, 5등급제에서는 10% 이하 구간이라 <strong>1등급</strong>입니다. 백분율이 경계값과 같으면 그 등급에 들어갑니다. 교육과정이나 과목별 적용 기준을 모르면 학교 안내가 우선입니다.']
+      ['백분율 다음에 등급 구간 확인', '백분율을 구한 뒤 자신에게 적용되는 5등급 또는 9등급 누적 경계와 비교합니다. 예시 1의 10%는 9등급제에서 4% 초과 11% 이하 구간이라 <strong>2등급</strong>, 5등급제에서는 10% 이하 구간이라 <strong>1등급</strong>입니다. 백분율이 경계값과 같으면 그 등급에 들어갑니다. 등급별 인원은 수강자 수에 누적 비율을 곱해 반올림하므로, 96명 중 10등은 10.42%여도 5등급제 1등급(9.6명을 반올림한 10명)입니다. 교육과정이나 과목별 적용 기준을 모르면 학교 안내가 우선입니다.']
     ],
     cta: '/rank/', ctaText: '석차백분율 계산하기',
     related: [['/blog/tied-rank/','동석차 중간석차 공식'], ['/blog/nine-grade-system/','9등급제 경계표']],
@@ -468,9 +468,9 @@ function render(g) {
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../../icon-192.png?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../../styles.css?v=20261224c">
-  <script src="../../site-nav.js?v=20261224"></script>
-  <script src="../../assistant.js?v=20261211" defer></script>
+  <link rel="stylesheet" href="../../styles.css?v=20261226b">
+  <script src="../../site-nav.js?v=20261226b"></script>
+  <script src="../../assistant.js?v=20261226b" defer></script>
   <script type="application/ld+json">${schema}</script>
   <script type="application/ld+json">${crumbs}</script>
 </head>
