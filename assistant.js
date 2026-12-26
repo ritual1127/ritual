@@ -205,37 +205,39 @@
     if (it.kind === 'hello') return { text: '안녕하세요! 궁금한 성적 계산이나 학교생활 질문을 편하게 적어 주세요.' };
     if (it.kind === 'thanks') return { text: '도움이 됐다니 다행이에요. 더 궁금한 게 있으면 언제든 물어보세요!' };
     if (it.kind === 'contact') return { text: '불편한 점이나 제안은 문의하기로 보내 주세요. 위쪽 **문의하기** 탭을 누르면 바로 쓸 수 있어요.', contact: true };
-    if (it.kind === 'meal' || it.kind === 'timetable') {
-      await neis();
-      const school = window.loadNeisSchool?.();
-      const label = window.neisDateLabel(it.date);
-      if (!school) {
-        const place = it.kind === 'meal' ? '/todayfood/' : '/todayclass/';
-        return { text: `먼저 학교를 골라 주세요. [${PLACES[place]}](${place})에서 학교를 한 번 검색해 두면 다음부터 여기서 바로 알려 드릴게요.` };
-      }
-      if (it.kind === 'meal') {
-        const { slots } = await window.fetchNeisMeal(school, window.neisYmd(it.date));
-        const want = /조식|아침/.test(q) ? '1' : /석식|저녁/.test(q) ? '3' : /중식|점심/.test(q) ? '2' : null;
-        const shown = want ? slots.filter(s => s.code === want) : slots;
-        if (!shown.length) return { text: `**${school.schoolName}** ${label}에는 ${want ? '해당 ' : ''}급식 정보가 없어요. 방학·주말이거나 학교가 아직 올리지 않았을 수 있어요.`, sources: [{ t: '오늘의 급식', u: '/todayfood/' }] };
-        return { text: `**${school.schoolName} ${label} 급식**\n${shown.map(s => `- ${s.label}: ${s.items.join(', ')}`).join('\n')}`, sources: [{ t: '오늘의 급식', u: '/todayfood/' }] };
-      }
-      const info = window.loadNeisClass?.() || {};
-      if (!info.grade || !info.classNum) return { text: `시간표를 보려면 학년과 반이 필요해요. [오늘의 시간표](/todayclass/)에서 한 번 입력해 두면 다음부터 바로 알려 드릴게요.` };
-      const { periods, departments } = await window.fetchNeisTimetable(school, window.neisYmd(it.date), info.grade, info.classNum, info.department);
-      if (departments?.length) return { text: `**${school.schoolName}**는 학과마다 시간표가 달라요. [오늘의 시간표](/todayclass/)에서 학과를 한 번 골라 두면 다음부터 바로 알려 드릴게요.` };
-      const which = Number((q.match(/(\d)\s*교시/) || [])[1]);
-      const shown = which ? periods.filter(p => p.period === which) : periods;
-      if (!shown.length) return { text: `${label} ${info.grade}학년 ${info.classNum}반 시간표가 없어요. 주말·방학이거나 학교가 아직 올리지 않았을 수 있어요.`, sources: [{ t: '오늘의 시간표', u: '/todayclass/' }] };
-      return { text: `**${label} ${info.grade}학년 ${info.classNum}반 시간표**\n${shown.map(p => `- ${p.period}교시 ${p.subject}`).join('\n')}`, sources: [{ t: '오늘의 시간표', u: '/todayclass/' }] };
-    }
+    // 답에 고른 학교나 학년·반이 들어간다. 이런 답(mine)은 통계에도, 다음 질문의 앞 대화에도 넣지 않는다(개인정보처리방침)
+    if (it.kind === 'meal' || it.kind === 'timetable') return { ...await schoolAnswer(it, q), mine: true };
     return null;
+  }
+  async function schoolAnswer(it, q) {
+    await neis();
+    const school = window.loadNeisSchool?.();
+    const label = window.neisDateLabel(it.date);
+    if (!school) {
+      const place = it.kind === 'meal' ? '/todayfood/' : '/todayclass/';
+      return { text: `먼저 학교를 골라 주세요. [${PLACES[place]}](${place})에서 학교를 한 번 검색해 두면 다음부터 여기서 바로 알려 드릴게요.` };
+    }
+    if (it.kind === 'meal') {
+      const { slots } = await window.fetchNeisMeal(school, window.neisYmd(it.date));
+      const want = /조식|아침/.test(q) ? '1' : /석식|저녁/.test(q) ? '3' : /중식|점심/.test(q) ? '2' : null;
+      const shown = want ? slots.filter(s => s.code === want) : slots;
+      if (!shown.length) return { text: `**${school.schoolName}** ${label}에는 ${want ? '해당 ' : ''}급식 정보가 없어요. 방학·주말이거나 학교가 아직 올리지 않았을 수 있어요.`, sources: [{ t: '오늘의 급식', u: '/todayfood/' }] };
+      return { text: `**${school.schoolName} ${label} 급식**\n${shown.map(s => `- ${s.label}: ${s.items.join(', ')}`).join('\n')}`, sources: [{ t: '오늘의 급식', u: '/todayfood/' }] };
+    }
+    const info = window.loadNeisClass?.() || {};
+    if (!info.grade || !info.classNum) return { text: `시간표를 보려면 학년과 반이 필요해요. [오늘의 시간표](/todayclass/)에서 한 번 입력해 두면 다음부터 바로 알려 드릴게요.` };
+    const { periods, departments } = await window.fetchNeisTimetable(school, window.neisYmd(it.date), info.grade, info.classNum, info.department);
+    if (departments?.length) return { text: `**${school.schoolName}**는 학과마다 시간표가 달라요. [오늘의 시간표](/todayclass/)에서 학과를 한 번 골라 두면 다음부터 바로 알려 드릴게요.` };
+    const which = Number((q.match(/(\d)\s*교시/) || [])[1]);
+    const shown = which ? periods.filter(p => p.period === which) : periods;
+    if (!shown.length) return { text: `${label} ${info.grade}학년 ${info.classNum}반 시간표가 없어요. 주말·방학이거나 학교가 아직 올리지 않았을 수 있어요.`, sources: [{ t: '오늘의 시간표', u: '/todayclass/' }] };
+    return { text: `**${label} ${info.grade}학년 ${info.classNum}반 시간표**\n${shown.map(p => `- ${p.period}교시 ${p.subject}`).join('\n')}`, sources: [{ t: '오늘의 시간표', u: '/todayclass/' }] };
   }
 
   // ── ③ 서버 AI(스트리밍) ──
   async function askServer(A, index, q, results) {
     controller = new AbortController();
-    const history = messages.slice(0, -1).slice(-6).filter(m => m.text).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }));
+    const history = messages.slice(0, -1).slice(-6).filter(m => m.text).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.mine ? '(고른 학교의 급식이나 시간표를 화면에 보여 줬어요.)' : m.text }));
     const body = JSON.stringify({ q, history, ctx: A.contextOf(results), weak: A.isWeak(results, q), path: location.pathname });
     const row = make('div', 'assist-msg is-bot is-new');
     const bodyEl = make('div', 'assist-bubble');
@@ -313,9 +315,9 @@
       if (!skipLocal) {
         const rule = await ruleAnswer(A, q).catch(() => null);
         if (rule) {
-          push({ role: 'bot', text: rule.text, route: 'rule', sources: rule.sources || [] });
+          push({ role: 'bot', text: rule.text, route: 'rule', sources: rule.sources || [], mine: rule.mine });
           if (rule.contact) setTimeout(() => switchView('contact'), 900);
-          logLocal(q, 'rule', rule.text);
+          logLocal(q, 'rule', rule.mine ? '' : rule.text);
           return;
         }
         const hit = A.matchFaq(index, results, q);

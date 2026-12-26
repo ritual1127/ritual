@@ -3,14 +3,17 @@ const NEIS_BASE = 'https://meister-calendar-neis-proxy.smilepea.workers.dev';
 const NEIS_TIMETABLE_PATH = { ELEMENTARY: 'elsTimetable', MIDDLE: 'misTimetable', HIGH: 'hisTimetable' };
 const MEAL_LABELS = { '1': '조식', '2': '중식', '3': '석식' };
 
-function loadNeisSchool() { return JSON.parse(localStorage.getItem('neisSchool') || 'null'); }
+// 저장값이 깨졌거나 모양이 다르면 없는 것으로 본다. 망가진 값 하나 때문에 화면이 멈추지 않게 한다
+const readSaved = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const isSchool = s => /^[A-Z]\d{2}$/.test(s?.officeCode) && /^\d{5,10}$/.test(s?.schoolCode) && typeof s.schoolName === 'string' && s.schoolName.length <= 60;
+function loadNeisSchool() { const saved = readSaved('neisSchool'); return isSchool(saved) ? saved : null; }
 function saveNeisSchool(school) {
   // 학과 이름은 그 학교 것이라 다른 학교에 남기지 않는다.
   if (loadNeisSchool()?.schoolCode !== school.schoolCode) saveNeisClass({ ...loadNeisClass(), department: '' });
   localStorage.setItem('neisSchool', JSON.stringify(school));
 }
 function clearNeisSchool() { localStorage.removeItem('neisSchool'); }
-function loadNeisClass() { return JSON.parse(localStorage.getItem('neisClass') || '{}'); }
+function loadNeisClass() { return Object(readSaved('neisClass')); }
 function saveNeisClass(info) { localStorage.setItem('neisClass', JSON.stringify(info)); }
 
 // 학교 종류 이름: 초등학교, 중학교, 고등학교 말고도 '각종학교(중)', '방송통신중학교'가 있다.
@@ -131,8 +134,8 @@ function mondayOf(date) {
 // URL 쿼리(?o=&s=&n=&k=)로 전달된 학교 정보를 읽는다. 공유 링크로 바로 들어왔을 때 검색을 건너뛰기 위함.
 function schoolFromQuery() {
   const p = new URLSearchParams(location.search);
-  if (!p.get('o') || !p.get('s') || !p.get('n')) return null;
-  return { officeCode: p.get('o'), schoolCode: p.get('s'), schoolName: p.get('n'), kind: p.get('k') || 'HIGH' };
+  const school = { officeCode: p.get('o'), schoolCode: p.get('s'), schoolName: p.get('n'), kind: Object.hasOwn(NEIS_TIMETABLE_PATH, p.get('k')) ? p.get('k') : 'HIGH' };
+  return isSchool(school) ? school : null;
 }
 
 // 현재 학교를 다른 사람에게 공유할 수 있는 링크로 만든다.
@@ -148,9 +151,10 @@ async function copyText(text) {
 // 학교 검색/선택 UI를 컨테이너에 렌더링한다. 학교가 정해지면 onReady(school), 검색 화면이면 onReady(null)을 부른다.
 // 외부(API·저장소) 값은 모두 textContent로만 넣는다.
 function renderSchoolPicker(container, onReady) {
-  const fromQuery = schoolFromQuery();
-  if (fromQuery) saveNeisSchool(fromQuery);
-  const school = fromQuery || loadNeisSchool();
+  // 공유받은 링크의 학교는 이번에만 보여 준다. 골라 둔 학교가 없을 때만 저장하고, 있으면 그대로 둔다
+  const fromQuery = schoolFromQuery(), mine = loadNeisSchool(), guest = Boolean(fromQuery && mine && mine.schoolCode !== fromQuery.schoolCode);
+  if (fromQuery && !mine) saveNeisSchool(fromQuery);
+  const school = fromQuery || mine;
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -164,17 +168,17 @@ function renderSchoolPicker(container, onReady) {
     info.append(el('strong', '', school.schoolName), el('span', 'school-meta', school.officeName || ''));
     const actions = el('div', 'school-actions');
     const share = el('button', 'btn-ghost btn-sm', '링크 공유');
-    const change = el('button', 'btn-ghost btn-sm', '학교 변경');
+    const change = el('button', 'btn-ghost btn-sm', guest ? '내 학교 보기' : '학교 변경');
     share.type = change.type = 'button';
     share.onclick = async () => {
       share.textContent = (await copyText(schoolShareUrl(school))) ? '복사됐어요' : '복사 실패';
       setTimeout(() => { share.textContent = '링크 공유'; }, 1500);
     };
     change.onclick = () => {
-      clearNeisSchool();
+      if (!guest) clearNeisSchool();
       history.replaceState(null, '', location.pathname);
       renderSchoolPicker(container, onReady);
-      container.querySelector('input')?.focus();
+      container.querySelector('input, button')?.focus();
     };
     actions.append(share, change);
     card.append(info, actions);

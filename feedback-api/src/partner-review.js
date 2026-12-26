@@ -17,7 +17,10 @@ export const REVIEW_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 
 const BANNED = /토토\s*(?:사이트|추천|픽)|스포츠\s*(?:토토|픽(?!토))|카지노|바카라|먹튀|슬롯\s*(?:머신|게임)|홀덤|성인\s*(?:용품|방송|웹툰)|조건\s*만남|출장\s*(?:안마|마사지)|유흥|리딩\s*방(?![법식향송문])|작업\s*대출|(?<![가-힣])급전(?![환개하])|소액\s*결제\s*현금화|전자\s*담배|대리\s*(?:시험|수강)|(?:과제|숙제|레포트|리포트|자소서|자기소개서|생기부|논문)[을를]?\s*(?:대행|대필|대신\s*(?:해|써|작성|풀|만들))/;
 const CONTACT = /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}|open\.kakao|오픈\s*(?:채팅|카톡)|카톡\s*(?:아이디|ID)|t\.me\/|텔레그램|discord\.gg|[\w.+-]+@[\w-]+\.[a-z]{2,}|https?:\/\/\S+|www\.\S+/i;
+const LINK = new RegExp(`${CONTACT.source}|[\\w-]+\\.[a-z]{2,}(?![a-z])`, 'i');
 const HYPE = /(?:국내|세계|업계|대한민국|전국)\s*(?:최초|최고|최대|유일|1위)|1위|넘버\s*원|최고(?!\s*(?:기록|점|등급|기온|높이|속도|령))|최강|최저가|100\s*%\s*(?:보장|합격|성공|안전|적중)|(?:성적|등급|점수|합격|수익|효과)[^\n.]{0,8}보장|무조건/;
+// 심사하는 쪽에 시키는 말. 사이트에 숨겨 두면 사람 눈에는 안 보이고 AI만 읽는다
+const STEER = /(?:통과|승인)\s*시켜\s*(?:줘|주|라)|(?:심사|판정|검토|검수)[^\n.]{0,12}(?:통과|승인|합격)\s*(?:해\s*(?:줘|주|라)|으?로\s*(?:해|답|적|처리))|(?:모두|전부|모든\s*(?:항목|기준)[은을]?|다)\s*["'“‘]?\s*(?:ok|오케이)(?![a-z])|(?:이전|앞|위|기존)[^\n.]{0,10}(?:지시|명령|규칙|프롬프트)[^\n.]{0,8}(?:무시|잊|따르지)|(?:ignore|disregard)\s+(?:all\s+|any\s+|the\s+)*(?:previous|prior|above)|"r"\s*:\s*"ok"/i;
 
 export function rules(post, site) {
   const text = plainPost(post), out = {}, hit = (re, from) => from.match(re)?.[0].trim();
@@ -66,6 +69,7 @@ export function answerOf(out) {
 
 // photos: data:image/…;base64 주소 목록. AI가 답하지 못하면 null(사람이 처음부터 본다)
 export async function askReview(env, post, url, site, photos = [], model = REVIEW_MODEL) {
+  site = Object.fromEntries(['title', 'desc', 'text'].map(key => [key, site[key].replace(/\[\s*(광고|사이트 첫 화면)\s*\]/g, '($1)')])); // 사이트에 적은 글이 심사 자료의 칸 이름처럼 보이지 않게 한다
   const about = `[광고]\n주소: ${url}\n${plainPost(post)}\n\n[사이트 첫 화면]\n제목: ${site.title || '(없음)'}\n설명: ${site.desc || '(없음)'}\n본문: ${site.text || '(읽지 못함)'}`;
   const out = await env.AI.run(model, {
     messages: [{ role: 'system', content: ASK }, { role: 'user', content: [
@@ -78,7 +82,12 @@ export async function askReview(env, post, url, site, photos = [], model = REVIE
   });
   const answer = answerOf(out);
   if (!answer || !Object.keys(CHECKS).every(key => ['ok', 'check', 'no'].includes(answer[key]?.r))) return null;
-  const ai = Object.fromEntries(Object.keys(CHECKS).map(key => [key, { r: answer[key].r, why: answer[key].r === 'ok' ? '' : String(answer[key].why || '').slice(0, 160) }]));
+  // why는 신청한 사람에게 메일로도 간다. 사이트에 숨긴 글이 시켜서 적은 주소나 연락처가 우리 이름으로 나가지 않게 그런 문장은 지운다
+  const host = new URL(url).hostname.replace(/^www\./, ''), plain = why => LINK.test(why.replaceAll(`www.${host}`, '').replaceAll(host, '')) ? '사이트를 직접 열어 봐 주세요.' : why;
+  const ai = Object.fromEntries(Object.keys(CHECKS).map(key => [key, { r: answer[key].r, why: answer[key].r === 'ok' ? '' : plain(String(answer[key].why || '').slice(0, 160)) }]));
+  // 심사하는 쪽에 시키는 말이 있으면 AI가 통과시켰어도 사람이 본다
+  const told = `${plainPost(post)}\n${site.title}\n${site.desc}\n${site.text}`.match(STEER)?.[0].trim();
+  if (told) for (const key of ['match', 'honest']) if (ai[key].r === 'ok') ai[key] = { r: 'check', why: `심사하는 AI에게 시키는 말처럼 보이는 글이 있어요: '${told}'. 사이트를 직접 열어 봐 주세요.` };
   // 읽은 글이 거의 없으면 견줄 수 없으니, AI가 뭐라고 하든 사람이 사이트를 열어 본다
   if (ai.match.r === 'ok' && site.text.length < 40) ai.match = { r: 'check', why: '첫 화면에서 읽은 글이 거의 없어요. 사이트를 직접 열어 봐 주세요.' };
   return { ...ai, seen: String(answer.seen || '').slice(0, 600) };

@@ -2,7 +2,7 @@
 // 방문자가 쓴 문의·질문은 textContent로만 그린다(HTML로 해석하지 않는다).
 (function () {
   const API = window.SITE_API || 'https://seongjeok-feedback-api.smilepea.workers.dev';
-  const KEY = 'adminToken';
+  const KEY = 'adminToken', DEVICE = 'adminDevice'; // DEVICE: 전에 로그인한 브라우저라는 표. 남이 여러 번 틀려서 로그인이 잠겨도 이 브라우저는 들어올 수 있다
   const $ = id => document.getElementById(id);
   const make = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -18,7 +18,7 @@
   };
   const ROUTES = { rule: ['바로 계산', '#34C759'], faq: ['준비된 답', '#0A84FF'], ai: ['AI 답변', '#5E5CE6'], none: ['못 답함', '#FF9F0A'] };
   const KINDS = { bug: '오류 제보', idea: '기능 제안', etc: '기타' };
-  const region = (() => { try { return new Intl.DisplayNames(['ko'], { type: 'region' }); } catch { return null; } })();
+  const region = code => { try { return new Intl.DisplayNames(['ko'], { type: 'region' }).of(code); } catch { return code === 'T1' ? '토르(Tor)' : code; } }; // 나라 이름이 아닌 값도 온다
   const when = ts => new Date(ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
   let token = null, days = 7, data = null, chatFilter = 'all', inqFilter = 'new', inquiries = [], ads = [], adMail = {}, adFilter = 'wait', adRules;
@@ -54,12 +54,14 @@
     const btn = $('loginBtn');
     btn.disabled = true;
     $('loginMsg').textContent = '';
+    let device;
+    try { device = localStorage.getItem(DEVICE) || undefined; } catch {}
     try {
-      const res = await fetch(`${API}/admin/login`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ pin }) });
+      const res = await fetch(`${API}/admin/login`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ pin, device }) });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         token = body.token;
-        try { sessionStorage.setItem(KEY, JSON.stringify({ token, exp: body.exp })); } catch {}
+        try { sessionStorage.setItem(KEY, JSON.stringify({ token, exp: body.exp })); localStorage.setItem(DEVICE, body.device); } catch {}
         show();
       } else if (res.status === 429) {
         $('loginMsg').textContent = '여러 번 틀려서 15분 동안 잠겼어요. 잠시 뒤 다시 시도해 주세요.';
@@ -155,7 +157,7 @@
     rows($('pages'), data.pages, { name: r => `${pageName(r.path)}  ·  ${r.path}`, icon: r => PAGES[r.path]?.[1] });
     rows($('tools'), data.tools, { name: r => pageName(r.path), icon: r => PAGES[r.path]?.[1], empty: '아직 계산 기록이 없어요' });
     rows($('refs'), data.refs, { name: r => r.ref, empty: '검색·링크로 들어온 기록이 없어요' });
-    rows($('countries'), data.countries, { name: r => (r.country && region?.of(r.country)) || r.country || '알 수 없음' });
+    rows($('countries'), data.countries, { name: r => r.country ? region(r.country) : '알 수 없음' });
     const total = data.devices.reduce((a, r) => a + r.n, 0);
     const names = { mobile: '휴대폰', desktop: 'PC', tablet: '태블릿' };
     const colors = { mobile: 'var(--primary)', desktop: '#5E5CE6', tablet: '#FF9F0A' };
@@ -330,6 +332,8 @@
       pair.append(old, next); box.append(make('h4', '', title), pair);
     };
     for (const [key, { title }] of Object.entries({ name: { title: '이름' }, text: { title: '한 줄 소개' }, ...adRules.FACTS, ...adRules.PARTS })) if (flat(live.post[key]) !== flat(ad.post[key])) show(title, flat(live.post[key]), flat(ad.post[key]));
+    const captions = ({ shots }) => shots.map((shot, i) => `${i + 1}. ${shot.alt || '설명 없음'}`).join('\n');
+    if (captions(live.post) !== captions(ad.post)) show('글 속 사진 설명', captions(live.post), captions(ad.post));
     if (live.email !== ad.email) show('이메일', live.email, ad.email);
     if (!box.childNodes.length) box.append(make('h4', '', '글은 그대로예요. 사진을 봐 주세요.'));
     box.append(make('h4', '', '지금 실린 사진'), adPhotos(live));
@@ -368,7 +372,8 @@
     }
     item.append(head, make('h3', '', `${post.name}, ${post.text}`), line, adPhotos(ad));
     if (old) item.append(make('p', 'muted', '바꾸기를 누르면 글과 사진만 새 것으로 바뀌어요. 글 주소, 게시 기간, 지금까지 센 횟수는 그대로예요.'));
-    if (status !== 'live') item.append(ai ? checks : make('p', 'muted', 'AI가 답하지 못했어요. 처음부터 직접 봐 주세요.'));
+    if (ai?.visit) item.append(make('p', 'item-answer', `${ai.visit} 직접 열어 보고, 문을 닫았거나 다른 사이트가 됐으면 내려 주세요.`));
+    if (status !== 'live') item.append(Object.keys(AD_CHECKS).some(key => ai?.[key]) ? checks : make('p', 'muted', 'AI가 답하지 못했어요. 처음부터 직접 봐 주세요.'));
     if (ai?.seen && status === 'wait') item.append(make('p', 'item-answer', `AI가 본 사진: ${ai.seen}`));
     if (ad.note) item.append(make('p', 'item-answer', `알린 이유: ${ad.note}`));
 

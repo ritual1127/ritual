@@ -101,6 +101,9 @@ export const CAMPUSES = {
   }
 };
 
+// POST로만 주는 학교는 Cloudflare 캐시에 남지 않는다. 읽은 결과를 10분 들고 있어 같은 화면을 거듭 받지 않는다
+const recent = new Map(), KEEP = 600_000;
+
 export async function handleCampusMeal(request, env, url) {
   const id = url.searchParams.get('u') || '';
   const date = url.searchParams.get('date') || '';
@@ -109,14 +112,21 @@ export async function handleCampusMeal(request, env, url) {
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && Math.abs(Date.parse(`${date}T12:00:00+09:00`) - Date.now()) < 40 * DAY;
   if (!campus || !valid) return json({ error: '학교나 날짜가 올바르지 않아요.' }, 400);
   if (!(await allowed(env.TRACK_RL, `campus:${ipOf(request)}`))) return json({ error: '잠시 후 다시 시도해 주세요.' }, 429);
-  let places;
-  try {
-    places = await campus.load(date);
-  } catch (error) {
-    console.error('campus', id, error?.message);
-    return json({ error: '학교 홈페이지에서 학식을 불러오지 못했어요.', link: campus.link(date) }, 502);
+  const key = `${id}|${date}`;
+  let hit = recent.get(key);
+  if (!(hit?.at > Date.now() - KEEP)) {
+    if (!(await allowed(env.CHAT_RL, `campus:${ipOf(request)}`))) return json({ error: '잠시 후 다시 시도해 주세요.' }, 429);
+    try {
+      hit = { at: Date.now(), places: await campus.load(date) };
+    } catch (error) {
+      console.error('campus', id, error?.message);
+      return json({ error: '학교 홈페이지에서 학식을 불러오지 못했어요.', link: campus.link(date) }, 502);
+    }
+    recent.delete(key);
+    recent.set(key, hit);
+    if (recent.size > 300) recent.delete(recent.keys().next().value);
   }
-  return new Response(JSON.stringify({ u: id, name: campus.name, date, link: campus.link(date), places }), {
+  return new Response(JSON.stringify({ u: id, name: campus.name, date, link: campus.link(date), places: hit.places }), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' }
   });
 }

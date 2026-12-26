@@ -1,7 +1,7 @@
 import { handleAdmin } from "./admin.js";
 import { handleCampusMeal } from "./campus.js";
 import { handleChat } from "./chat.js";
-import { DAY, corsHeaders } from "./lib.js";
+import { DAY, allowed, corsHeaders, ipOf, json, kstNow, quota, readJson } from "./lib.js";
 import { dailyPartner, handlePartner } from "./partner.js";
 import { handleContact, handleTrack } from "./track.js";
 
@@ -23,10 +23,9 @@ async function importVapidPrivateKey(env) {
   return crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
 }
 
-// RFC 8292 VAPID: 엔드포인트별로 서명한 JWT를 Authorization 헤더에 실어보낸다.
+// RFC 8292 VAPID: 알림 회사(origin)마다 서명한 JWT를 Authorization 헤더에 실어보낸다.
 // payload(알림 내용)를 안 보내는 빈 푸시라 암호화(aes128gcm) 관련 헤더는 필요 없다.
-async function buildVapidAuthHeader(endpoint, env) {
-  const aud = new URL(endpoint).origin;
+async function buildVapidAuthHeader(aud, env) {
   const header = { typ: "JWT", alg: "ES256" };
   const claims = {
     aud,
@@ -45,15 +44,56 @@ async function hashEndpoint(endpoint) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
 
-async function sendEmptyPush(subscription, env) {
-  const auth = await buildVapidAuthHeader(subscription.endpoint, env);
-  return fetch(subscription.endpoint, {
-    method: "POST",
-    headers: { Authorization: auth, TTL: "60" },
-  });
+// 알림을 보내 주는 곳은 브라우저 회사(구글·모질라·애플·마이크로소프트)뿐이다. 아무 주소나 받으면 매일 그 주소로 요청을 보내게 된다.
+const PUSH_HOST = /^(?:fcm\.googleapis\.com|jmt\d+\.google\.com|(?:[\w-]+\.)+(?:push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com))$/;
+function pushUrl(value) {
+  const url = typeof value === "string" && value.length <= 1000 && URL.canParse(value) ? new URL(value) : null;
+  return url?.protocol === "https:" && !url.port && PUSH_HOST.test(url.hostname) ? url.href : "";
 }
 
-// AI 도우미·문의·통계·관리자·대학 학식·광고(새 기능). 응답마다 CORS 헤더를 붙인다.
+// 급식 알림 켜기(/subscribe)와 끄기(/unsubscribe). 보낼 주소만 남기고 암호화 키는 버린다(내용 없는 알림이라 쓰지 않는다).
+async function handlePush(request, env, on) {
+  if (!(await allowed(env.CHAT_RL, `s:${ipOf(request)}`))) return json({ error: "잠시 뒤에 다시 눌러 주세요." }, 429);
+  const body = await readJson(request, 4000);
+  const endpoint = pushUrl(on ? body?.subscription?.endpoint : body?.endpoint);
+  if (!endpoint) return json({ error: "invalid endpoint" }, 400);
+  const key = await hashEndpoint(endpoint);
+  const known = await env.PUSH_KV.get(key);
+  if (on && !known) {
+    // 하루에 받는 수는 한 번에 보내 볼 수 있는 수(PUSH_MAX)보다 적게 둔다. 가짜 주소는 보내 본 날 지워지므로 쌓이지 않는다.
+    if (!(await quota(env, request, "push", { each: 20, total: 40 }))) return json({ error: "오늘은 알림을 더 등록할 수 없어요. 내일 다시 켜 주세요." }, 429);
+    await env.PUSH_KV.put(key, JSON.stringify({ endpoint }));
+  }
+  if (!on && known) await env.PUSH_KV.delete(key);
+  return json({ ok: true });
+}
+
+// 구독자에게 빈 푸시를 보낸다. 전에 잘 간 곳을 먼저, 그중에서도 먼저 켠 곳부터 보낸다(metadata.ok는 처음 잘 간 시각).
+// ponytail: 무료 Worker는 한 번에 바깥 요청을 50개까지만 보낸다. 구독자가 그만큼 늘면 크론을 나눈다
+const PUSH_MAX = 48;
+async function sendPushes(env) {
+  const { keys } = await env.PUSH_KV.list(), auth = {}, since = ({ metadata }) => metadata?.ok || Infinity;
+  const turn = keys.sort((a, b) => (since(a) > since(b)) - (since(a) < since(b))).slice(0, PUSH_MAX);
+  const send = async ({ name, metadata }) => {
+    const raw = await env.PUSH_KV.get(name);
+    const endpoint = pushUrl(raw && JSON.parse(raw).endpoint);
+    if (!endpoint) return env.PUSH_KV.delete(name);
+    const { origin } = new URL(endpoint);
+    const res = await fetch(endpoint, {
+      method: "POST", redirect: "manual", signal: AbortSignal.timeout(5000),
+      headers: { Authorization: await (auth[origin] ??= buildVapidAuthHeader(origin, env)), TTL: "60" },
+    });
+    await res.body?.cancel();
+    if (res.ok && !metadata?.ok) await env.PUSH_KV.put(name, JSON.stringify({ endpoint }), { metadata: { ok: Date.now() } });
+    // 구독이 끝났으면(404·410) 지운다. 한 번도 가지 않은 곳은 거절(4xx)만 받아도 지운다
+    const gone = [404, 410].includes(res.status) || (!metadata?.ok && res.status >= 400 && res.status < 500 && res.status !== 429);
+    if (gone) await env.PUSH_KV.delete(name);
+  };
+  // 바깥 연결은 한 번에 여섯 개까지라 여섯씩 보낸다. 답이 없는 곳은 5초만 기다린다
+  for (let i = 0; i < turn.length; i += 6) await Promise.allSettled(turn.slice(i, i + 6).map(send));
+}
+
+// 기능마다 맡은 파일로 보낸다. 응답마다 CORS 헤더를 붙인다.
 async function route(request, env, ctx, url) {
   if (url.pathname === "/campus-meal" && request.method === "GET") return handleCampusMeal(request, env, url);
   if (url.pathname === "/t" && request.method === "POST") return handleTrack(request, env, ctx);
@@ -61,6 +101,8 @@ async function route(request, env, ctx, url) {
   if (url.pathname === "/chat" && request.method === "POST") return handleChat(request, env, ctx);
   if (url.pathname === "/partner" || url.pathname.startsWith("/partner/")) return handlePartner(request, env, ctx, url);
   if (url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
+  if (url.pathname === "/subscribe" && request.method === "POST") return handlePush(request, env, true);
+  if (url.pathname === "/unsubscribe" && request.method === "POST") return handlePush(request, env, false);
   return null;
 }
 
@@ -72,6 +114,7 @@ async function pruneData(env) {
     env.DB.prepare("DELETE FROM chats WHERE ts < ?").bind(now - 90 * DAY),
     env.DB.prepare("DELETE FROM inquiries WHERE ts < ?").bind(now - 365 * DAY),
     env.DB.prepare("DELETE FROM login_fails WHERE ts < ?").bind(now - DAY),
+    env.DB.prepare("DELETE FROM meta WHERE k > 'day:' AND k < ?").bind(`day:${kstNow(now).day}`), // 지난날의 하루 한도
   ]);
 }
 
@@ -93,92 +136,9 @@ export default {
       console.error("route", url.pathname, error?.message);
       routed = new Response(JSON.stringify({ error: "잠시 후 다시 시도해 주세요." }), { status: 500, headers });
     }
-    if (routed) {
-      for (const [key, value] of Object.entries(corsHeaders(origin))) routed.headers.set(key, value);
-      return routed;
-    }
-
-    if (url.pathname === "/subscribe" && request.method === "POST") {
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return new Response(JSON.stringify({ error: "invalid body" }), { status: 400, headers });
-      }
-      const subscription = body.subscription;
-      if (!subscription || !subscription.endpoint) {
-        return new Response(JSON.stringify({ error: "invalid subscription" }), { status: 400, headers });
-      }
-      const key = await hashEndpoint(subscription.endpoint);
-      await env.PUSH_KV.put(key, JSON.stringify(subscription));
-      return new Response(JSON.stringify({ ok: true }), { headers });
-    }
-
-    if (url.pathname === "/unsubscribe" && request.method === "POST") {
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return new Response(JSON.stringify({ error: "invalid body" }), { status: 400, headers });
-      }
-      if (!body.endpoint) {
-        return new Response(JSON.stringify({ error: "invalid endpoint" }), { status: 400, headers });
-      }
-      const key = await hashEndpoint(body.endpoint);
-      await env.PUSH_KV.delete(key);
-      return new Response(JSON.stringify({ ok: true }), { headers });
-    }
-
-    if (url.pathname !== "/vote") {
-      return new Response(JSON.stringify({ error: "not found" }), { status: 404, headers });
-    }
-
-    if (request.method === "GET") {
-      const [likes, dislikes] = await Promise.all([
-        env.FEEDBACK_KV.get("likes"),
-        env.FEEDBACK_KV.get("dislikes"),
-      ]);
-      return new Response(
-        JSON.stringify({ likes: Number(likes) || 0, dislikes: Number(dislikes) || 0 }),
-        { headers }
-      );
-    }
-
-    if (request.method === "POST") {
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return new Response(JSON.stringify({ error: "invalid body" }), { status: 400, headers });
-      }
-
-      const { type, previous } = body;
-      if (type !== "like" && type !== "dislike") {
-        return new Response(JSON.stringify({ error: "invalid type" }), { status: 400, headers });
-      }
-      if (previous !== null && previous !== "like" && previous !== "dislike") {
-        return new Response(JSON.stringify({ error: "invalid previous" }), { status: 400, headers });
-      }
-
-      const likeKey = "likes";
-      const dislikeKey = "dislikes";
-      let likes = Number(await env.FEEDBACK_KV.get(likeKey)) || 0;
-      let dislikes = Number(await env.FEEDBACK_KV.get(dislikeKey)) || 0;
-
-      if (previous === "like") likes = Math.max(0, likes - 1);
-      if (previous === "dislike") dislikes = Math.max(0, dislikes - 1);
-      if (type === "like") likes += 1;
-      if (type === "dislike") dislikes += 1;
-
-      await Promise.all([
-        env.FEEDBACK_KV.put(likeKey, String(likes)),
-        env.FEEDBACK_KV.put(dislikeKey, String(dislikes)),
-      ]);
-
-      return new Response(JSON.stringify({ likes, dislikes }), { headers });
-    }
-
-    return new Response(JSON.stringify({ error: "method not allowed" }), { status: 405, headers });
+    if (!routed) return new Response(JSON.stringify({ error: "not found" }), { status: 404, headers });
+    for (const [key, value] of Object.entries(corsHeaders(origin))) routed.headers.set(key, value);
+    return routed;
   },
 
   // 매일 KST 11:30(=UTC 02:30)에 저장된 모든 구독자에게 빈 푸시를 보낸다.
@@ -187,15 +147,6 @@ export default {
   async scheduled(event, env, ctx) {
     if (new Date(event.scheduledTime).getUTCHours() === 3) return dailyPartner(env);
     ctx.waitUntil(pruneData(env).catch((error) => console.error("prune", error?.message)));
-    const list = await env.PUSH_KV.list();
-    for (const { name } of list.keys) {
-      const raw = await env.PUSH_KV.get(name);
-      if (!raw) continue;
-      const subscription = JSON.parse(raw);
-      const res = await sendEmptyPush(subscription, env).catch(() => null);
-      if (res && (res.status === 404 || res.status === 410)) {
-        await env.PUSH_KV.delete(name);
-      }
-    }
+    await sendPushes(env);
   },
 };

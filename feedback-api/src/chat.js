@@ -1,7 +1,7 @@
 // AI 도우미 서버 단계: 브라우저 키워드 검색 결과 + (약하면) 의미 검색을 RRF로 합쳐 근거로 주고,
 // Workers AI가 해요체로 스트리밍한다. 모델이 모두 실패하면 route:'none'으로 관련 자료만 돌려준다.
 import { EMBED_MODEL } from './admin.js';
-import { allowed, clip, cleanPath, ipOf, json, kstNow, readJson } from './lib.js';
+import { allowed, clip, cleanPath, ipOf, json, kstNow, quota, readJson, under } from './lib.js';
 import { logEvent } from './track.js';
 
 // 측정(2026-09-24, 로컬→엣지): gemma 첫 글자 0.2~0.5초·답 1회 약 6뉴런, qwen 전체 0.6~1초. 생각 모드는 끈다.
@@ -114,6 +114,11 @@ export async function handleChat(request, env, ctx) {
   if (!q) return json({ error: '질문을 입력해 주세요.' }, 400);
   const history = cleanHistory(body.history);
   let docs = cleanDocs(body.ctx);
+  const links = () => json({ route: 'none', sources: docs.slice(0, 4).map(d => ({ t: d.t, u: d.u, x: clip(d.x, 240) })) });
+  // AI 무료 한도(하루 10,000뉴런)는 광고 심사·초안과 나눠 쓴다. 넣는 글자 수로도 세서 긴 글로 혼자 다 쓰지 못하게 한다(100만 자가 약 6,000뉴런).
+  // 하루치를 넘으면 AI 없이 관련 자료만 준다
+  const size = q.length + [...history, ...docs].reduce((sum, { content, x }) => sum + (content || x).length, 0) + 3000;
+  if (!(await quota(env, request, 'ai', { each: 100, total: 900 })) || !(await under(env, 'ai-size', 1_000_000, size))) return links();
   if (body.weak === true || docs.length < 2) {
     const semantic = await semanticSearch(env, q).catch(error => { console.error('semantic', error?.message); return []; });
     docs = fuse([docs, semantic]).slice(0, 6);
@@ -136,5 +141,5 @@ export async function handleChat(request, env, ctx) {
     } catch (error) { console.error('ai', model, error?.message); }
   }
   save('', 'none');
-  return json({ route: 'none', sources: docs.slice(0, 4).map(d => ({ t: d.t, u: d.u, x: clip(d.x, 240) })) });
+  return links();
 }

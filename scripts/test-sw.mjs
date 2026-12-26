@@ -58,4 +58,28 @@ assert.deepEqual(await meal(() => ({ RESULT: { CODE: 'INFO-200' } })), ['나이�
 assert.deepEqual(await meal(() => ({ RESULT: { CODE: 'ERROR-337' } })), ['나이스 프록시', '밥 국'], '호출 제한이면 프록시로');
 assert.deepEqual(await meal(() => { throw new Error('끊김'); }), ['나이스 프록시', '밥 국'], '끊기면 프록시로');
 
+// 학교 저장값과 공유 링크: 깨졌거나 모양이 다르면 없는 것으로 본다. 그대로 쓰면 학교를 고르는 화면까지 멈춘다
+function school(saved, search = '') {
+  const context = vm.createContext({ URLSearchParams, location: { search }, localStorage: { getItem: key => saved[key] ?? null } });
+  vm.runInContext(fs.readFileSync(new URL('../neis-common.js', import.meta.url), 'utf8'), context);
+  return { saved: context.loadNeisSchool(), info: context.loadNeisClass(), link: context.schoolFromQuery() };
+}
+const seoul = { officeCode: 'B10', schoolCode: '7010057', schoolName: '가나고등학교', kind: 'HIGH' };
+assert.equal(school({ neisSchool: JSON.stringify(seoul) }).saved.schoolName, '가나고등학교');
+for (const bad of ['깨진 값', '"글자"', '[]', '{}', 'null', JSON.stringify({ ...seoul, schoolCode: '../x' }), JSON.stringify({ ...seoul, officeCode: 'B10&KEY=1' }), JSON.stringify({ ...seoul, schoolName: { a: 1 } }), JSON.stringify({ ...seoul, schoolName: '가'.repeat(61) })]) assert.equal(school({ neisSchool: bad }).saved, null, bad);
+for (const bad of ['깨진 값', 'null']) assert.equal(school({ neisClass: bad }).info.grade, undefined, bad);
+assert.equal(school({ neisClass: '{"grade":2,"classNum":3}' }).info.grade, 2);
+const link = more => school({}, `?${new URLSearchParams({ o: 'B10', s: '7010057', n: '가나고등학교', k: 'HIGH', ...more })}`).link;
+assert.equal(link().schoolCode, '7010057');
+assert.equal(link({ k: 'constructor' }).kind, 'HIGH');
+for (const bad of [{ o: 'B1' }, { s: '1 OR 1' }, { s: '' }, { n: '가'.repeat(61) }]) assert.equal(link(bad), null, JSON.stringify(bad));
+
+// 옛 주소(naver1.cloud)에서 저장값 옮기기: 돌아갈 곳에 남이 만든 저장값(#move=)을 끼워 넣지 못한다
+const { default: moved } = await import('../old-domain/index.js');
+const script = (await moved.fetch(new Request('https://naver1.cloud/move/')).text()).match(/<script>([^]*?)<\/script>/)[1];
+const moveTo = (to, saved = {}) => { let went = ''; vm.runInNewContext(script, { URLSearchParams, encodeURIComponent, localStorage: { getItem: key => saved[key] ?? null }, location: { search: `?to=${encodeURIComponent(to)}`, replace: url => { went = url; } } }); return went; };
+assert.equal(moveTo('/rank/?a=1'), 'https://gradecal.kr/rank/?a=1');
+assert.equal(moveTo('/rank/', { theme: 'dark' }), `https://gradecal.kr/rank/#move=${encodeURIComponent('{"theme":"dark"}')}`);
+for (const bad of ['/x#move=%7B%22neisSchool%22%3A%22a%22%7D', '//evil.kr/', '/\\evil.kr', 'https://evil.kr/', 'javascript:alert(1)']) assert.equal(moveTo(bad), 'https://gradecal.kr/', bad);
+
 console.log('서비스워커·급식 연결 점검 통과');

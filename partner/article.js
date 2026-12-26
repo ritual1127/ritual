@@ -22,7 +22,9 @@ export const AD_DAYS = 90, adEnd = done => done + AD_DAYS * 864e5;
 const koreanDay = ms => Math.floor((ms + 9 * 36e5) / 864e5);
 export const daysLeft = (done, now = Date.now()) => koreanDay(adEnd(done)) - koreanDay(now);
 
-const oneLine = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+// 눈에 안 보이는 글자(폭이 없는 글자, 방향 바꾸기, 제어 문자)는 지운다. 낱말 사이에 끼우면 금지어를 못 찾고, 심사하는 AI만 읽는 글도 숨길 수 있다. 그림 글자를 잇는 것은 둔다
+export const seen = value => String(value ?? '').replace(/(\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]?\u200D?)|(?![\n\t])[\p{DI}\p{Cc}]/gu, '$1');
+const oneLine = (value, max) => seen(value).replace(/\s+/g, ' ').trim().slice(0, max);
 const lines = text => text.split('\n').map(line => line.replace(/^\s*(?:\d+[.)]|[-•*·])\s+/, '').trim()).filter(Boolean);
 
 // 들어온 값에서 쓰는 칸만 남기고 다듬는다. errors에는 고칠 칸과 이유가 들어간다.
@@ -40,7 +42,7 @@ export function cleanPost(value) {
     if (!picked.length) errors[key] = ask;
   }
   for (const [key, { title, max, min = 0 }] of Object.entries(PARTS)) {
-    const text = String(from[key] ?? '').slice(0, 5000).replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+    const text = seen(from[key]).slice(0, 5000).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
     post[key] = text;
     if (text.length > max) errors[key] = `'${title}'를 ${max}자 안으로 줄여 주세요. 지금 ${text.length}자예요.`;
     else if (text.length < min) errors[key] = text ? `'${title}'를 조금 더 적어 주세요.` : `'${title}'를 적어 주세요.`;

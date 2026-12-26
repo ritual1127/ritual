@@ -1,5 +1,5 @@
 // 방문 통계 비컨(/t)과 문의하기(/contact)
-import { allowed, clip, cleanPath, deviceOf, ipOf, isBot, json, kstNow, noContent, readJson, refSite, visitorId } from './lib.js';
+import { allowed, clip, cleanPath, deviceOf, ipOf, isBot, json, kstNow, noContent, quota, readJson, refSite, spend, visitorId } from './lib.js';
 import { countPartner } from './partner.js';
 
 const EVENT_TYPES = new Set(['view', 'calc', 'chat']);
@@ -33,10 +33,11 @@ export async function handleTrack(request, env, ctx) {
   if (body.type === 'chat') {
     const q = clip(String(body.q || '').trim(), 500);
     if (!q || !LOCAL_ROUTES.has(body.route)) return noContent();
+    if (!(await quota(env, request, 'chat-log', { each: 100, total: 500 }))) return noContent();
     rows.push(env.DB.prepare('INSERT INTO chats (ts, day, q, a, route, ms, path) VALUES (?, ?, ?, ?, ?, 0, ?)')
       .bind(now.ts, now.day, q, clip(body.a, 1000), body.route, path));
   }
-  ctx.waitUntil(env.DB.batch(rows).catch(error => console.error('track', error.message)));
+  ctx.waitUntil((async () => { if (await spend(env, rows.length * 2)) await env.DB.batch(rows); })().catch(error => console.error('track', error.message)));
   return noContent();
 }
 
@@ -52,8 +53,7 @@ export async function handleContact(request, env) {
   if (email && (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return json({ error: '이메일 형식을 확인해 주세요.' }, 400);
   const now = kstNow();
   const vid = await visitorId(env, request, now.day);
-  const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM inquiries WHERE vid = ? AND ts > ?').bind(vid, now.ts - 86400000).first();
-  if (recent.n >= 10) return json({ error: '오늘은 더 보낼 수 없어요. 내일 다시 보내 주세요.' }, 429);
+  if (!(await quota(env, request, 'contact', { each: 10, total: 100 }))) return json({ error: '오늘은 더 보낼 수 없어요. 내일 다시 보내 주세요.' }, 429);
   const kind = KINDS.has(body.kind) ? body.kind : 'etc';
   const path = cleanPath(body.path);
   await logEvent(env, request, 'contact', path, [

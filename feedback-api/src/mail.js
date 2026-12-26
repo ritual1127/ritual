@@ -73,7 +73,7 @@ ${list('많이 보인 화면', share('page', PAGES))}${list('기기', share('dev
 
 // 운영자에게 알리는 메일: 새 신청과 고친 광고(하루 안에 봐야 할 시각을 제목에 적는다), 매일 다시 보다가 내린 광고
 export function ownerMail(row, edit = false) {
-  const { name, text } = JSON.parse(row.post), report = JSON.parse(row.ai), items = Object.values(report || {}).filter(item => item.r !== 'ok');
+  const { name, text } = JSON.parse(row.post), report = JSON.parse(row.ai), items = Object.values(report || {}).filter(item => item.r && item.r !== 'ok');
   const desk = { facts: [['주소', row.url]], button: ['관리자 화면 열기', `${SITE}/admin/`] };
   if (row.status === 'off') return build(OWNER, {
     ...desk, subject: `[광고] ${name} 광고를 내렸어요`, mark: '!', color: '#FF9500', title: `${name} 광고를 내렸어요`, note: row.note,
@@ -81,7 +81,7 @@ export function ownerMail(row, edit = false) {
   });
   return build(OWNER, {
     ...desk, subject: `[광고 ${edit ? '수정' : '신청'}] ${name}, 내일 ${clock(row.at)}까지 봐 주세요`, mark: '광고', color: '#0066CC', title: edit ? `${name} 광고를 고쳤대요` : `${name} 광고가 들어왔어요`,
-    lead: `${text}. ${edit ? '싣기 전까지는 지금 광고가 그대로 나와요. ' : ''}${!report ? 'AI가 답하지 못해서 처음부터 봐 주셔야 해요.' : items.some(item => item.r === 'no') ? 'AI는 고칠 점이 있다고 했는데, 사람이 다시 봐 달라고 했어요.' : items.length ? 'AI가 직접 봐 달라고 남긴 것이 있어요.' : 'AI 심사는 모두 통과했어요.'}`,
+    lead: `${text}. ${edit ? '싣기 전까지는 지금 광고가 그대로 나와요. ' : ''}${!report ? 'AI가 답하지 못해서 처음부터 봐 주셔야 해요.' : items.some(item => item.r === 'no') ? 'AI는 고칠 점이 있다고 했는데, 사람이 다시 봐 달라고 했어요.' : items.length ? 'AI가 직접 봐 달라고 남긴 것이 있어요.' : 'AI 심사는 모두 통과했어요. 사이트를 한번 열어 보고 실어 주세요.'}`,
     note: items.map(item => item.why).join('\n'), foot: '광고 신청이 들어올 때마다 한 통씩 와요.'
   });
 }

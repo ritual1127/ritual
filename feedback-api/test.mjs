@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import worker from './src/index.js';
-import { cleanPath, deviceOf, isBot, kstNow, refSite, safeEqual, signToken, verifyToken, dayOffset } from './src/lib.js';
+import { cleanPath, dayOffset, deviceOf, ipOf, isBot, kstNow, quota, readJson, refSite, safeEqual, signToken, under, verifyToken } from './src/lib.js';
 import { buildMessages, fuse, pieceOf, relay } from './src/chat.js';
 import { parseKaist, parsePnu, parseSnu } from './src/campus.js';
 
@@ -12,7 +12,7 @@ const dir = new URL('.', import.meta.url);
 function fakeD1() {
   const db = new DatabaseSync(':memory:');
   for (const file of fs.readdirSync(new URL('migrations/', dir)).sort()) db.exec(fs.readFileSync(new URL(`migrations/${file}`, dir), 'utf8'));
-  const run = (sql, args) => /^\s*select/i.test(sql) ? { results: db.prepare(sql).all(...args) } : (db.prepare(sql).run(...args), { results: [] });
+  const run = (sql, args) => /^\s*select|\breturning\b/i.test(sql) ? { results: db.prepare(sql).all(...args) } : (db.prepare(sql).run(...args), { results: [] });
   const stmt = (sql, args = []) => ({
     bind: (...next) => stmt(sql, next),
     first: async () => db.prepare(sql).get(...args) ?? null,
@@ -25,7 +25,7 @@ function fakeD1() {
 
 function fakeKV() {
   const map = new Map(), about = new Map();
-  return { get: async k => map.get(k) ?? null, getWithMetadata: async k => ({ value: map.get(k) ?? null, metadata: about.get(k) ?? null }), put: async (k, v, { metadata } = {}) => { map.set(k, v); about.set(k, metadata); }, delete: async k => void map.delete(k), list: async () => ({ keys: [...map.keys()].map(name => ({ name })) }) };
+  return { get: async k => map.get(k) ?? null, getWithMetadata: async k => ({ value: map.get(k) ?? null, metadata: about.get(k) ?? null }), put: async (k, v, { metadata } = {}) => { map.set(k, v); about.set(k, metadata); }, delete: async k => void map.delete(k), list: async () => ({ keys: [...map.keys()].sort().map(name => ({ name, metadata: about.get(name) })) }) };
 }
 
 const sse = chunks => new ReadableStream({ start(c) { chunks.forEach(x => c.enqueue(new TextEncoder().encode(x))); c.close(); } });
@@ -100,6 +100,45 @@ assert.ok(await safeEqual('k', '2468', '2468'));
 assert.ok(!(await safeEqual('k', '2469', '2468')));
 assert.ok(!(await safeEqual('k', '', '2468')));
 
+// 한 사람 가리기: IPv6는 앞 절반(/64)만 본다. 줄여 쓴 주소도 같은 값이 된다
+const ip = value => ipOf(new Request('https://api.test/', { headers: { 'CF-Connecting-IP': value } }));
+assert.equal(ip('1.2.3.4'), '1.2.3.4');
+assert.equal(ip('2001:db8:1:2:aaaa:bbbb:cccc:dddd'), ip('2001:db8:1:2::1'));
+assert.notEqual(ip('2001:db8:1:2::1'), ip('2001:db8:1:3::1'));
+assert.equal(ip('2001:db8::1'), '2001:db8:0:0');
+
+// 너무 큰 본문은 읽다가 그만둔다
+{
+  let sent = 0;
+  const endless = new ReadableStream({ pull(c) { sent++; c.enqueue(new Uint8Array(1000).fill(97)); } });
+  assert.equal(await readJson(new Request('https://api.test/', { method: 'POST', body: endless, duplex: 'half' }), 2000), null);
+  assert.ok(sent < 12, `${sent}번 읽음`);
+  assert.deepEqual(await readJson(new Request('https://api.test/', { method: 'POST', body: '{"a":"가나다"}' }), 20), { a: '가나다' });
+}
+
+// 하루 한도: 한 사람, 한 사이트, 모두 합친 수를 각각 센다. 한꺼번에 와도 넘지 않고, 넘은 뒤에는 쓰지 않는다
+{
+  const env = makeEnv(), from = who => new Request('https://api.test/', { headers: { 'CF-Connecting-IP': who } });
+  const got = await Promise.all(Array.from({ length: 9 }, () => quota(env, from('1.1.1.1'), 'x', { each: 3, total: 5 })));
+  assert.equal(got.filter(Boolean).length, 3);
+  assert.equal(await quota(env, from('1.1.1.2'), 'x', { each: 3, total: 5, host: 'a.kr' }), true);
+  assert.equal(await quota(env, from('1.1.1.3'), 'x', { each: 3, total: 5, host: 'a.kr' }), true);
+  const before = env.DB.db.prepare('SELECT SUM(v) AS n FROM meta').get().n;
+  assert.equal(await quota(env, from('1.1.1.4'), 'x', { each: 3, total: 5 }), false, '모두 합친 수');
+  assert.equal(await quota(env, from('1.1.1.1'), 'x', { each: 3, total: 5 }), false);
+  const after = env.DB.db.prepare('SELECT SUM(v) AS n FROM meta').get().n;
+  for (let i = 0; i < 5; i++) await quota(env, from('1.1.1.1'), 'x', { each: 3, total: 5 });
+  assert.equal(env.DB.db.prepare('SELECT SUM(v) AS n FROM meta').get().n, after);
+  assert.ok(after - before <= 2);
+  const site = makeEnv();
+  for (let i = 0; i < 3; i++) assert.equal(await quota(site, from(`2.2.2.${i}`), 'x', { each: 3, total: 50, host: 'b.kr' }), true);
+  assert.equal(await quota(site, from('2.2.2.9'), 'x', { each: 3, total: 50, host: 'b.kr' }), false, '사이트마다');
+  assert.equal(await quota(site, from('2.2.2.9'), 'x', { each: 3, total: 50, host: 'c.kr' }), true, '다른 사이트는 된다');
+  const sums = await Promise.all([40, 40, 40].map(by => under(site, 'y', 100, by)));
+  assert.deepEqual(sums, [true, true, false]);
+  assert.equal(await under(site, 'y', 100, 20), true);
+}
+
 assert.deepEqual(fuse([[{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'c' }]]).map(d => d.id), ['b', 'a', 'c']);
 assert.equal(pieceOf('data: {"choices":[{"delta":{"content":"가"}}],"response":""}'), '가');
 assert.equal(pieceOf('data: {"response":"나"}'), '나');
@@ -138,6 +177,15 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
     { type: 'chat', path: '/', ref: '', device: 'desktop' }
   ]);
   assert.deepEqual(env.DB.db.prepare('SELECT q, route FROM chats').all().map(r => ({ ...r })), [{ q: '오늘 급식', route: 'rule' }]);
+  // 하루에 쓸 줄 수를 넘으면 통계는 쉬고, 문의는 그대로 받는다
+  env.DB.db.prepare('UPDATE meta SET v = 59999 WHERE k = ?').run(`day:${kstNow().day}:rows`);
+  assert.equal((await call(env, '/t', { body: { type: 'view', path: '/' } })).status, 204);
+  assert.equal(env.DB.db.prepare('SELECT COUNT(*) AS n FROM events').get().n, 3);
+  assert.equal((await call(env, '/contact', { body: { kind: 'bug', body: '통계가 쉬어도 문의는 돼요' } })).status, 200);
+  // 도우미 기록은 한 사람이 하루 100개까지
+  const many = makeEnv();
+  for (let i = 0; i < 103; i++) await call(many, '/t', { body: { type: 'chat', path: '/', q: `질문 ${i}`, route: 'rule' } });
+  assert.equal(many.DB.db.prepare('SELECT COUNT(*) AS n FROM chats').get().n, 100);
 }
 
 // ── 문의하기 ──
@@ -151,8 +199,9 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
   assert.equal(ok.headers.get('Access-Control-Allow-Origin'), 'https://gradecal.kr');
   const saved = env.DB.db.prepare('SELECT kind, body, email, path FROM inquiries').all().map(r => ({ ...r }));
   assert.deepEqual(saved, [{ kind: 'idea', body: '다크 모드가 좋아요 <b>굵게</b>', email: 'a@b.co', path: '/rank/' }]);
-  for (let i = 0; i < 9; i++) await call(env, '/contact', { body: { kind: 'etc', body: `여러 번 보내기 ${i}` } });
-  assert.equal((await call(env, '/contact', { body: { kind: 'etc', body: '열한 번째 문의' } })).status, 429);
+  for (let i = 0; i < 9; i++) assert.equal((await call(env, '/contact', { body: { kind: 'etc', body: `여러 번 보내기 ${i}` }, ua: `${CHROME} ${i}` })).status, 200);
+  assert.equal((await call(env, '/contact', { body: { kind: 'etc', body: '열한 번째 문의' }, ua: 'Mozilla/5.0 (another browser)' })).status, 429);
+  assert.equal((await call(env, '/contact', { body: { kind: 'etc', body: '다른 사람의 문의' }, ip: '5.5.5.5' })).status, 200);
 }
 
 // ── 관리자 ──
@@ -167,7 +216,28 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
   assert.equal((await call(env, '/admin/login', { body: { pin: '2468' } })).status, 429, '같은 IP는 맞는 PIN이어도 잠겨 있어야 한다');
   const login = await call(env, '/admin/login', { body: { pin: '2468' }, ip: '9.9.9.9' });
   assert.equal(login.status, 200);
-  const { token: adminToken } = await login.json();
+  const { token: adminToken, device } = await login.json();
+  // 한꺼번에 보내도 다섯 번까지만 견준다. 맞는 PIN이 섞여 있어도 그 뒤로는 열리지 않는다
+  const burst = await Promise.all(Array.from({ length: 30 }, (_, i) => call(env, '/admin/login', { body: { pin: i === 20 ? '2468' : '1111' }, ip: '7.7.7.7' })));
+  assert.deepEqual([401, 429, 200].map(status => burst.filter(res => res.status === status).length), [5, 25, 0]);
+  // 로그인에 성공하면 그 시도는 세지 않는다
+  for (let i = 0; i < 7; i++) assert.equal((await call(env, '/admin/login', { body: { pin: '2468' }, ip: '8.8.8.8' })).status, 200);
+  // 여럿이 일부러 틀려서 모두 잠가도, 전에 로그인한 브라우저는 들어온다. 그 브라우저도 다섯 번 틀리면 잠긴다
+  const fails = env.DB.db.prepare('INSERT INTO login_fails (ip, ts) VALUES (?, ?)');
+  for (let i = 0; i < 50; i++) fails.run(`남 ${i}`, Date.now());
+  assert.equal((await call(env, '/admin/login', { body: { pin: '2468' }, ip: '6.6.6.6' })).status, 429);
+  assert.equal((await call(env, '/admin/login', { body: { pin: '2468', device: `${device}x` }, ip: '6.6.6.6' })).status, 429, '고친 기기 표');
+  assert.equal((await call(env, '/admin/login', { body: { pin: '2468', device: adminToken }, ip: '6.6.6.6' })).status, 429, '토큰은 기기 표가 아니다');
+  const again = await call(env, '/admin/login', { body: { pin: '2468', device }, ip: '6.6.6.6' });
+  assert.equal(again.status, 200);
+  for (let i = 4; i >= 0; i--) assert.equal((await (await call(env, '/admin/login', { body: { pin: '0000', device: (await again.clone().json()).device }, ip: `6.6.6.${i}` })).json()).left, i, 'IP를 바꿔도 같은 기기로 센다');
+  assert.equal((await call(env, '/admin/login', { body: { pin: '2468', device } })).status, 429);
+  // 기기 표는 관리자 토큰이 아니다. PIN을 바꾸면 앞서 준 토큰과 기기 표가 모두 끝난다
+  assert.equal((await call(env, '/admin/summary', { method: 'GET', token: device })).status, 401);
+  assert.equal((await call(env, '/admin/summary', { method: 'GET', token: adminToken })).status, 200);
+  assert.equal((await call({ ...env, ADMIN_PIN: '13579' }, '/admin/summary', { method: 'GET', token: adminToken })).status, 401, 'PIN을 바꾼 뒤');
+  assert.equal((await call({ ...env, ADMIN_PIN: '13579' }, '/admin/login', { body: { pin: '13579', device } })).status, 429);
+  env.DB.db.exec('DELETE FROM login_fails; DELETE FROM events; DELETE FROM inquiries');
   await call(env, '/t', { body: { type: 'view', path: '/' } });
   await call(env, '/contact', { body: { kind: 'bug', body: '버튼이 안 눌려요' } });
   const summary = await call(env, '/admin/summary?days=7', { method: 'GET', token: adminToken });
@@ -224,6 +294,15 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
   assert.equal(body.sources[0].u, '/rank/');
   assert.equal(broken.DB.db.prepare('SELECT route FROM chats').get().route, 'none');
   assert.equal((await call(env, '/chat', { body: { q: '   ' } })).status, 400);
+
+  // 하루치를 넘으면 AI도 의미 검색도 부르지 않고 관련 자료만 준다. 기록도 남기지 않는다
+  const day = kstNow().day, ask = { q: '석차', weak: true, ctx: [{ id: 'a', t: 'A', u: '/rank/', x: '가' }] };
+  for (const [k, v] of [['ai:', 901], ['ai-size', 999_999]]) {
+    const full = makeEnv();
+    full.DB.db.prepare('INSERT INTO meta (k, v) VALUES (?, ?)').run(`day:${day}:${k}`, String(v));
+    const over = await (await call(full, '/chat', { body: ask })).json();
+    assert.deepEqual([over.route, over.sources[0].u, full.AI.calls.length, full.DB.db.prepare('SELECT COUNT(*) AS n FROM chats').get().n], ['none', '/rank/', 0, 0], k);
+  }
 }
 
 // ── 대학 학식: 학교 페이지 모양을 줄인 조각으로 읽는 법을 확인한다 ──
@@ -265,6 +344,13 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://gradecal.kr');
     assert.equal((await res.json()).places[0].name, '학생회관식당');
+    // 같은 화면을 거듭 불러도 학교에는 10분에 한 번만 묻는다. 한도를 넘어도 읽어 둔 것은 준다
+    let hits = 0;
+    globalThis.fetch = async () => { hits++; return new Response(snu); };
+    const busy = { ...env, CHAT_RL: { limit: async () => ({ success: false }) } };
+    assert.equal((await (await call(busy, `/campus-meal?u=snu&date=${today}`, { method: 'GET' })).json()).places[0].name, '학생회관식당');
+    assert.equal((await call(busy, `/campus-meal?u=snu&date=${dayOffset(today, 1)}`, { method: 'GET' })).status, 429);
+    assert.equal(hits, 0);
     globalThis.fetch = async () => new Response('', { status: 503 });
     const failed = await call(env, `/campus-meal?u=kaist&date=${today}`, { method: 'GET' });
     assert.equal(failed.status, 502);
@@ -274,13 +360,59 @@ assert.match(messages[0].content, /\[자료 1\] 제목 \(\/rank\/\)\n본문/);
   }
 }
 
-// ── 기존 기능(좋아요·푸시 구독)은 그대로 ──
+// ── 급식 알림: 켜고 끄기, 매일 보내기 ──
 {
-  const env = makeEnv();
-  assert.deepEqual(await (await call(env, '/vote', { method: 'GET' })).json(), { likes: 0, dislikes: 0 });
-  assert.deepEqual(await (await call(env, '/vote', { body: { type: 'like', previous: null } })).json(), { likes: 1, dislikes: 0 });
-  assert.equal((await call(env, '/subscribe', { body: { subscription: { endpoint: 'https://push.test/1' } } })).status, 200);
-  assert.equal((await env.PUSH_KV.list()).keys.length, 1);
+  const env = makeEnv(), fcm = id => `https://fcm.googleapis.com/fcm/send/${id}`, saved = async () => (await env.PUSH_KV.list()).keys.length;
+  const on = (endpoint, more) => call(env, '/subscribe', { body: { subscription: { endpoint, keys: { auth: 'a', p256dh: 'b' } } }, ...more });
+  for (const bad of ['https://push.test/1', 'http://fcm.googleapis.com/1', 'https://fcm.googleapis.com:8443/1', 'https://fcm.googleapis.com.evil.kr/1', 'https://evilpush.apple.com.kr/1', 'https://push.apple.com/1', 'https://127.0.0.1/', 'fcm.googleapis.com', '', null, 7, fcm('x'.repeat(1000))])
+    assert.equal((await on(bad)).status, 400, String(bad));
+  assert.equal(await saved(), 0);
+  for (const good of [fcm('a:1'), 'https://updates.push.services.mozilla.com/wpush/v2/1', 'https://web.push.apple.com/1', 'https://wns2-ln2p.notify.windows.com/w/?token=1', 'https://jmt17.google.com/fcm/send/1']) assert.equal((await on(good)).status, 200, good);
+  assert.equal(await saved(), 5);
+  assert.deepEqual(JSON.parse(await env.PUSH_KV.get((await env.PUSH_KV.list()).keys[0].name)).keys, undefined, '암호화 키는 남기지 않는다');
+  for (let i = 0; i < 30; i++) await on(fcm('a:1'));
+  assert.equal(await saved(), 5, '같은 주소는 한 번만');
+  for (let i = 0; i < 20; i++) await on(fcm(`junk${i}`));
+  assert.equal(await saved(), 20, '한 사람이 하루 20곳까지');
+  for (let i = 0; i < 40; i++) await on(fcm(`more${i}`), { ip: `9.9.0.${i}` });
+  assert.equal(await saved(), 40, '모두 합쳐 하루 40곳까지');
+  assert.equal((await on(fcm('late'), { ip: '9.9.1.1' })).status, 429);
+  assert.equal((await call(env, '/unsubscribe', { body: { endpoint: fcm('a:1') } })).status, 200);
+  assert.equal((await call(env, '/unsubscribe', { body: { endpoint: 'https://push.test/1' } })).status, 400);
+  assert.equal(await saved(), 39);
+
+  // 보내기: 전에 잘 간 곳부터 48곳. 끝난 구독과 한 번도 안 간 가짜는 지우고, 잠깐 멈춘 곳은 둔다
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const live = makeEnv({ VAPID_PRIVATE_KEY_JWK: JSON.stringify(await crypto.subtle.exportKey('jwk', pair.privateKey)) });
+  const put = (id, ok, more) => live.PUSH_KV.put(id, JSON.stringify({ endpoint: fcm(id), ...more }), ok ? { metadata: { ok } } : undefined);
+  for (let i = 0; i < 60; i++) await put(`a-junk${String(i).padStart(2, '0')}`);
+  for (const [id, ok, more] of [['z-old', 1], ['z-gone', 2], ['z-denied', 3], ['z-slow', 4], ['b-first', 0, { keys: { auth: 'a' } }]]) await put(id, ok, more);
+  await live.PUSH_KV.put('a-bad', JSON.stringify({ endpoint: 'https://intranet.example/' }));
+  const realFetch = globalThis.fetch, asked = [];
+  let now = 0, most = 0;
+  globalThis.fetch = async (url, init) => {
+    const id = String(url).split('/').at(-1); asked.push(id); most = Math.max(most, ++now);
+    assert.equal(init.redirect, 'manual'); assert.match(init.headers.Authorization, /^vapid t=/);
+    await new Promise(r => setTimeout(r, 1)); now--;
+    if (id === 'z-slow') throw new Error('시간 초과');
+    return new Response('', { status: id === 'z-gone' ? 410 : id === 'z-denied' || id.includes('junk') ? 403 : 201 });
+  };
+  try {
+    const cron = async () => { const c = ctx(); await worker.scheduled({ scheduledTime: Date.UTC(2026, 0, 1, 2, 30) }, live, c); await c.done(); };
+    live.DB.db.exec(`INSERT INTO meta (k, v) VALUES ('day:2020-01-01:ai:', '5'), ('day:${kstNow().day}:ai:', '7'), ('kb', '{}')`);
+    await cron();
+    assert.deepEqual(asked.slice(0, 4).sort(), ['z-denied', 'z-gone', 'z-old', 'z-slow'], '잘 가던 곳부터');
+    assert.ok(asked.length <= 48 && most <= 6, `${asked.length}번, 한꺼번에 ${most}개`);
+    assert.ok(!asked.includes(''), '모르는 주소로는 보내지 않는다');
+    await cron();
+    const left = (await live.PUSH_KV.list()).keys;
+    assert.deepEqual(left.map(key => key.name), ['b-first', 'z-denied', 'z-old', 'z-slow']);
+    assert.ok(left[0].metadata.ok > 1e12, '처음 간 때를 적어 둔다');
+    assert.deepEqual(JSON.parse(await live.PUSH_KV.get('b-first')), { endpoint: fcm('b-first') });
+    assert.deepEqual(live.DB.db.prepare('SELECT k FROM meta ORDER BY k').all().map(row => row.k), [`day:${kstNow().day}:ai:`, 'kb'], '지난날 한도만 지운다');
+  } finally { globalThis.fetch = realFetch; }
+
+  assert.equal((await call(env, '/vote', { method: 'GET' })).status, 404);
   assert.equal((await call(env, '/nope', { method: 'GET' })).status, 404);
   const pre = await worker.fetch(new Request('https://api.test/chat', { method: 'OPTIONS', headers: { Origin: 'http://127.0.0.1:8765' } }), env, ctx());
   assert.equal(pre.headers.get('Access-Control-Allow-Origin'), 'http://127.0.0.1:8765');

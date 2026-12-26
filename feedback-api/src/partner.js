@@ -1,7 +1,7 @@
 // 광고: 사이트 주인 확인, 신청과 AI 심사, 공개 목록·글·사진, 신청자의 확인·고치기·내리기, 횟수 세기, 관리자 심사와 리포트.
 // 상태는 넷: wait(운영자 심사를 기다림), fix(고칠 점을 알려 줌), live(게시 중), off(내림). 싣는 일은 언제나 운영자가 한다.
 import { plainPost } from '../../partner/article.js';
-import { DAY, allowed, clip, ipOf, isBot, json, kstNow, readJson, sha256Hex } from './lib.js';
+import { DAY, allowed, clip, ipOf, isBot, json, kstNow, quota, readJson, sha256Hex, spend } from './lib.js';
 import { isKey, lookAt, readMore, readSite, siteImage, siteOf } from './partner-site.js';
 import { askDraft, askReview, cleanPost, rules } from './partner-review.js';
 import { PAGES, ownerMail, reportMail, resultMail, sendMail } from './mail.js';
@@ -14,6 +14,8 @@ const notFound = () => json({ error: 'not found' }, 404);
 const all = async (env, sql, ...args) => (await env.DB.prepare(sql).bind(...args).all()).results;
 // 한 주소에는 광고가 하나만 실린다. 게시 중인 광고와 주소가 같은 신청은 그 광고를 고친 것이다
 const liveOf = (env, { id, url }) => env.DB.prepare(`SELECT * FROM partners WHERE status = 'live' AND url = ? AND id != ?`).bind(url, id).first();
+// 주인 확인은 그 사이트를 여러 번 연다. 우리 서버로 남의 사이트를 두드리지 못하게 사이트마다 1분 한도를 따로 둔다
+const visit = async (env, site, key) => await allowed(env.CHAT_RL, `h:${site.host}`) ? readSite(site, key) : { how: '', why: 'busy' };
 
 export async function handlePartner(request, env, ctx, url) {
   const [id, name] = url.pathname.split('/').slice(2);
@@ -34,7 +36,7 @@ export async function handlePartner(request, env, ctx, url) {
   const site = siteOf(body.url);
   if (!site) return json({ error: 'https://로 시작하는 사이트 주소를 적어 주세요.' }, 400);
   if (!['check', 'image', 'draft'].includes(id)) return null;
-  const found = await readSite(site, body.key);
+  const found = await visit(env, site, body.key);
   if (!found.how) return json({ how: '', why: found.why });
   if (id === 'check') return json({ how: found.how, title: found.title, desc: found.desc, image: Boolean(found.image) });
   if (id === 'draft') return draft(env, request, site, found, body);
@@ -52,17 +54,9 @@ async function photo(env, row, name, cache) {
   return new Response(value, { headers: { 'Content-Type': metadata.type, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
 }
 
-// AI 무료 한도와 KV의 하루 쓰기 한도(1,000번)를 다른 기능과 나눠 써서 하루에 받는 수를 정해 둔다. 한 사이트와 한 사람(주소만 바꿔 가며 보내는 것까지)이
-// 각각 each번, 모두 합쳐 total번. 세고 더하는 일을 한 문장으로 해서 한꺼번에 보내도 넘지 못한다. 넘으면 false
-async function quota(env, request, type, host, each, total) {
-  const { ts, day, hour } = kstNow(), who = (await sha256Hex(`${env.ADMIN_SECRET || 'dev'}|${day}|${ipOf(request)}`)).slice(0, 16);
-  return Boolean(await env.DB.prepare(`INSERT INTO events (ts, day, hour, type, path, vid) SELECT ?, ?, ?, ?, ?, ?
-    WHERE (SELECT COUNT(*) FROM events WHERE day = ? AND type = ? AND (path = ? OR vid = ?)) < ? AND (SELECT COUNT(*) FROM events WHERE day = ? AND type = ?) < ? RETURNING id`)
-    .bind(ts, day, hour, type, host, who, day, type, host, who, each, day, type, total).first());
-}
-
+// AI 무료 한도와 KV의 하루 쓰기 한도(1,000번)를 다른 기능과 나눠 써서 초안은 하루 30번, 신청은 60번까지 받는다. 주소만 바꿔 가며 보내도 사람마다 센다
 async function draft(env, request, site, found, body) {
-  if (!(await quota(env, request, 'ad-draft', site.host, 5, 30))) return json({ error: '오늘은 AI 초안을 더 만들 수 없어요. 직접 적어 주세요.' }, 429);
+  if (!(await quota(env, request, 'ad-draft', { each: 5, total: 30, host: site.host }))) return json({ error: '오늘은 AI 초안을 더 만들 수 없어요. 직접 적어 주세요.' }, 429);
   const memo = [clip(body.memo, 3000), plainPost(cleanPost(body.post).post)].join('\n\n');
   const post = await askDraft(env, site.url, { ...found, long: await readMore(site, found) }, memo).catch(error => (console.error('partner draft', error?.message), null));
   return post ? json({ post }) : json({ error: 'AI가 초안을 만들지 못했어요. 직접 적어 주세요.' }, 502);
@@ -94,9 +88,9 @@ async function apply(request, env, ctx) {
     photos[name] = { bytes, type };
   }
 
-  const found = await readSite(site, body.key);
+  const found = await visit(env, site, body.key);
   if (!found.how) return json({ error: '사이트 주인인지 확인하지 못했어요. 인증 코드가 그대로 있는지 봐 주세요.', why: found.why, step: 'site' }, 403);
-  if (!(await quota(env, request, 'ad', site.host, 8, 60))) return fail('오늘은 더 보낼 수 없어요. 내일 다시 보내 주세요.', 'send', 429);
+  if (!(await quota(env, request, 'ad', { each: 8, total: 60, host: site.host }))) return fail('오늘은 더 보낼 수 없어요. 내일 다시 보내 주세요.', 'send', 429);
   const ai = await askReview(env, post, site.url, found, photoNames(post).map(name => `data:${photos[name].type};base64,${photos[name].bytes.toBase64()}`))
     .catch(error => (console.error('partner review', error?.message), null));
   const hard = rules(post, found), report = ai || Object.keys(hard).length ? { ...ai, ...hard } : null;
@@ -142,13 +136,14 @@ async function mine(env, key) {
 }
 
 // 신청했던 브라우저가 아닌 곳에서 게시 중인 광고를 고칠 때: 그 광고의 주소를 다시 열어 지금 브라우저의 인증 코드가 있으면 관리할 브라우저를 바꾼다.
-// 사이트를 고칠 수 있는 사람만 통과하고, 이메일로는 확인하지 않는다(적어 둔 이메일도 알려 주지 않는다). 앞서 쓰던 브라우저의 열쇠는 더 통하지 않는다
+// 사이트를 고칠 수 있는 사람만 통과하고, 이메일로는 확인하지 않는다(적어 둔 이메일도 알려 주지 않는다). 앞서 쓰던 브라우저의 열쇠는 더 통하지 않고,
+// 앞서 적은 이메일도 지운다. 사이트 주인이 바뀌었으면 결과와 리포트가 앞사람에게 가기 때문이다. 고쳐서 보낼 때 새로 적는다
 async function claim(env, key, id) {
   const ad = await env.DB.prepare(`SELECT url FROM partners WHERE id = ? AND status = 'live'`).bind(id).first();
   if (!ad) return notFound();
-  const { how, why } = await readSite(siteOf(ad.url), key);
+  const { how, why } = await visit(env, siteOf(ad.url), key), owner = await ownerOf(key);
   if (!how) return json({ how, why });
-  await env.DB.prepare(`UPDATE partners SET owner = ?, how = ? WHERE url = ? AND status != 'off'`).bind(await ownerOf(key), how, ad.url).run();
+  await env.DB.prepare(`UPDATE partners SET owner = ?, how = ?, email = CASE WHEN owner = ? THEN email ELSE '' END WHERE url = ? AND status != 'off'`).bind(owner, how, owner, ad.url).run();
   return mine(env, key);
 }
 
@@ -170,7 +165,7 @@ async function change(env, ctx, key, id, what, name) {
 const KINDS = ['seen', 'tap', 'read', 'go'];
 export async function countPartner(env, { kind, ids, path }, device) {
   const list = [...new Set(Array.isArray(ids) ? ids : [])].filter(id => typeof id === 'string' && /^[a-z0-9]{10}$/.test(id)).slice(0, 10), page = String(path).split(/[?#]/)[0];
-  if (!KINDS.includes(kind) || !Object.hasOwn(PAGES, page) || !list.length) return;
+  if (!KINDS.includes(kind) || !Object.hasOwn(PAGES, page) || !list.length || !(await spend(env, list.length))) return;
   await env.DB.prepare(`INSERT INTO partner_stats (id, day, kind, page, device, n) SELECT id, ?, ?, ?, ?, 1 FROM partners WHERE status = 'live' AND id IN (${list.map(() => '?')})
     ON CONFLICT (id, day, kind, page, device) DO UPDATE SET n = n + 1`).bind(kstNow().day, kind, page, device, ...list).run();
 }
@@ -211,19 +206,23 @@ export async function adminPartner(request, env, url) {
 // 심사 결과 메일. 메일이 안 가도 심사 결과는 그대로 남고, 이유(mail)를 화면에 보여 준다
 async function mail(env, row, once) {
   if (!['live', 'fix'].includes(row.status)) return json({ error: '결과가 정해진 뒤에 보낼 수 있어요.' }, 400);
-  const error = await sendMail(env, resultMail(row), `ad-${row.id}-${once}`);
+  const error = row.email ? await sendMail(env, resultMail(row), `ad-${row.id}-${once}`) : '받는 사람 이메일이 없어요.';
   if (!error) await env.DB.prepare('UPDATE partners SET mailed = ? WHERE id = ?').bind(Date.now(), row.id).run();
   return json({ ok: true, mail: error || 'sent' });
 }
 
-// 매일: 게시 중인 사이트를 다시 열어 보고, 학생 사이트에 실을 수 없는 내용으로 바뀌었으면 바로 내린다. 오래된 신청은 지운다.
+// 매일: 게시 중인 사이트를 다시 열어 보고, 학생 사이트에 실을 수 없는 내용으로 바뀌었으면 바로 내린다. 열리지 않거나 다른 곳으로 넘어가면
+// 내리지는 않고 관리자 화면에 적어 둔다(ai.visit). 잠깐 멈춘 것일 수 있어서 사람이 정한다. 오래된 신청은 지운다.
 // ponytail: 하루에 다섯 곳씩 돌아가며 본다(무료 Worker는 한 번에 CPU 10ms). 광고가 수십 개로 늘면 크론을 나눈다
 export async function dailyPartner(env) {
   await remove(env, await all(env, `SELECT id, post, pics FROM partners WHERE status IN ('fix', 'off') AND COALESCE(done, at) < ?`, Date.now() - 90 * DAY));
-  await env.DB.prepare(`DELETE FROM events WHERE type LIKE 'ad%' AND ts < ?`).bind(Date.now() - 2 * DAY).run();
   await Promise.all((await all(env, `SELECT * FROM partners WHERE status = 'live' ORDER BY RANDOM() LIMIT 5`)).map(async row => {
-    const report = JSON.parse(row.ai), { safe } = rules(JSON.parse(row.post), await lookAt(siteOf(row.url)));
-    if (!safe || safe.why === report?.safe?.why) return; // 운영자가 이미 보고 실은 말이면 그대로 둔다
+    const report = JSON.parse(row.ai), page = await lookAt(siteOf(row.url)), { safe } = rules(JSON.parse(row.post), page);
+    if (!safe || safe.why === report?.safe?.why) { // 운영자가 이미 보고 실은 말이면 그대로 둔다
+      const [kind, more] = page.why.split(' '), visit = kind && `${kstNow().label}에 다시 열어 봤더니 ${kind === 'moved' ? `다른 곳(${more || 'https가 아닌 주소'})으로 넘어가요` : more ? `오류(${more})가 나요` : '열리지 않아요'}.`;
+      if (visit || report?.visit) await env.DB.prepare('UPDATE partners SET ai = ? WHERE id = ?').bind(JSON.stringify({ ...report, visit: visit || undefined }), row.id).run();
+      return;
+    }
     const next = { ...row, status: 'off', note: safe.why, ai: JSON.stringify({ ...report, safe }), done: Date.now() };
     await env.DB.prepare('UPDATE partners SET status = ?, note = ?, ai = ?, done = ? WHERE id = ?').bind(next.status, next.note, next.ai, next.done, row.id).run();
     if (env.RESEND_KEY) await sendMail(env, ownerMail(next), `ad-off-${row.id}-${next.done}`);

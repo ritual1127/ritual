@@ -11,9 +11,9 @@ const MOVE = `<!DOCTYPE html>
 (function () {
   var keys = ${JSON.stringify(KEYS)}, data = {}, any = false;
   try { keys.forEach(function (k) { var v = localStorage.getItem(k); if (v !== null) { data[k] = v; any = true; } }); } catch (e) {}
-  // 돌아갈 곳은 gradecal.kr 안의 경로만 받는다
+  // 돌아갈 곳은 gradecal.kr 안의 경로만 받는다. #이 있으면 남이 만든 #move= 값이 우리가 옮긴 값처럼 들어가므로 받지 않는다
   var to = new URLSearchParams(location.search).get('to') || '/';
-  if (!/^\\/(?!\\/)[^\\\\]*$/.test(to)) to = '/';
+  if (!/^\\/(?!\\/)[^\\\\#]*$/.test(to)) to = '/';
   location.replace('${NEW}' + to + (any ? '#move=' + encodeURIComponent(JSON.stringify(data)) : ''));
 })();
 </script></head>

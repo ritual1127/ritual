@@ -1,8 +1,10 @@
 // 관리자 API: PIN 로그인, 통계 요약, 문의함, 지식 색인. PIN과 서명 비밀값은 Worker secret에만 있다.
-import { clip, dayOffset, ipOf, json, kstNow, readJson, safeEqual, sha256Hex, signToken, verifyToken } from './lib.js';
+import { DAY, clip, dayOffset, ipOf, json, kstNow, readJson, safeEqual, sha256Hex, signToken, verifyToken } from './lib.js';
 import { adminPartner } from './partner.js';
 
-const LOCK_MINE = 5, LOCK_ALL = 50, LOCK_MS = 15 * 60000, TOKEN_MS = 12 * 3600000;
+const LOCK_MINE = 5, LOCK_ALL = 50, LOCK_MS = 15 * 60000, TOKEN_MS = 12 * 3600000, DEVICE_MS = 180 * DAY;
+// 서명 열쇠에 PIN도 섞어서, PIN을 바꾸면 앞서 준 토큰이 모두 끝난다. 기기 표(device)는 열쇠가 달라서 토큰으로 쓸 수 없다
+const signKey = (env, what = 'token') => `${env.ADMIN_SECRET}|${env.ADMIN_PIN}|${what}`;
 const PERIODS = new Set([1, 7, 30, 90]);
 export const EMBED_MODEL = '@cf/baai/bge-m3';
 
@@ -10,7 +12,7 @@ export async function handleAdmin(request, env, url) {
   if (!env.ADMIN_PIN || !env.ADMIN_SECRET) return json({ error: '관리자 비밀값이 설정되지 않았어요.' }, 503);
   if (url.pathname === '/admin/login' && request.method === 'POST') return login(request, env);
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!(await verifyToken(env.ADMIN_SECRET, token))) return json({ error: 'unauthorized' }, 401);
+  if (!(await verifyToken(signKey(env), token))) return json({ error: 'unauthorized' }, 401);
   if (url.pathname === '/admin/summary' && request.method === 'GET') return summary(env, url);
   if (url.pathname === '/admin/inquiries' && request.method === 'GET') return inquiries(env);
   if (url.pathname === '/admin/reindex' && request.method === 'POST') return reindex(request, env);
@@ -25,22 +27,22 @@ export async function handleAdmin(request, env, url) {
 }
 
 // 무차별 대입 막기: 같은 IP 15분에 5번, 전체 15분에 50번 틀리면 잠근다. IP는 비밀값을 섞은 해시로만 남긴다.
+// 견주기 전에 먼저 실패로 적고, 맞으면 지운다. 그래서 한꺼번에 여러 번 보내도 모두 세어진다.
+// 전에 로그인한 브라우저(device)는 IP 대신 그 브라우저로 따로 센다. 남이 일부러 틀려서 잠가도 운영자는 들어올 수 있다.
 async function login(request, env) {
-  const now = Date.now();
-  const ip = (await sha256Hex(`${env.ADMIN_SECRET}|ip|${ipOf(request)}`)).slice(0, 24);
-  const [mine, all] = await env.DB.batch([
-    env.DB.prepare('SELECT COUNT(*) AS n FROM login_fails WHERE ip = ? AND ts > ?').bind(ip, now - LOCK_MS),
-    env.DB.prepare('SELECT COUNT(*) AS n FROM login_fails WHERE ts > ?').bind(now - LOCK_MS)
-  ]);
-  const fails = mine.results[0].n;
-  if (fails >= LOCK_MINE || all.results[0].n >= LOCK_ALL) return json({ error: 'locked', retryAfter: LOCK_MS / 1000 }, 429);
-  const body = await readJson(request, 256);
+  const now = Date.now(), since = now - LOCK_MS, body = await readJson(request, 1000);
+  const device = await verifyToken(signKey(env, 'device'), body?.device);
+  const who = (await sha256Hex(`${env.ADMIN_SECRET}|${device ? `device|${device.id}` : `ip|${ipOf(request)}`}`)).slice(0, 24);
+  const turn = await env.DB.prepare(`INSERT INTO login_fails (ip, ts) SELECT ?, ? WHERE (SELECT COUNT(*) FROM login_fails WHERE ip = ? AND ts > ?) < ?
+    AND (? OR (SELECT COUNT(*) FROM login_fails WHERE ts > ?) < ?) RETURNING rowid AS id`).bind(who, now, who, since, LOCK_MINE, device ? 1 : 0, since, LOCK_ALL).first();
+  if (!turn) return json({ error: 'locked', retryAfter: LOCK_MS / 1000 }, 429);
   if (!(await safeEqual(env.ADMIN_SECRET, String(body?.pin ?? ''), env.ADMIN_PIN))) {
-    await env.DB.prepare('INSERT INTO login_fails (ip, ts) VALUES (?, ?)').bind(ip, now).run();
-    return json({ error: 'wrong', left: Math.max(0, LOCK_MINE - fails - 1) }, 401);
+    const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM login_fails WHERE ip = ? AND ts > ?').bind(who, since).first();
+    return json({ error: 'wrong', left: Math.max(0, LOCK_MINE - n) }, 401);
   }
+  await env.DB.prepare('DELETE FROM login_fails WHERE rowid = ?').bind(turn.id).run();
   const exp = now + TOKEN_MS;
-  return json({ token: await signToken(env.ADMIN_SECRET, { exp }), exp });
+  return json({ token: await signToken(signKey(env), { exp }), exp, device: await signToken(signKey(env, 'device'), { exp: now + DEVICE_MS, id: device?.id || crypto.randomUUID() }) });
 }
 
 const TOTALS = `SELECT SUM(type = 'view') AS views, COUNT(DISTINCT CASE WHEN type = 'view' THEN vid END) AS visitors,

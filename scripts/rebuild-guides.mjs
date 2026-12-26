@@ -470,7 +470,7 @@ function render(g) {
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="../../styles.css?v=20261231">
   <script src="../../site-nav.js?v=20261226b"></script>
-  <script src="../../assistant.js?v=20261226b" defer></script>
+  <script src="../../assistant.js?v=20261231" defer></script>
   <script type="application/ld+json">${schema}</script>
   <script type="application/ld+json">${crumbs}</script>
 </head>

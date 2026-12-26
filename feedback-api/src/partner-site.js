@@ -1,10 +1,11 @@
 // 광고를 신청한 사람이 그 사이트의 주인인지 확인하고, 심사에 쓸 첫 화면의 글을 읽어 온다.
 // 확인 방법은 셋: 광고할 화면(또는 첫 화면) <head>의 meta 태그, 맨 위 폴더의 gradecal-verify.txt, DNS TXT 기록. 모두 사이트 주인만 고칠 수 있는 자리다.
 // 인증 코드는 사이트 주소와 신청자 브라우저에만 있는 열쇠를 섞은 해시다. 코드는 사이트에 드러나지만, 열쇠를 모르는 남은 그 코드로 신청할 수 없다.
-import { clip, sha256Hex } from './lib.js';
+import { seen } from '../../partner/article.js';
+import { bytesOf, clip, sha256Hex } from './lib.js';
 
 export const TAG = 'gradecal-verify';
-const PAGE_MAX = 1_000_000; // 화면 하나에서 읽는 바이트
+const PAGE_MAX = 1_000_000, IMAGE_MAX = 5_000_000; // 화면 하나, 사진 한 장에서 읽는 바이트
 const HEADERS = { 'User-Agent': 'GradecalBot/1.0 (+https://gradecal.kr/partner/)', Accept: 'text/html,text/plain;q=0.9,*/*;q=0.5', 'Accept-Language': 'ko' };
 
 const bare = host => host.replace(/^www\./, '');
@@ -50,13 +51,19 @@ export function headMetas(html) {
   return metas;
 }
 
-const decode = text => text.replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/gi, (_, c) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nbsp: ' ' })[c.toLowerCase()]);
+// 숫자로 적은 글자(&#52852;)와 눈에 안 보이는 이름(&shy;)까지 푼다. 그대로 두면 금지어를 그렇게 적어 놓아도 못 찾는다
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decode = text => text.replace(/&(?:#(?:x([0-9a-f]{1,6})|(\d{1,7}));?|(amp|lt|gt|quot|apos|nbsp|shy|zwn?j|[lr]rm|zerowidthspace|nobreak);)/gi, (_, hex, dec, name) => {
+  if (name) return NAMED[name.toLowerCase()] ?? '';
+  const code = hex ? parseInt(hex, 16) : Number(dec);
+  return code <= 0x10FFFF ? String.fromCodePoint(code) : '';
+});
 
 // 화면에 보이는 글만 남긴다(심사할 때 광고 글과 맞는지 견줄 자료). 본문 앞쪽 12만 자까지만 본다
 export function visibleText(html, max = 3000) {
   const from = Math.max(0, html.search(/<\/head|<body/i));
   const body = html.slice(from, from + 120_000).replace(/<!--[^]*?(?:-->|$)|<(script|style|noscript|template|svg)\b[^]*?(?:<\/\1\s*>|$)|<[!/?a-z][^>]*(?:>|$)/gi, ' ');
-  return clip(decode(body).replace(/\s+/g, ' ').trim(), max);
+  return clip(seen(clip(decode(body).replace(/\s+/g, ' ').trim(), max * 2)), max);
 }
 
 // 넘어가는 곳마다 주소를 다시 본다: 공개된 https 주소이고 ok가 받아 주는 곳으로만 따라간다
@@ -81,12 +88,7 @@ function textOf(bytes, type) {
   try { return new TextDecoder(bom || type.match(CHARSET)?.[1] || meta?.replace(/^utf-?16.*/i, 'utf-8') || 'utf-8').decode(bytes); } catch { return new TextDecoder().decode(bytes); }
 }
 
-async function read(res, max) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of res.body || []) { chunks.push(chunk); if ((size += chunk.byteLength) >= max) break; }
-  return textOf(new Uint8Array(await new Blob(chunks).arrayBuffer()), res.headers.get('Content-Type') || '');
-}
+const read = async (res, max) => textOf(await bytesOf(res.body, max), res.headers.get('Content-Type') || '');
 
 // 파일은 맨 위 폴더의 그 자리에 있어야 한다. 방문자가 올린 파일로 넘어갈 수 있어서 www가 붙고 빠지는 것만 따라간다
 async function inFile(site, code) {
@@ -112,7 +114,7 @@ async function readPage(url, host) {
     // HTML로 보낸 화면만 본다. 검색 결과(JSON)나 올려 둔 글 파일에는 남이 적은 글이 그대로 들어갈 수 있다
     if (/^\s*(?:text\/html|application\/xhtml\+xml)\s*(?:;|$)/i.test(res.headers.get('Content-Type') || '')) out.metas = headMetas(html);
     const find = (...names) => out.metas.find(m => names.includes((m.name || m.property || '').toLowerCase()) && m.content)?.content || '';
-    const line = (value, max) => clip(decode(value).replace(/\s+/g, ' ').trim(), max);
+    const line = (value, max) => clip(seen(clip(decode(value), 2000)).replace(/\s+/g, ' ').trim(), max);
     out.title = line(find('og:title') || html.match(/<title[^>]*>?([^]*?)(?:<\/title|$)/i)?.[1] || '', 120);
     out.desc = line(find('og:description', 'description'), 300);
     out.image = decode(find('og:image', 'og:image:url', 'twitter:image'));
@@ -155,7 +157,7 @@ export async function siteImage(site, address) {
   const res = await open(url.href, () => true, 'image/*').catch(() => null);
   if (!res) return null;
   const type = (res.headers.get('Content-Type') || '').split(';')[0].trim();
-  if (res.ok && /^image\/(png|jpeg|webp|gif|avif)$/.test(type) && Number(res.headers.get('Content-Length') || 0) <= 5_000_000) return { body: res.body, type };
-  await res.body?.cancel();
-  return null;
+  if (!res.ok || !/^image\/(png|jpeg|webp|gif|avif)$/.test(type)) { await res.body?.cancel(); return null; }
+  const body = await bytesOf(res.body, IMAGE_MAX); // 크기를 적지 않고 보내는 곳도 있어서 읽으며 센다
+  return body.length <= IMAGE_MAX ? { body, type } : null;
 }
