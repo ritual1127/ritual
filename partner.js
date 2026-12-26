@@ -33,7 +33,7 @@ const partnerPhoto = ({ id, v }, name) => `${PARTNER_API}/partner/${id}/${name}$
 
 // 누르면 광고한 사이트가 열린다. 목록(post)에서는 소개 글이 열린다.
 function partnerCard(ad, post) {
-  const { id, name, text, url, image = partnerPhoto(ad, post ? 'pc' : 'm'), imagePc = partnerPhoto(ad, 'pc') } = ad;
+  const { id, name, text, kind, url, image = partnerPhoto(ad, post ? 'pc' : 'm'), imagePc = partnerPhoto(ad, 'pc') } = ad;
   const card = document.createElement('a');
   card.className = 'partner';
   if (id) card.dataset.ad = id;
@@ -41,6 +41,7 @@ function partnerCard(ad, post) {
   else { if (/^https:\/\//.test(url)) card.href = url; Object.assign(card, { target: '_blank', rel: 'sponsored noopener' }); }
   card.innerHTML = `<span class="partner-text"><b></b><span></span><i>${post ? '글 읽기' : '보러 가기'}</i></span><picture class="partner-pic"><source media="(min-width: 720px)"><img alt="" loading="lazy"></picture>`;
   card.querySelector('b').textContent = name;
+  if (post && kind) card.querySelector('b').append(' ', Object.assign(document.createElement('small'), { textContent: kind }));
   card.querySelector('b + span').textContent = text;
   const wide = card.querySelector('source'), pic = card.querySelector('img');
   if (post) wide.media = 'all'; // 목록은 휴대폰에서도 사진이 위에 넓게 들어간다

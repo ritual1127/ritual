@@ -5,7 +5,42 @@
     <link>https://gradecal.kr/blog/</link>
     <description>내신, 목표점수, 석차백분율, 수능 최저와 GPA 계산을 숫자 예시로 설명합니다.</description>
     <language>ko</language>
-    <lastBuildDate>Fri, 11 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 18:00:00 +0900</lastBuildDate>
+    <item>
+      <title>2028 수능 달라지는 점: 선택과목 폐지, 탐구 문항 수와 시험 시간</title>
+      <link>https://gradecal.kr/blog/suneung-2028/</link>
+      <guid>https://gradecal.kr/blog/suneung-2028/</guid>
+      <pubDate>Sat, 26 Dec 2026 18:00:00 +0900</pubDate>
+      <description>2028학년도 수능에서 바뀌는 과목과 문항 수, 시험 시간을 표로 정리합니다. 선택과목 폐지, 통합사회·통합과학 응시, 등급 방식, 수시 최저에 생기는 변화와 시험 날짜까지 설명합니다.</description>
+    </item>
+    <item>
+      <title>수능 성적표 보는 법: 표준점수, 백분위, 등급 뜻과 계산</title>
+      <link>https://gradecal.kr/blog/suneung-score-report/</link>
+      <guid>https://gradecal.kr/blog/suneung-score-report/</guid>
+      <pubDate>Sat, 26 Dec 2026 18:00:00 +0900</pubDate>
+      <description>수능 성적통지표에 적힌 표준점수·백분위·등급의 뜻과 구하는 공식을 숫자 예시로 설명합니다. 원점수가 없는 이유, 2027학년도 정시 원서접수와 가·나·다군 전형 일정도 정리합니다.</description>
+    </item>
+    <item>
+      <title>내신 평균 등급 계산법: 학점(단위수) 가중평균 공식과 예시</title>
+      <link>https://gradecal.kr/blog/average-grade/</link>
+      <guid>https://gradecal.kr/blog/average-grade/</guid>
+      <pubDate>Sat, 26 Dec 2026 18:00:00 +0900</pubDate>
+      <description>과목별 내신 등급에 학점(단위수)을 곱해 평균 등급을 구하는 공식을 설명합니다. 한 학기 예시, 여러 학기를 합치는 방법, 평균에 넣지 않는 과목, 대학이 일부 교과만 반영할 때의 계산까지 정리합니다.</description>
+    </item>
+    <item>
+      <title>고교학점제 이수 기준: 출석률 2/3·성취율 40% 계산법</title>
+      <link>https://gradecal.kr/blog/credit-completion/</link>
+      <guid>https://gradecal.kr/blog/credit-completion/</guid>
+      <pubDate>Sat, 26 Dec 2026 18:00:00 +0900</pubDate>
+      <description>고교학점제에서 과목을 이수하려면 몇 시간 출석하고 몇 점을 받아야 하는지 계산합니다. 2026학년도부터 달라진 공통과목·선택과목 기준, 최소 성취수준 보장지도, 미이수 뒤 재이수와 대체이수까지 정리합니다.</description>
+    </item>
+    <item>
+      <title>누적 평점 계산과 목표 학점: 남은 학기에 필요한 평점 구하기</title>
+      <link>https://gradecal.kr/blog/target-gpa/</link>
+      <guid>https://gradecal.kr/blog/target-gpa/</guid>
+      <pubDate>Sat, 26 Dec 2026 18:00:00 +0900</pubDate>
+      <description>여러 학기의 평점을 합쳐 누적 평점을 내는 공식과, 졸업까지 목표 평점을 맞추려면 남은 학기에 평점을 얼마나 받아야 하는지 구하는 방법을 4.5 만점 예시와 표로 설명합니다.</description>
+    </item>
     <item>
       <title>시험 결시 인정점 계산법: 질병 80%·공결 100% 비율과 산식</title>
       <link>https://gradecal.kr/blog/absence-recognized-score/</link>
@@ -112,7 +147,7 @@
       <description>GPA 만점 체계를 단순 비례로 환산하는 공식과 주의사항입니다.</description>
     </item>
     <item>
-      <title>내신 등급, 원점수와 반영비율로 계산하기</title>
+      <title>성적표 나오기 전 내신 미리 계산하기: 원점수·성취도·석차등급</title>
       <link>https://gradecal.kr/blog/grade-calculation/</link>
       <guid>https://gradecal.kr/blog/grade-calculation/</guid>
       <pubDate>Sun, 26 Jul 2026 12:00:00 +0900</pubDate>

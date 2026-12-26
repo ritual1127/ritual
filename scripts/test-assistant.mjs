@@ -95,4 +95,10 @@ for (const [question, id] of kb.checks) {
   assert.equal(hit?.doc.id, id, `"${question}" → ${id} (실제 ${hit?.doc.id ?? '없음'}, 1등 ${results[0]?.doc.id})`);
 }
 
+// 답 속 가이드 주소가 링크로 바뀌는지: 숫자가 든 글(gpa-to-100, suneung-2028)도 끝까지 잡혀야 한다.
+const PATH = new RegExp(fs.readFileSync(new URL('../assistant.js', import.meta.url), 'utf8').match(/const PATH = \/(.+)\/;/)[1]);
+for (const slug of fs.readdirSync(new URL('../blog/', import.meta.url), { withFileTypes: true }).filter(item => item.isDirectory()).map(item => item.name)) {
+  assert.equal(`/blog/${slug}/`.match(PATH)[0], `/blog/${slug}/`);
+}
+
 console.log(`AI 도우미 엔진 점검 통과 (문서 ${kb.docs.length}개, 문답 ${faqCount}개)`);

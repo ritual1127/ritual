@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>내신 평균 등급 계산법: 학점(단위수) 가중평균 공식과 예시 | 성적 계산기</title>
+  <meta name="description" content="과목별 내신 등급에 학점(단위수)을 곱해 평균 등급을 구하는 공식을 설명합니다. 한 학기 예시, 여러 학기를 합치는 방법, 평균에 넣지 않는 과목, 대학이 일부 교과만 반영할 때의 계산까지 정리합니다.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://gradecal.kr/blog/average-grade/">
+  <link rel="alternate" type="application/rss+xml" title="성적 계산기 가이드 RSS" href="https://gradecal.kr/rss.xml">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="내신 평균 등급 계산법: 학점(단위수) 가중평균 공식과 예시">
+  <meta property="og:description" content="과목별 내신 등급에 학점(단위수)을 곱해 평균 등급을 구하는 공식을 설명합니다. 한 학기 예시, 여러 학기를 합치는 방법, 평균에 넣지 않는 과목, 대학이 일부 교과만 반영할 때의 계산까지 정리합니다.">
+  <meta property="og:url" content="https://gradecal.kr/blog/average-grade/">
+  <meta property="og:site_name" content="성적계산기">
+  <meta property="og:image" content="https://gradecal.kr/og.png?v=8">
+  <meta property="og:locale" content="ko_KR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="내신 평균 등급 계산법: 학점(단위수) 가중평균 공식과 예시">
+  <meta name="twitter:description" content="과목별 내신 등급에 학점(단위수)을 곱해 평균 등급을 구하는 공식을 설명합니다. 한 학기 예시, 여러 학기를 합치는 방법, 평균에 넣지 않는 과목, 대학이 일부 교과만 반영할 때의 계산까지 정리합니다.">
+  <meta name="twitter:image" content="https://gradecal.kr/og.png?v=8">
+  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../../icon-192.png?v=6">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="../../styles.css?v=20270101">
+  <script src="../../site-nav.js?v=20261226b"></script>
+  <script src="../../assistant.js?v=20270101" defer></script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"내신 평균 등급 계산법: 학점(단위수) 가중평균 공식과 예시","description":"과목별 내신 등급에 학점(단위수)을 곱해 평균 등급을 구하는 공식을 설명합니다. 한 학기 예시, 여러 학기를 합치는 방법, 평균에 넣지 않는 과목, 대학이 일부 교과만 반영할 때의 계산까지 정리합니다.","url":"https://gradecal.kr/blog/average-grade/","image":"https://gradecal.kr/og.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://gradecal.kr/blog/average-grade/"},"datePublished":"2026-12-26","dateModified":"2026-12-26","author":{"@type":"Organization","name":"성적 계산기"},"publisher":{"@type":"Organization","name":"성적 계산기"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"홈","item":"https://gradecal.kr/"},{"@type":"ListItem","position":2,"name":"계산 가이드","item":"https://gradecal.kr/blog/"},{"@type":"ListItem","position":3,"name":"내신 평균 등급 계산법: 학점(단위수) 가중평균 공식과 예시","item":"https://gradecal.kr/blog/average-grade/"}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <header class="appbar">
+    <div class="appbar-inner glass" data-mini="false">
+      <a class="logo" href="/"><img class="logo-icon" src="/favicon.png?v=6" alt="" width="28" height="28"><span class="logo-text">성적계산기</span></a>
+      <button type="button" class="tool-menu-btn" aria-expanded="false" aria-controls="toolMenu" aria-label="도구 메뉴"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
+      <nav class="tools glass" id="toolMenu" aria-label="도구">
+        <a class="tool" href="/"><span class="app-icon" data-app="score" aria-hidden="true"></span><span class="tool-name">수행·지필</span></a>
+        <a class="tool" href="/target-score/"><span class="app-icon" data-app="target" aria-hidden="true"></span><span class="tool-name">목표점수</span></a>
+        <a class="tool" href="/rank/"><span class="app-icon" data-app="rank" aria-hidden="true"></span><span class="tool-name">내신등급</span></a>
+        <a class="tool" href="/suneung/"><span class="app-icon" data-app="suneung" aria-hidden="true"></span><span class="tool-name">수능</span></a>
+        <a class="tool" href="/gpa/"><span class="app-icon" data-app="gpa" aria-hidden="true"></span><span class="tool-name">학점</span></a>
+        <a class="tool" href="/gpa-converter/"><span class="app-icon" data-app="convert" aria-hidden="true"></span><span class="tool-name">GPA 환산</span></a>
+        <span class="tools-sep" aria-hidden="true"></span>
+        <a class="tool" href="/todayfood/"><span class="app-icon" data-app="food" aria-hidden="true"></span><span class="tool-name">급식</span></a>
+        <a class="tool" href="/todayclass/"><span class="app-icon" data-app="class" aria-hidden="true"></span><span class="tool-name">시간표</span></a>
+      </nav>
+      <button type="button" class="bar-main" data-label="성적계산기"><span class="bar-text"><span class="bar-label">성적계산기</span><span class="bar-value"></span></span><span class="bar-badge" hidden></span></button>
+      <button type="button" class="theme-toggle" aria-pressed="false" aria-label="다크 모드">
+        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="page page-narrow article">
+    <article class="prose">
+      <a class="back-link" href="/blog/">← 계산 가이드</a>
+      <h1>내신 평균 등급 계산법: 학점(단위수) 가중평균 공식과 예시</h1>
+      <p class="lede">등급에 학점을 곱해 모두 더한 뒤, 학점의 합으로 나눕니다.</p>
+      <p class="updated">게시·수정 2026-12-26</p>
+      <p class="article-lead">내신 평균 등급은 과목 등급을 그냥 더해 과목 수로 나눈 값이 아닙니다. 4학점 과목은 2학점 과목보다 두 배 크게 반영해야 합니다. 학생부에 적힌 석차등급과 학점만 있으면 계산할 수 있고, 2015 개정 교육과정으로 배운 과목은 학점 대신 단위수를 씁니다.</p>
+
+      <section class="formula-box">
+        <h2>평균 등급 공식</h2>
+        <p><strong>평균 등급 = (등급 × 학점)의 합 ÷ 학점의 합</strong>입니다. 숫자가 작을수록 좋은 등급입니다.</p>
+      </section>
+
+      <h2>예시 1: 한 학기 평균</h2>
+      <p>5등급제로 배우는 고1의 한 학기 성적입니다.</p>
+      <div class="table-wrap"><table class="table"><thead><tr><th scope="col">과목</th><th scope="col">학점</th><th scope="col">등급</th><th scope="col">등급 × 학점</th></tr></thead><tbody><tr><td>공통국어1</td><td>4</td><td>2</td><td>8</td></tr><tr><td>공통수학1</td><td>4</td><td>3</td><td>12</td></tr><tr><td>공통영어1</td><td>4</td><td>1</td><td>4</td></tr><tr><td>한국사1</td><td>3</td><td>4</td><td>12</td></tr><tr><td>통합사회1</td><td>4</td><td>2</td><td>8</td></tr><tr><td>통합과학1</td><td>4</td><td>3</td><td>12</td></tr><tr><td>합계</td><td>23</td><td></td><td>56</td></tr></tbody></table></div>
+      <p>56 ÷ 23 = <strong>2.43등급</strong>입니다. 등급만 더해 여섯 과목으로 나누면 2.50이 되어 실제와 달라집니다.</p>
+
+      <h2>예시 2: 두 학기를 합칠 때</h2>
+      <p>학기 평균끼리 더해 2로 나누지 말고 합계를 이어서 더합니다. 1학기가 23학점에 합계 56, 2학기가 20학점에 합계 38이라면 (56 + 38) ÷ (23 + 20) = 94 ÷ 43 = <strong>2.19등급</strong>입니다. 학기 평균 2.43과 1.90을 더해 2로 나눈 2.17과 조금 다릅니다.</p>
+
+      <h2>평균에 넣지 않는 과목</h2>
+      <p>석차등급이 나오지 않는 과목은 평균 등급에 넣을 수 없습니다. 2022 개정 교육과정에서는 체육·예술과 과학탐구실험이 성취도만, 교양이 이수 여부만 나오고, 여행지리나 금융과 경제생활 같은 사회·과학 융합선택 9과목도 석차등급이 없습니다. 2015 개정 교육과정에서는 진로선택 과목에 석차등급이 없습니다. 이런 과목의 성취도를 점수로 바꾸는 방법은 대학이 따로 정합니다.</p>
+
+      <h2>대학이 일부 교과만 볼 때</h2>
+      <p>전형에 따라 국어·수학·영어·과학처럼 일부 교과만 반영하기도 합니다. 예시 1에서 이 네 과목만 고르면 (8 + 12 + 4 + 12) ÷ 16 = <strong>2.25등급</strong>으로, 전 과목 평균 2.43과 달라집니다. 등급을 점수로 바꾸는 표도 대학마다 다르므로 지원할 대학의 모집요강에서 반영 교과와 환산표를 먼저 확인하세요.</p>
+
+      <h2>5등급제 평균과 9등급제 평균은 다릅니다</h2>
+      <p>5등급제의 2등급은 상위 34%까지, 9등급제의 2등급은 상위 11%까지입니다. 평균이 똑같이 2.0이어도 위치가 다르므로 선배의 평균과 숫자만 견주면 안 됩니다. <a href="/blog/five-vs-nine-grade/">5등급제·9등급제 대응표</a>에서 어느 구간이 겹치는지 볼 수 있습니다.</p>
+
+      <p class="cta"><a class="btn" href="/rank/" data-cta><span class="ab-a">과목별 등급과 평균 함께 계산하기</span><span class="ab-b">지금 바로 계산해 보기</span></a></p>
+
+      <h2>이어서 확인하기</h2>
+      <ul class="link-list">
+        <li><a href="/blog/five-grade-system/">내신 5등급제 구간과 경계</a></li>
+        <li><a href="/blog/nine-grade-system/">내신 9등급제 경계표</a></li>
+        <li><a href="/blog/raw-score-and-grade/">원점수와 A~E·내신등급의 차이</a></li>
+        <li><a href="/blog/credit-completion/">고교학점제 이수 기준</a></li>
+      </ul>
+
+      <h2>자주 묻는 질문</h2>
+      <details class="faq"><summary>단위수와 학점은 무엇이 다른가요?</summary><p>교육과정에 따라 부르는 이름이 다릅니다. 2015 개정 교육과정은 단위수, 2022 개정 교육과정은 학점이라고 적습니다. 평균 등급을 낼 때는 둘 다 과목의 비중으로 씁니다.</p></details>
+      <details class="faq"><summary>소수 몇째 자리까지 계산하나요?</summary><p>대학마다 다릅니다. 이 글은 소수 셋째 자리에서 반올림해 둘째 자리까지 적었습니다.</p></details>
+      <details class="faq"><summary>아직 등급을 모르면 어떻게 하나요?</summary><p>석차와 동점자 수, 수강자 수를 알면 내신 석차등급 계산기에서 과목별 등급과 평균 등급을 함께 볼 수 있습니다.</p></details>
+
+      <h2>참고 자료</h2>
+      <ul class="sources">
+        <li><a href="https://www.goe.go.kr/resource/goe/na/bbs_2675/2026/02/410e7664-15c3-434c-82a0-b6a4ee78eec1.pdf" rel="noopener">경기도교육청, 2026학년도 고등학교 학업성적관리 시행지침</a></li>
+      </ul>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <p>계산 결과는 참고용이며 학교·대학의 공식 성적 처리 규정을 우선 확인하세요.</p>
+    <nav class="footer-links" aria-label="도구 전체"><a href="/">수행평가 점수 계산기</a><a href="/target-score/">목표점수 계산기</a><a href="/rank/">내신 석차등급 계산기</a><a href="/suneung/">수능 최저 계산기</a><a href="/gpa/">학점 계산기</a><a href="/gpa-converter/">GPA 환산기</a><a href="/todayfood/">오늘의 급식</a><a href="/todayclass/">오늘의 시간표</a></nav>
+    <nav class="footer-links" aria-label="사이트 정보"><a href="/about/">소개</a><a href="/blog/">계산 가이드</a><a href="/faq/">자주 묻는 질문</a><a href="/guide/">사용법</a><a href="/privacy/">개인정보처리방침</a><a href="/partner/">광고·제휴</a><a href="/design/">디자인</a></nav>
+    <p class="copyright">© 2026 성적 계산기</p>
+  </footer>
+  <script src="https://waffleweb.co/sdk.js" data-install="off" async></script>
+</body>
+</html>

@@ -10,10 +10,13 @@ export const PARTS = {
   know: { title: '알아 두세요', list: 'ul', max: 750, hint: '유료 기능과 가격, 제한, 아쉬운 점을 솔직하게 적어요' },
 };
 export const FACTS = {
+  kind: { title: '분류', options: ['공부·시험', '학교생활', '진로·취업', '도구·생산성', '게임·놀이', '생활·건강', '취미·문화', '개발·창업', '기타'], ask: '분류를 골라 주세요.' },
   where: { title: '쓰는 곳', options: ['웹', '앱', 'PC 프로그램'], many: true, ask: '어디서 쓰는지 골라 주세요.' },
   price: { title: '요금', options: ['무료', '일부 유료', '유료'], ask: '요금을 골라 주세요.' },
   join: { title: '가입', options: ['가입 없이', '가입 필요'], ask: '가입이 필요한지 골라 주세요.' },
 };
+// 고른 것만. 분류는 2026-12-26에 생겨서 그 전에 실린 광고에는 없다
+const picked = post => Object.entries(FACTS).filter(([key]) => post[key]?.length).map(([key, { title }]) => [title, post[key].join(', ')]);
 export const NAME_MAX = 16, LINE_MAX = 24, SHOTS_MAX = 4;
 
 // 광고는 실린 날(done)부터 90일 동안 나온다. 남은 날은 한국 날짜로 세고, 끝난 날이 지나면 음수다.
@@ -37,9 +40,9 @@ export function cleanPost(value) {
   if (!post.text) errors.text = '한 줄 소개를 적어 주세요.';
   else if (post.text.length > LINE_MAX) errors.text = `한 줄 소개를 ${LINE_MAX}자 안으로 줄여 주세요.`;
   for (const [key, { options, many, ask }] of Object.entries(FACTS)) {
-    const picked = options.filter(option => [].concat(from[key] ?? []).includes(option));
-    post[key] = many ? picked : picked.slice(0, 1);
-    if (!picked.length) errors[key] = ask;
+    const chosen = options.filter(option => [].concat(from[key] ?? []).includes(option));
+    post[key] = many ? chosen : chosen.slice(0, 1);
+    if (!chosen.length) errors[key] = ask;
   }
   for (const [key, { title, max, min = 0 }] of Object.entries(PARTS)) {
     const text = seen(from[key]).slice(0, 5000).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
@@ -57,7 +60,7 @@ export function cleanPost(value) {
 
 // 심사와 검색에 쓰는 글자만 있는 글
 export function plainPost(post) {
-  const facts = Object.entries(FACTS).map(([key, { title }]) => `${title}: ${post[key].join(', ')}`);
+  const facts = picked(post).map(([title, value]) => `${title}: ${value}`);
   const parts = Object.entries(PARTS).filter(([key]) => post[key]).map(([key, { title }]) => `[${title}]\n${post[key]}`);
   const shots = post.shots.filter(shot => shot.alt).map(shot => `사진 설명: ${shot.alt}`);
   return [`이름: ${post.name}\n한 줄 소개: ${post.text}\n${facts.join('\n')}`, ...parts, ...shots].join('\n\n');
@@ -85,7 +88,7 @@ export function articleHtml(post, { url, date, photo }) {
   }).join('')}</div>`);
   const filled = Object.entries(PARTS).filter(([key]) => post[key]);
   const body = filled.map(([key, about], i) => part(key, about) + (i < filled.length - 1 ? groups.shift() || '' : groups.join(''))).join('\n');
-  const facts = [...Object.entries(FACTS).map(([key, { title }]) => [title, post[key].join(', ')]), ['주소', host]];
+  const facts = [...picked(post), ['주소', host]];
   return `<div class="story"><header>
 <p class="story-mark"><b>광고</b>${safe(post.note || `글과 사진은 ${post.name}에서 보내 줬어요.`)}</p>
 <h1>${name}</h1><p class="story-line">${safe(post.text)}</p><p class="story-date">${safe(date)}</p>

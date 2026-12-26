@@ -5,13 +5,13 @@ import { codeOf, headMetas, readMore, readSite, siteOf, visibleText } from '../s
 import { CONSENT, dailyPartner } from '../src/partner.js';
 import { CHECKS, askReview, rules } from '../src/partner-review.js';
 import { PAGES, reportMail, resultMail } from '../src/mail.js';
-import { PARTS, adEnd, articleHtml, cleanPost, daysLeft } from '../../partner/article.js';
+import { PARTS, adEnd, articleHtml, cleanPost, daysLeft, plainPost } from '../../partner/article.js';
 
 Uint8Array.prototype.toBase64 ??= function () { return Buffer.from(this).toString('base64'); }; // Workers에는 있고 Node 24에는 아직 없다
 
 const KEY = 'a'.repeat(32), OTHER = 'b'.repeat(32), HOST = 'shop.example.kr', HOME = `https://${HOST}/`;
 const POST = {
-  name: '하루플랜', text: '남은 공부를 하루씩 나눠 줘요', where: ['웹'], price: ['무료'], join: ['가입 없이'],
+  name: '하루플랜', text: '남은 공부를 하루씩 나눠 줘요', kind: ['공부·시험'], where: ['웹'], price: ['무료'], join: ['가입 없이'],
   about: '시험 날짜와 공부할 분량을 적으면 하루에 얼마나 하면 되는지 나눠 주는 플래너예요.', what: '분량 나누기: 남은 날에 맞춰 자동으로 나눠요', how: '시험 날짜를 적고 과목을 골라요', shots: [{ w: 1280, h: 720, alt: '첫 화면' }],
 };
 const WEBP = new Uint8Array([...'RIFF0000WEBPVP8 '].map(c => c.charCodeAt(0)));
@@ -325,6 +325,10 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     const html = articleHtml(clean, { url: 'https://a.kr/?a="b', date: '2026년 12월 25일', photo: name => `/p/${name}"x` });
     assert.ok(!/<script|<img src=x|<b>이|"b"|"x"/.test(html)); assert.match(html, /<li><strong>하나<\/strong> 설명<\/li><li>둘째 기능<\/li>/); assert.match(html, /<b>광고<\/b>/); assert.match(html, /rel="sponsored noopener"/);
     assert.ok(html.indexOf('<b>광고</b>') < html.indexOf(PARTS.what.title)); // 광고 표시는 글 첫머리에
-    assert.deepEqual(Object.keys(cleanPost(null).errors).sort(), ['about', 'how', 'join', 'name', 'price', 'text', 'what', 'where']); assert.deepEqual(cleanPost(POST).errors, {});
+    assert.deepEqual(Object.keys(cleanPost(null).errors).sort(), ['about', 'how', 'join', 'kind', 'name', 'price', 'text', 'what', 'where']); assert.deepEqual(cleanPost(POST).errors, {});
+    // 분류: 하나만, 정해 둔 것만. 분류가 생기기 전에 실린 광고도 그대로 보인다
+    assert.deepEqual(['공부·시험', '게임·놀이', '<b>'].map((_, i, all) => cleanPost({ ...POST, kind: all.slice(i) }).post.kind), [['공부·시험'], ['게임·놀이'], []]);
+    const { kind, ...old } = cleanPost(POST).post, show = post => articleHtml(post, { url: HOME, date: '', photo: String });
+    assert.match(show(cleanPost(POST).post), /<dt>분류<\/dt><dd>공부·시험<\/dd>/); assert.doesNotMatch(show(old), /분류|undefined/); assert.doesNotMatch(plainPost(old), /분류|undefined/); assert.match(plainPost(old), /요금: 무료/);
   } finally { globalThis.fetch = realFetch; }
 }

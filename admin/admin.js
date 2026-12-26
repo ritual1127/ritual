@@ -300,7 +300,7 @@
   }
 
   async function loadAds() {
-    const [{ items, mail }, rules] = await Promise.all([api('/admin/partner'), import('/partner/article.js?v=20261231')]);
+    const [{ items, mail }, rules] = await Promise.all([api('/admin/partner'), import('/partner/article.js?v=20270101')]);
     adRules = rules;
     ads = items; adMail = mail;
     drawAds();

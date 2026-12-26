@@ -44,7 +44,7 @@ export async function handlePartner(request, env, ctx, url) {
   return image ? new Response(image.body, { headers: { 'Content-Type': image.type, 'Cache-Control': 'no-store' } }) : notFound();
 }
 
-const card = ({ id, url, post, done, pics }) => { const { name, text } = JSON.parse(post); return { id, url, name, text, at: done, v: pics || undefined }; }; // v: 사진이 바뀌면 주소도 바뀌게 붙이는 값
+const card = ({ id, url, post, done, pics }) => { const { name, text, kind } = JSON.parse(post); return { id, url, name, text, kind: kind?.[0], at: done, v: pics || undefined }; }; // v: 사진이 바뀌면 주소도 바뀌게 붙이는 값
 // 1분만 그대로 쓴다. 더 오래 두면 새로 실은 광고가 새로고침을 해야 나온다
 const cached = res => (res.headers.set('Cache-Control', 'public, max-age=60'), res);
 

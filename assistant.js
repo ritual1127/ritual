@@ -68,7 +68,7 @@
   const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(messages.slice(-30))); } catch {} };
 
   // ── 답 글자: **굵게**, - 목록, [글](/경로), 사이트 경로만 링크로 만든다(HTML은 해석하지 않는다) ──
-  const PATH = /\/(?:target-score|rank|suneung|gpa-converter|gpa|todayfood|todayclass|faq|guide|privacy|blog(?:\/[a-z-]+)?)\//;
+  const PATH = /\/(?:target-score|rank|suneung|gpa-converter|gpa|todayfood|todayclass|faq|guide|privacy|blog(?:\/[a-z0-9-]+)?)\//;
   function inline(parent, text) {
     const re = new RegExp(String.raw`\*\*(.+?)\*\*|\[([^\]]+)\]\((\/(?!\/)[\w\-/#]*)\)|(` + PATH.source + ')', 'g');
     let last = 0, m;

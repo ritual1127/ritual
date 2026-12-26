@@ -114,12 +114,13 @@ const FILL = `너는 서비스를 소개하는 블로그 글의 초안을 쓰는
 - name: 서비스 이름, ${NAME_MAX}자 안
 - text: 무엇을 하는지 한마디, ${LINE_MAX}자 안
 ${Object.entries(PARTS).map(([key, { title }]) => `- ${key}: '${title}'. ${LONG[key]}`).join('\n')}
+- kind: 이 서비스와 가장 가까운 분류 하나
 - price·join: 자료에 적혀 있을 때만 고르고, 모르면 빈 글`;
 
 // memo: 신청하는 사람이 AI에게 알려 준 것과 이미 채운 칸
 export async function askDraft(env, url, site, memo = '') {
   const text = { type: 'string' }, pick = key => ({ type: 'string', enum: [...FACTS[key].options, ''] });
-  const properties = { name: text, text, ...Object.fromEntries(Object.keys(PARTS).map(key => [key, text])), price: pick('price'), join: pick('join') };
+  const properties = { name: text, text, ...Object.fromEntries(Object.keys(PARTS).map(key => [key, text])), kind: pick('kind'), price: pick('price'), join: pick('join') };
   const out = await env.AI.run(REVIEW_MODEL, {
     messages: [{ role: 'system', content: FILL }, { role: 'user', content: `[사이트]\n주소: ${url}\n제목: ${site.title}\n설명: ${site.desc}\n본문: ${site.long}\n\n[적어 준 것]\n${memo || '(없음)'}` }],
     max_completion_tokens: 5000, temperature: 0.3, chat_template_kwargs: { enable_thinking: false },
