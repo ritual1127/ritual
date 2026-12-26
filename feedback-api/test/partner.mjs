@@ -190,7 +190,7 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     await admin(`/${renew.id}`, { body: { status: 'fix', note: '사진을 바꿔 주세요.' } }); assert.deepEqual({ ...rows().find(row => row.id === live) }, { ...before });
     const again = await send({ data: { email: 'new@example.kr', post: { ...POST, text: '더 새로운 소개' } }, photos: { pc: shotOf(8) } }); assert.equal(rows().length, 2); assert.equal(await stored(), 6);
     await admin(`/${again.id}`, { body: { status: 'live' } }); const after = rows()[0];
-    assert.equal(rows().length, 1); assert.equal(await stored(), 3); assert.deepEqual([after.id, after.done, after.status, after.email, after.pics, after.mailed], [live, before.done, 'live', 'new@example.kr', again.id, null]); assert.ok(after.at >= before.done);
+    assert.equal(rows().length, 1); assert.equal(await stored(), 3); assert.deepEqual([after.id, after.done, after.up, after.status, after.email, after.pics, after.mailed], [live, before.done, before.up, 'live', 'new@example.kr', again.id, null]); assert.ok(after.at >= before.done);
     assert.deepEqual((await (await get('')).json()).items.map(ad => [ad.id, ad.text, ad.v, ad.at]), [[live, '더 새로운 소개', again.id, before.done]]); assert.deepEqual(await pic(`/${live}/pc?v=${again.id}`), [8]); assert.equal((await get(`/${again.id}/pc`)).status, 404);
     assert.equal(counts().length, 4); assert.match(resultMail({ ...after, at: after.done + 1 }).subject, /고쳤어요$/); assert.ok(resultMail(after).html.includes(`/pc?v=${again.id}`));
     // 고친 뒤에 또 고쳐도 사진이 남거나 엉키지 않는다
@@ -229,10 +229,10 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     const [one, two] = [await send({ data: { url: `${HOME}a/` } }), await send({ data: { url: `${HOME}b/` } })]; assert.equal(rows().length, 3);
     for (const { id } of [one, two]) await admin(`/${id}`, { body: { status: 'live' } }); assert.equal((await (await get('')).json()).items.length, 3);
     for (const { id } of [one, two]) await post('stop', { id });
-    // 많이 실리면 계산기 아래 줄에는 아홉 장만 섞어서 주고, 광고 글 화면(?all)에는 새로 실린 순서로 전부 준다. 거르는 데 쓰는 칸만 들어 있고 본문과 신청자 정보는 없다
-    env.DB.db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 99) INSERT INTO partners (id, at, url, host, how, owner, email, consent, post, status, done) SELECT 'copy' || i, at, url || i, host, how, owner, email, consent, post, 'live', done - i FROM partners, n WHERE id = '${fresh.id}'`);
+    // 많이 실리면 계산기 아래 줄에는 아홉 장만 섞어서 주고, 광고 글 화면(?all)에는 새로 실린 순서로 전부 준다. 거르는 데 쓰는 칸만 들어 있고 본문과 신청자 정보는 없다. 90일을 세는 날(done)을 뒤로 옮긴 광고가 앞에 나오지 않는다
+    env.DB.db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 99) INSERT INTO partners (id, at, url, host, how, owner, email, consent, post, status, done, up) SELECT 'copy' || i, at, url || i, host, how, owner, email, consent, post, 'live', done + i * 86400000, up - i FROM partners, n WHERE id = '${fresh.id}'`);
     const few = (await (await get('')).json()).items, whole = (await (await get('?all')).json()).items; assert.deepEqual([few.length, new Set(few.map(ad => ad.id)).size], [9, 9]); assert.deepEqual([whole.length, whole[0].id, whole[1].id, whole[99].id], [100, fresh.id, 'copy1', 'copy99']);
-    assert.deepEqual(whole[0], { id: fresh.id, url: HOME, at: rows().find(row => row.id === fresh.id).done, v: null, name: POST.name, text: POST.text, kind: POST.kind[0], price: POST.price[0], join: POST.join[0] });
+    assert.deepEqual(whole[0], { id: fresh.id, url: HOME, at: rows().find(row => row.id === fresh.id).up, v: null, name: POST.name, text: POST.text, kind: POST.kind[0], price: POST.price[0], join: POST.join[0] });
     env.DB.db.exec(`DELETE FROM partners WHERE id LIKE 'copy%'`);
     // 신청한 브라우저에서만 내릴 수 있고, 내리면 사진까지 사라진다
     assert.equal((await post('stop', { id: fresh.id, key: OTHER })).status, 404); assert.equal(rows().length, 1);

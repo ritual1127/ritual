@@ -21,7 +21,7 @@ export async function handlePartner(request, env, ctx, url) {
   const [id, name] = url.pathname.split('/').slice(2);
   if (request.method === 'GET') {
     // 광고 글 화면(?all)에는 새로 실린 순서로 전부, 계산기 아래 줄에는 아무거나 아홉 장만 준다. 몇백 팀이 실려도 계산기 화면은 무거워지지 않고 누구나 고르게 나온다
-    if (!id) return cached(json({ items: await all(env, `SELECT ${CARD} FROM partners WHERE status = 'live' ORDER BY ${url.searchParams.has('all') ? 'done DESC LIMIT 1000' : 'RANDOM() LIMIT 9'}`) }));
+    if (!id) return cached(json({ items: await all(env, `SELECT ${CARD} FROM partners WHERE status = 'live' ORDER BY ${url.searchParams.has('all') ? 'up DESC LIMIT 1000' : 'RANDOM() LIMIT 9'}`) }));
     const row = await env.DB.prepare(`SELECT ${CARD}, pics, post FROM partners WHERE id = ? AND status = 'live'`).bind(id).first();
     if (!row) return notFound();
     return name ? photo(env, row, name, 'public, max-age=86400') : cached(json({ ...row, pics: undefined, post: JSON.parse(row.post) }));
@@ -47,7 +47,7 @@ export async function handlePartner(request, env, ctx, url) {
 
 // 카드에 쓰는 칸만 꺼낸다. 본문을 풀지 않아서 몇백 편을 한 번에 줘도 가볍다. v: 사진이 바뀌면 주소도 바뀌게 붙이는 값
 // 열 때마다 게시 중인 줄을 다 읽는다. 300팀이면 하루 8천 번까지 D1 무료 한도(500만 줄) 안이다. 그보다 많아지면 1분짜리 캐시를 둔다
-const CARD = `id, url, done AS at, pics AS v, post ->> '$.name' AS name, post ->> '$.text' AS text, post ->> '$.kind[0]' AS kind, post ->> '$.price[0]' AS price, post ->> '$.join[0]' AS "join"`;
+const CARD = `id, url, up AS at, pics AS v, post ->> '$.name' AS name, post ->> '$.text' AS text, post ->> '$.kind[0]' AS kind, post ->> '$.price[0]' AS price, post ->> '$.join[0]' AS "join"`;
 // 1분만 그대로 쓴다. 더 오래 두면 새로 실은 광고가 새로고침을 해야 나온다
 const cached = res => (res.headers.set('Cache-Control', 'public, max-age=60'), res);
 
@@ -120,9 +120,9 @@ async function remove(env, rows) {
   }
 }
 
-// 고친 신청(edit)이 통과하면 게시 중인 광고(live)의 글·사진·연락처만 바꿔 넣는다. 글 주소(id), 실은 날(done), 횟수는 그대로다
+// 고친 신청(edit)이 통과하면 게시 중인 광고(live)의 글·사진·연락처만 바꿔 넣는다. 글 주소(id), 실은 날(done·up), 횟수는 그대로다
 async function swap(env, live, edit) {
-  const { id, ...next } = { ...edit, id: live.id, pics: edit.pics || edit.id, status: 'live', note: '', done: live.done, mailed: null };
+  const { id, ...next } = { ...edit, id: live.id, pics: edit.pics || edit.id, status: 'live', note: '', done: live.done, up: live.up, mailed: null };
   await env.DB.batch([
     ...['partners', 'partner_stats'].map(table => env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(edit.id)),
     env.DB.prepare(`UPDATE partners SET ${Object.keys(next).map(key => `${key} = ?`)} WHERE id = ?`).bind(...Object.values(next), id)
@@ -201,8 +201,8 @@ export async function adminPartner(request, env, url) {
   const body = await readJson(request, 2000), note = String(body?.note ?? '').trim().slice(0, 500);
   if (request.method !== 'POST' || !['live', 'fix', 'off'].includes(body?.status)) return json({ error: 'invalid' }, 400);
   if (body.status === 'fix' && !note) return json({ error: '고칠 점을 적어 주세요.' }, 400);
-  const now = Date.now(), live = body.status === 'live' && await liveOf(env, row), next = live ? await swap(env, live, row) : { ...row, status: body.status, note, done: now };
-  if (!live) await env.DB.prepare('UPDATE partners SET status = ?, note = ?, done = ?, mailed = NULL WHERE id = ?').bind(next.status, note, now, id).run();
+  const now = Date.now(), live = body.status === 'live' && await liveOf(env, row), next = live ? await swap(env, live, row) : { ...row, status: body.status, note, done: now, up: body.status === 'live' ? now : row.up };
+  if (!live) await env.DB.prepare('UPDATE partners SET status = ?, note = ?, done = ?, up = ?, mailed = NULL WHERE id = ?').bind(next.status, note, now, next.up, id).run();
   return auto && env.RESEND_KEY && next.status !== 'off' ? mail(env, next, now) : json({ ok: true });
 }
 
