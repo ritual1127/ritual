@@ -242,6 +242,11 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     const rich = makeEnv(), told = []; rich.AI.run = async (model, input) => { told.push(input.messages[1].content); return { choices: [{ message: { content: JSON.stringify({ name: '하루플랜', text: '한 줄' }) } }] }; };
     web = { [HOME]: page(tag, '<a href="/about">소개</a>'), [`${HOME}about`]: page('', '소개 화면의 글'), [`${HOME}llms.txt`]: () => new Response('# AI가 읽는 글', { headers: { 'Content-Type': 'text/plain' } }) };
     assert.equal((await post('draft', { url: HOME, memo: '위젯도 있어요', post: { about: '대충 적은 소개' } }, rich)).status, 200); for (const text of ['소개 화면의 글', 'AI가 읽는 글', '위젯도 있어요', '대충 적은 소개']) assert.ok(told[0].includes(text), text);
+    // 직접 쓴 글 늘리기: 쓴 글의 말투로 시키고, 눈에 띄게 길어졌으면서 적어 둔 숫자가 그대로 있는 칸만 바꿔 넣게 한다
+    const grow = makeEnv(), style = []; grow.AI.run = async (model, input) => { style.push(input.messages[0].content); return { choices: [{ message: { content: JSON.stringify({ name: '하루플랜', text: '한 줄', about: '남은 공부를 30일로 나누어 하루에 볼 만큼만 보여 줍니다. 달력에서 바로 볼 수 있습니다.', who: '시험을 앞둔 분', what: '위젯: 유료로 쓸 수 있고 첫 화면에 바로 나오는 아주 편한 기능입니다.', why: '제가 쓰려고 만들었습니다!' }) } }] }; };
+    const own = { about: '공부를 30일로 나눕니다.', what: '위젯: 월 3,900원입니다.', why: '제가 쓰려고 만들었습니다.' }, grown = await (await post('draft', { url: HOME, post: own }, grow)).json();
+    assert.deepEqual(Object.keys(grown.longer), ['about', 'who']); assert.match(style[0], /'~합니다'로 끝내/); await post('draft', { url: HOME, post: { about: '공부를 나눠 줘요. 합니다만 있는 건 아니에요.' } }, grow); assert.match(style[1], /'~해요'로 끝내/);
+    await post('draft', { url: HOME }, grow); assert.match(style[2], /해요체로 써/); assert.ok(!style[2].includes('뼈대'));
     web[`${HOME}about`] = move(evilHome); web[`${HOME}llms.txt`] = move(`${evilHome}llms.txt`); web[evilHome] = page('', '남의 글'); web[`${evilHome}llms.txt`] = web[evilHome]; asked = []; assert.ok(!(await readMore(siteOf(HOME), { long: '첫 화면', about: 'https://evil.example.net/about' })).includes('남의')); assert.ok(!(await readMore(siteOf(HOME), { long: '첫 화면', about: '/about' })).includes('남의')); assert.ok(!asked.some(({ url }) => url.startsWith(evilHome)));
     web = { [HOME]: kept };
 

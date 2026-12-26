@@ -1,9 +1,9 @@
 // 광고: 사이트 주인 확인, 신청과 AI 심사, 공개 목록·글·사진, 신청자의 확인·고치기·내리기, 횟수 세기, 관리자 심사와 리포트.
 // 상태는 넷: wait(운영자 심사를 기다림), fix(고칠 점을 알려 줌), live(게시 중), off(내림). 싣는 일은 언제나 운영자가 한다.
-import { plainPost } from '../../partner/article.js';
+import { PARTS, plainPost } from '../../partner/article.js';
 import { DAY, allowed, clip, ipOf, isBot, json, kstNow, quota, readJson, sha256Hex, spend } from './lib.js';
 import { isKey, lookAt, readMore, readSite, siteImage, siteOf } from './partner-site.js';
-import { askDraft, askReview, cleanPost, rules } from './partner-review.js';
+import { askDraft, askReview, cleanPost, longer, rules } from './partner-review.js';
 import { PAGES, ownerMail, reportMail, resultMail, sendMail } from './mail.js';
 
 export const CONSENT = '2026-12-25'; // 동의 문구(/partner/new/)를 고치면 같이 바꾼다
@@ -60,9 +60,9 @@ async function photo(env, row, name, cache) {
 // AI 무료 한도와 KV의 하루 쓰기 한도(1,000번)를 다른 기능과 나눠 써서 초안은 하루 30번, 신청은 60번까지 받는다. 주소만 바꿔 가며 보내도 사람마다 센다
 async function draft(env, request, site, found, body) {
   if (!(await quota(env, request, 'ad-draft', { each: 5, total: 30, host: site.host }))) return json({ error: '오늘은 AI 초안을 더 만들 수 없어요. 직접 적어 주세요.' }, 429);
-  const memo = [clip(body.memo, 3000), plainPost(cleanPost(body.post).post)].join('\n\n');
-  const post = await askDraft(env, site.url, { ...found, long: await readMore(site, found) }, memo).catch(error => (console.error('partner draft', error?.message), null));
-  return post ? json({ post }) : json({ error: 'AI가 초안을 만들지 못했어요. 직접 적어 주세요.' }, 502);
+  const mine = cleanPost(body.post).post, memo = [clip(body.memo, 3000), plainPost(mine)].join('\n\n');
+  const post = await askDraft(env, site.url, { ...found, long: await readMore(site, found) }, memo, Object.keys(PARTS).map(key => mine[key]).join('\n').trim()).catch(error => (console.error('partner draft', error?.message), null));
+  return post ? json({ post, longer: longer(mine, post) }) : json({ error: 'AI가 초안을 만들지 못했어요. 직접 적어 주세요.' }, 502);
 }
 
 // 사진 종류는 이름이 아니라 앞머리 바이트로 가린다
