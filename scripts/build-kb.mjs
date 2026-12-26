@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SKIP_DIRS = new Set(['.git', 'dist', 'node_modules', 'feedback-api', '.sites-stage', 'docs', 'admin', 'assistant', 'scripts', '.wrangler', '.superpowers', 'partner']); // partner는 광고 글이라 도우미 답변에 쓰지 않는다
+const SKIP_DIRS = new Set(['.git', 'dist', 'node_modules', 'feedback-api', '.sites-stage', 'docs', 'admin', 'assistant', 'scripts', '.wrangler', '.superpowers', 'partner', 'story']); // partner와 story는 광고 글이라 도우미 답변에 쓰지 않는다
 
 function readFaqs() {
   const faqs = [], checks = [];

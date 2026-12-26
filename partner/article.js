@@ -2,12 +2,12 @@
 // 칸은 다른 곳의 소개 글에서 겹치는 항목으로 정했다: 한 줄 소개와 첫 문단(App Store, Chrome 웹 스토어, 긱뉴스), 핵심 기능 두세 가지와
 // 누구를 위한 것인지(Product Hunt), 쓰는 곳·요금(드림보트, Product Hunt), 시작하는 법과 만든 이유(긱뉴스), 요금·조건을 숨기지 않기(Google Ads 정책).
 export const PARTS = {
-  about: { title: '어떤 서비스예요', max: 400, min: 30, hint: '무엇을 하는 서비스인지, 어디서 열면 되는지 두세 문장으로 적어요' },
-  who: { title: '이런 분께 맞아요', list: 'ul', max: 200, hint: '어떤 사람이 쓰면 좋은지 한 줄에 하나씩 적어요' },
-  what: { title: '이런 게 돼요', list: 'ul', max: 400, min: 15, hint: '제일 자신 있는 기능을 한 줄에 하나씩, 세 가지쯤 적어요' },
-  how: { title: '이렇게 시작해요', list: 'ol', max: 300, min: 10, hint: '처음 쓰는 순서를 한 줄에 하나씩 적어요' },
-  why: { title: '만든 이유', max: 300, hint: '왜 만들었는지, 비슷한 것과 무엇이 다른지 적어요' },
-  know: { title: '알아 두세요', list: 'ul', max: 250, hint: '유료 기능과 가격, 제한, 아쉬운 점을 솔직하게 적어요' },
+  about: { title: '어떤 서비스예요', max: 1200, min: 30, hint: '무엇을 하는 서비스인지, 언제 쓰면 좋은지, 어디서 열면 되는지 적어요' },
+  who: { title: '이런 분께 맞아요', list: 'ul', max: 600, hint: '어떤 사람이 쓰면 좋은지 한 줄에 하나씩 적어요' },
+  what: { title: '이런 게 돼요', list: 'ul', max: 1200, min: 15, hint: "자신 있는 기능을 한 줄에 하나씩 적어요. '이름: 설명'으로 적으면 이름이 굵게 나와요" },
+  how: { title: '이렇게 시작해요', list: 'ol', max: 900, min: 10, hint: '처음 쓰는 순서를 한 줄에 하나씩 적어요' },
+  why: { title: '만든 이유', max: 900, hint: '왜 만들었는지, 비슷한 것과 무엇이 다른지 적어요' },
+  know: { title: '알아 두세요', list: 'ul', max: 750, hint: '유료 기능과 가격, 제한, 아쉬운 점을 솔직하게 적어요' },
 };
 export const FACTS = {
   where: { title: '쓰는 곳', options: ['웹', '앱', 'PC 프로그램'], many: true, ask: '어디서 쓰는지 골라 주세요.' },
@@ -63,22 +63,36 @@ export function plainPost(post) {
 
 export const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-// 블로그 글 모양. 신청한 사람이 적은 글자는 모두 글자로만 들어간다. photo(이름)은 사진 주소를 준다: 'pc'(맨 위 사진), 0, 1, 2…(화면 사진)
+// 글 한 편의 모양: 제목, 큰 사진, 서비스 카드(넓은 화면에서는 옆에 붙어 따라온다), 본문. 화면 사진은 글 사이사이에 나눠 넣는다.
+// 신청한 사람이 적은 글자는 모두 글자로만 들어간다. photo(이름)은 사진 주소를 준다: 'pc'(큰 사진), 'm'(카드 사진), 0, 1, 2…(화면 사진)
 export function articleHtml(post, { url, date, photo }) {
-  const host = url.replace(/^https:\/\/(?:www\.)?|[/?#].*$/g, ''), link = `href="${safe(url)}" target="_blank" rel="sponsored noopener"`;
-  const block = (key, { title, list }) => {
-    if (!post[key]) return '';
-    if (key === 'about') return lines(post[key]).map((line, i) => `<p${i ? '' : ' class="article-lead"'}>${safe(line)}</p>`).join('');
+  const host = url.replace(/^https:\/\/(?:www\.)?|[/?#].*$/g, ''), name = safe(post.name), go = text => `<a class="btn" href="${safe(url)}" target="_blank" rel="sponsored noopener">${text}</a>`;
+  const part = (key, { title, list }) => {
+    if (key === 'about') return lines(post.about).map((line, i) => `<p${i ? '' : ' class="article-lead"'}>${safe(line)}</p>`).join('');
     const items = lines(post[key]).map(line => safe(line).replace(/^([^:]{1,16}): /, '<strong>$1</strong> '));
-    return `<h2>${title}</h2>${list ? `<${list}>${items.map(item => `<li>${item}</li>`).join('')}</${list}>` : items.map(item => `<p>${item}</p>`).join('')}`;
+    return `<section class="story-${key}"><h2>${title}</h2>${list ? `<${list}>${items.map(item => `<li>${item}</li>`).join('')}</${list}>` : items.map(item => `<p>${item}</p>`).join('')}</section>`;
   };
-  const facts = `<dl class="ad-facts">${Object.entries(FACTS).map(([key, { title }]) => `<div><dt>${title}</dt><dd>${safe(post[key].join(', '))}</dd></div>`).join('')}</dl>`;
-  const shots = post.shots.length ? `<div class="ad-shots">${post.shots.map((shot, i) => `<figure style="--r:${(shot.w / shot.h).toFixed(3)}"><img src="${safe(photo(i))}" alt="${safe(shot.alt)}" width="${shot.w}" height="${shot.h}" loading="lazy">${shot.alt ? `<figcaption>${safe(shot.alt)}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
-  const body = Object.entries(PARTS).map(([key, part]) => block(key, part) + ({ about: facts, what: shots }[key] || '')).filter(Boolean).join('\n');
-  return `<h1>${safe(post.name)}, <span>${safe(post.text)}</span></h1>
-<p class="updated">${safe(date)} · <a ${link}>${safe(host)}</a></p>
-<p class="ad-note"><b>광고</b>글과 사진은 ${safe(post.name)}에서 보내 줬어요.</p>
-<img class="ad-cover" src="${safe(photo('pc'))}" alt="" width="1200" height="400">
-${body}
-<div class="cta"><a class="btn" ${link}>${safe(post.name)} 열기</a></div>`;
+  // 세로로 긴 사진(휴대폰 화면)은 둘씩 나란히, 나머지는 하나씩
+  const groups = post.shots.reduce((all, shot, i) => {
+    const tall = shot.w < shot.h * 1.15, last = all.at(-1);
+    if (tall && last?.tall && last.length < 2) last.push(i); else all.push(Object.assign([i], { tall }));
+    return all;
+  }, []).map(group => `<div class="story-shots${group.tall ? ' is-tall' : ''}">${group.map(i => {
+    const { w, h, alt } = post.shots[i];
+    return `<figure style="--r:${(w / h).toFixed(3)}"><img src="${safe(photo(i))}" alt="${safe(alt)}" width="${w}" height="${h}" loading="lazy">${alt ? `<figcaption>${safe(alt)}</figcaption>` : ''}</figure>`;
+  }).join('')}</div>`);
+  const filled = Object.entries(PARTS).filter(([key]) => post[key]);
+  const body = filled.map(([key, about], i) => part(key, about) + (i < filled.length - 1 ? groups.shift() || '' : groups.join(''))).join('\n');
+  const facts = [...Object.entries(FACTS).map(([key, { title }]) => [title, post[key].join(', ')]), ['주소', host]];
+  return `<div class="story"><header>
+<p class="story-mark"><b>광고</b>${safe(post.note || `글과 사진은 ${post.name}에서 보내 줬어요.`)}</p>
+<h1>${name}</h1><p class="story-line">${safe(post.text)}</p><p class="story-date">${safe(date)}</p>
+</header>
+<img class="story-cover" src="${safe(photo('pc'))}" alt="" width="1200" height="400">
+<div class="story-main"><aside class="story-card" aria-label="${name}">
+<img src="${safe(photo('m'))}" alt="" width="600" height="600"><p><b>${name}</b>${safe(post.text)}</p>
+<dl>${facts.map(([title, value]) => `<div><dt>${title}</dt><dd>${safe(value)}</dd></div>`).join('')}</dl>${go('열어 보기')}
+</aside>
+<div class="story-body prose">${body}
+<div class="cta">${go(`${name} 열기`)}</div></div></div></div>`;
 }

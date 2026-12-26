@@ -223,6 +223,12 @@ const { partnersFrom, PARTNER_HOUSE } = vm.runInContext('({ partnersFrom, PARTNE
 assert.ok(PARTNER_HOUSE.length >= 3); // 보고 있는 계산기를 빼도 두 장을 채울 수 있어야 한다
 for (const { url, app } of PARTNER_HOUSE) assert.match(fs.readFileSync(new URL(`..${url}index.html`, import.meta.url), 'utf8'), new RegExp(`<body data-app="${app}"`));
 assert.deepEqual([0, .4, .999].map(random => partnersFrom(['A', 'B', 'C'], random).join('')), ['ABC', 'BCA', 'CAB']); assert.deepEqual(plain(partnersFrom([], .5)), []);
+// 한두 번 끊겨도 다시 받고, 없는 광고는 다시 묻지 않는다
+for (const [fails, asked, result] of [[['끊김'], 2, 'ok'], [[500, '끊김'], 3, 'ok'], [['끊김', 503, '끊김'], 3, '끊김'], [[404], 1, '404']]) {
+  let n = 0;
+  Object.assign(pctx, { AbortSignal, setTimeout: done => done(), fetch: async () => { const now = fails[n++]; if (typeof now === 'string') throw new Error(now); return { ok: !now, status: now, json: async () => 'ok' }; } });
+  assert.equal(await pctx.partnerGet().catch(error => error.message), result); assert.equal(n, asked);
+}
 
 // 시즌 안내·수능 D-day(season.js는 document가 없으면 화면을 건드리지 않는다)
 const sctx = vm.createContext({});

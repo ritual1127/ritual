@@ -16,7 +16,7 @@
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../../icon-192.png?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../../styles.css?v=20261229">
+  <link rel="stylesheet" href="../../styles.css?v=20261231">
   <script src="../../site-nav.js?v=20261226b"></script>
   <script src="../../assistant.js?v=20261226b" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"광고 올리기","url":"https://gradecal.kr/partner/new/","inLanguage":"ko-KR","isPartOf":{"@id":"https://gradecal.kr/#website"}}</script>
@@ -48,15 +48,15 @@
 
   <main id="main" class="page ad-page">
     <a class="back-link" href="/partner/">← 광고·제휴</a>
-    <header class="page-head"><h1>광고 올리기</h1><button type="button" class="btn-ghost btn-sm" id="preview" hidden>미리보기</button></header>
+    <header class="page-head"><h1 id="title">광고 올리기</h1><button type="button" class="btn-ghost btn-sm" id="preview" hidden>미리보기</button></header>
     <section class="ad-mine" id="mine" aria-label="내 광고" hidden></section>
     <nav class="ad-steps" id="steps" aria-label="단계">
       <button type="button">내 사이트</button><button type="button">글</button><button type="button">사진</button><button type="button">보내기</button>
     </nav>
 
     <form class="ad-step" novalidate>
-      <h2 tabindex="-1">어떤 사이트를 소개할까요?</h2>
-      <p class="ad-lead">광고비는 없어요. 남의 사이트로 광고를 올리지 못하게, 주인인지 먼저 확인해요.</p>
+      <h2 tabindex="-1" id="siteTitle">어떤 사이트를 소개할까요?</h2>
+      <p class="ad-lead" id="siteLead">광고비는 없어요. 남의 사이트로 광고를 올리지 못하게, 주인인지 먼저 확인해요.</p>
       <div class="field">
         <label class="field-label" for="url">사이트 주소</label>
         <input class="input" id="url" type="url" inputmode="url" autocomplete="url" enterkeyhint="go" maxlength="300" placeholder="https://" aria-describedby="proof">
@@ -83,7 +83,10 @@
     <form class="ad-step" novalidate hidden>
       <h2 tabindex="-1">어떤 서비스인지 알려 주세요</h2>
       <p class="ad-lead">칸을 채우면 소개 글 한 편이 돼요.</p>
-      <div class="ad-ai"><p><b>AI로 초안 채우기</b>사이트를 읽고 빈칸을 채워요. 틀린 곳은 고쳐 주세요.</p><button type="button" class="btn-ghost btn-sm" id="draft">채우기</button></div>
+      <div class="ad-ai">
+        <p><b>AI로 초안 채우기</b>사이트를 읽고 빈칸을 채워요. 틀린 곳은 고쳐 주세요.</p><button type="button" class="btn-ghost btn-sm" id="draft">채우기</button>
+        <div><label for="memo">AI에게 알려 줄 것 <span>선택</span></label><textarea class="input ad-text" id="memo" rows="2" maxlength="3000" placeholder="예: 시험 날짜를 넣으면 하루 분량이 나와요. 위젯이 있고, 계획 세 개까지 무료예요" aria-describedby="memoHint"></textarea><p class="field-hint" id="memoHint">기능, 요금, 만든 이유를 편하게 적어 주세요. 여기 적은 만큼 글이 자세해져요.</p></div>
+      </div>
       <div id="fields"></div>
       <details class="ad-more" id="more"><summary>더 적기 <span>선택</span></summary><div id="moreFields"></div></details>
       <div class="ad-foot"><button type="button" class="btn-ghost" data-back>이전</button><button class="btn">다음</button></div>
@@ -91,11 +94,11 @@
 
     <form class="ad-step" novalidate hidden>
       <h2 tabindex="-1">사진을 넣어 주세요</h2>
-      <p class="ad-lead">첫 사진이 광고 카드에 나와요. 크기는 자동으로 맞추고, 나머지는 글 속에 화면 사진으로 들어가요.</p>
+      <p class="ad-lead">첫 사진은 광고 카드에 나오고, 나머지는 글 속에 들어가요. <b>글 속 사진은 두 장 이상 넣는 걸 추천해요.</b> 사진이 많아야 글이 풍성해져요.</p>
       <label class="ad-drop" id="drop">
         <input class="sr-only" type="file" id="files" accept="image/*" multiple>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M4 16.5l4.6-4.4 3.4 3.2 2.6-2.4 5 4.6"/><circle cx="15.8" cy="9.3" r="1.3"/></svg>
-        <b>사진 고르기</b><span>끌어다 놓거나 붙여 넣어도 돼요. 다섯 장까지 넣을 수 있어요.</span>
+        <b>사진 고르기</b><span>끌어다 놓거나 붙여 넣어도 돼요. 광고 사진 한 장과 글 속 사진 네 장까지 넣을 수 있어요.</span>
       </label>
       <p class="ad-status" id="photoState" role="status"></p>
       <div id="photos"></div>
@@ -112,7 +115,7 @@
 
     <form class="ad-step" id="send" novalidate hidden>
       <h2 tabindex="-1">확인하고 보내기</h2>
-      <p class="ad-lead">AI가 바로 심사하고, 사람이 한 번 더 보고 실어요. 길어도 하루 안에 끝나요. 실리면 90일 동안 나와요.</p>
+      <p class="ad-lead" id="sendLead"></p>
       <div id="card"></div>
       <button type="button" class="ad-link" id="previewToo">소개 글 미리보기</button>
       <div class="field ad-block">
@@ -141,7 +144,7 @@
 
     <dialog class="ad-preview" id="previewBox" aria-label="미리보기">
       <div class="ad-preview-head">미리보기<button type="button" class="icon-btn" id="previewClose" aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="ad-preview-body"><div id="previewCard"></div><article class="prose" id="previewPost"></article></div>
+      <div class="ad-preview-body"><div id="previewCard"></div><article id="previewPost"></article></div>
     </dialog>
   </main>
 
@@ -152,9 +155,9 @@
     <p class="copyright">© 2026 성적 계산기</p>
   </footer>
 
-  <script src="../../partner.js?v=20261229" data-preview></script>
+  <script src="../../partner.js?v=20261231" data-preview></script>
   <script type="module">
-    import { AD_DAYS, FACTS, LINE_MAX, NAME_MAX, PARTS, SHOTS_MAX, adEnd, articleHtml, cleanPost, daysLeft, safe } from '../article.js?v=20261230';
+    import { AD_DAYS, FACTS, LINE_MAX, NAME_MAX, PARTS, SHOTS_MAX, adEnd, articleHtml, cleanPost, daysLeft, safe } from '../article.js?v=20261231';
 
     const CONSENT = '2026-12-25'; // 동의 문구를 고치면 feedback-api/src/partner.js의 CONSENT와 같이 바꾼다
     const $ = id => document.getElementById(id), forms = [...document.querySelectorAll('.ad-step')], tabs = [...$('steps').children];
@@ -201,6 +204,8 @@
       $('steps').hidden = false; $('done').hidden = true; $('preview').hidden = step === 1;
       if (step === 3) siteImage();
       if (step === 4) drawCard($('card'));
+      $('title').textContent = draft.edit ? '광고 고치기' : '광고 올리기';
+      $('sendLead').textContent = `AI가 바로 심사하고, 사람이 한 번 더 보고 ${draft.edit ? '바꿔요. 길어도 하루 안에 끝나요. 그때까지는 지금 광고가 그대로 나오고, 게시 기간은 바뀌지 않아요.' : '실어요. 길어도 하루 안에 끝나요. 실리면 90일 동안 나와요.'}`;
     }
     const go = step => { if (location.hash !== `#${step}`) history.pushState(null, '', `#${step}`); arrive(); }; // 바로 옮긴다. 주소만 바꾸고 기다리면 뒤에 짚은 칸을 놓친다
     const next = step => { draft.reached = Math.max(draft.reached, step); go(step); };
@@ -223,14 +228,17 @@
     }
     let turn = 0;
     async function drawSite() {
-      const url = siteUrl(), now = ++turn;
-      if ((url?.href || '') !== draft.url) { Object.assign(draft, { url: url?.href || '', site: null, reached: 1, picked: false }); show(); }
+      const url = siteUrl();
+      turn++;
+      if ((url?.href || '') !== draft.url) { Object.assign(draft, { url: url?.href || '', site: null, reached: 1, picked: false, edit: false }); show(); }
       $('code').hidden = !url || Boolean(draft.site);
       $('check').textContent = draft.site ? '다음' : '확인하기';
       say('proof', draft.site ? `확인됐어요. ${draft.site.title ? `'${draft.site.title}' ` : ''}주인으로 광고를 올릴 수 있어요.` : '');
       $('reset').hidden = !(draft.url || Object.keys(draft.post).length);
-      if (!url) return;
-      const code = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`gradecal-verify|${url.hostname.replace(/^www\./, '')}|${draft.key}`)); // 서버의 codeOf와 같다
+      if (url) await drawCode(url);
+    }
+    async function drawCode(url) {
+      const now = turn, code = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`gradecal-verify|${url.hostname.replace(/^www\./, '')}|${draft.key}`)); // 서버의 codeOf와 같다
       if (now !== turn) return;
       $('value').textContent = hex(new Uint8Array(code)).slice(0, 32);
       $('tag').textContent = `<meta name="gradecal-verify" content="${$('value').textContent}">`;
@@ -238,9 +246,19 @@
       $('dnsAt').textContent = `_gradecal-verify.${url.hostname.replace(/^www\./, '')}`;
     }
     $('url').addEventListener('input', drawSite);
+    let claim = null; // 신청했던 브라우저가 아닌 곳에서 고치려는 게시 중인 광고
     $('url').addEventListener('change', () => { const url = siteUrl(); if (url) $('url').value = url.href; });
     forms[0].addEventListener('submit', async event => {
       event.preventDefault();
+      if (claim) {
+        const out = await busy($('check'), '사이트를 보고 있어요…', () => call('claim', { id: claim.id }));
+        if (!out.items) return say('proof', out.how === '' ? whyText(out.why) : out.error === 'not found' ? '내려간 광고예요.' : out.error, true);
+        $('url').readOnly = false; $('siteTitle').textContent = '어떤 사이트를 소개할까요?'; $('siteLead').textContent = '광고비는 없어요. 남의 사이트로 광고를 올리지 못하게, 주인인지 먼저 확인해요.';
+        draft.sent = true; draft.url = ''; // 이 브라우저에 남은 글 대신 지금 실린 글과 사진을 받는다
+        await drawMine(out.items);
+        const ad = claim; claim = null;
+        return openEdit(ad.id, $('check'));
+      }
       if (draft.site) return next(2);
       const url = siteUrl();
       if (!url) { say('proof', $('url').value.trim() ? '주소를 다시 봐 주세요. 내 도메인이 있는 https 사이트만 되고, 포트 번호(:8080)나 아이디가 든 주소는 안 돼요.' : '사이트 주소를 먼저 적어 주세요.', true); return $('url').focus(); }
@@ -260,7 +278,7 @@
     function empty() {
       keep('partner-draft', { key: draft.key, email: draft.email, sent: draft.sent });
       try { localStorage.removeItem('partner-photos'); } catch {}
-      history.replaceState(null, '', '#1'); location.reload(); // 주소를 그냥 바꾸면 쓰던 글이 다시 저장된다
+      history.replaceState(null, '', `${location.pathname}#1`); location.reload(); // 주소를 그냥 바꾸면 쓰던 글이 다시 저장된다
     }
     document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', () => {
       const from = $(button.dataset.copy);
@@ -270,7 +288,7 @@
     // ── 2. 글 ──
     const box = (key, title, max, input, hint = '') => `<div class="field"><div class="ad-label"><label class="field-label" for="f-${key}">${title}</label><small id="n-${key}" data-max="${max}"></small></div>${input}<p class="field-hint" id="h-${key}" data-hint="${hint}">${hint}</p></div>`;
     const line = (key, title, max, example) => box(key, title, max, `<input class="input" id="f-${key}" type="text" autocomplete="off" enterkeyhint="next" placeholder="예: ${example}" aria-describedby="h-${key}">`);
-    const area = key => box(key, PARTS[key].title, PARTS[key].max, `<textarea class="input ad-text" id="f-${key}" rows="3" aria-describedby="h-${key}"></textarea>`, PARTS[key].hint);
+    const area = key => box(key, PARTS[key].title, PARTS[key].max, `<textarea class="input ad-text" id="f-${key}" rows="5" aria-describedby="h-${key}"></textarea>`, PARTS[key].hint);
     const pick = key => `<div class="field" role="group" aria-labelledby="l-${key}"><span class="field-label" id="l-${key}">${FACTS[key].title}</span><div class="chip-grid">${FACTS[key].options.map(option => `<button type="button" class="chip chip-btn" data-fact="${key}" value="${option}">${option}</button>`).join('')}</div><p class="field-hint" id="h-${key}" data-hint=""></p></div>`;
     $('fields').innerHTML = line('name', '이름', NAME_MAX, '하루플랜') + line('text', '한 줄 소개', LINE_MAX, '남은 공부를 하루씩 나눠 줘요') + Object.keys(FACTS).map(pick).join('') + ['about', 'what', 'how'].map(area).join('');
     $('moreFields').innerHTML = ['who', 'why', 'know'].map(area).join('');
@@ -299,7 +317,10 @@
       if (extra.some(key => errors[key])) $('more').open = true;
       forms[1].querySelector('.field-hint[data-bad]')?.closest('.field').querySelector('input, textarea, button').focus();
     }
-    forms[1].addEventListener('input', event => { const key = event.target.id.slice(2); draft.post[key] = event.target.value; count(key); recheck(); save(); });
+    forms[1].addEventListener('input', event => {
+      if (event.target.id === 'memo') { draft.memo = event.target.value; return save(); }
+      const key = event.target.id.slice(2); draft.post[key] = event.target.value; count(key); recheck(); save();
+    });
     forms[1].addEventListener('click', event => {
       const chip = event.target.closest('[data-fact]');
       if (!chip) return;
@@ -314,13 +335,13 @@
       if (Object.keys(errors).length) point(errors); else next(3);
     });
     $('draft').addEventListener('click', async event => {
-      const out = await busy(event.target, '읽는 중…', () => call('draft', { url: draft.url }));
+      const out = await busy(event.target, '쓰는 중… 30초쯤', () => call('draft', { url: draft.url, memo: draft.memo, post: draft.post }));
       if (!out.post) return showToast(out.how === '' ? whyText(out.why) : out.error);
       const empty = Object.keys(out.post).filter(key => key !== 'shots' && out.post[key]?.length && !draft.post[key]?.length);
       for (const key of empty) draft.post[key] = out.post[key];
       save(); fill();
       const left = [...texts, ...Object.keys(FACTS)].some(key => !draft.post[key]?.length);
-      showToast(empty.length ? '빈칸을 채웠어요. 맞는 내용인지 꼭 읽어 봐 주세요.' : left ? '남은 칸에 넣을 내용을 사이트에서 찾지 못했어요. 직접 적어 주세요.' : '채울 빈칸이 없어요. 다시 받고 싶은 칸을 비우고 눌러 주세요.', { ms: 7000 });
+      showToast(empty.length ? '빈칸을 채웠어요. 맞는 내용인지 꼭 읽어 봐 주세요.' : left ? '남은 칸에 넣을 내용을 사이트에서 찾지 못했어요. AI에게 알려 줄 것에 적고 다시 누르거나 직접 적어 주세요.' : '채울 빈칸이 없어요. 다시 받고 싶은 칸을 비우고 눌러 주세요.', { ms: 7000 });
     });
 
     // ── 3. 사진: 첫 장이 광고 사진, 나머지는 글 속 화면 사진 ──
@@ -381,7 +402,7 @@
       const act = (what, text, i = 0) => `<button type="button" class="ad-link" data-act="${what}" data-i="${i}">${text}</button>`;
       $('photos').innerHTML = !main ? '' : `<section class="ad-block"><h3 class="field-label">광고 사진</h3><div class="ad-crops">${frame(main, 'pc', 3, 'PC')}${frame(phone, 'm', 1, '휴대폰')}</div>
         <p class="ad-actions">${act('all', main.all ? '꽉 채우기' : '안 잘리게 넣기')}${photos.phone ? act('one', '휴대폰도 같은 사진으로') : act('phone', '휴대폰 사진 따로 넣기')}${act('remove', '삭제')}</p></section>
-        ${shots.length ? `<section class="ad-block"><h3 class="field-label">글 속 화면 사진</h3><div class="ad-shot-list">${shots.map((shot, i) => `<div class="ad-shot"><img src="${shot.src}" width="${shot.w}" height="${shot.h}" alt=""><input class="input" type="text" maxlength="40" value="${safe(shot.alt)}" data-alt="${i + 1}" placeholder="무엇이 보이는지 한 줄로" aria-label="${i + 1}번째 화면 사진 설명"><p>${act('first', '광고 사진으로', i + 1)}${act('remove', '삭제', i + 1)}</p></div>`).join('')}</div></section>` : ''}`;
+        <section class="ad-block"><h3 class="field-label">글 속 사진</h3>${shots.length < 2 ? `<p class="field-hint">${shots.length ? '한 장 더' : '두 장 이상'} 넣는 걸 추천해요. 서비스 화면을 찍은 사진이면 돼요.</p>` : ''}${shots.length ? `<div class="ad-shot-list">${shots.map((shot, i) => `<div class="ad-shot"><img src="${shot.src}" width="${shot.w}" height="${shot.h}" alt=""><input class="input" type="text" maxlength="40" value="${safe(shot.alt)}" data-alt="${i + 1}" placeholder="무엇이 보이는지 한 줄로" aria-label="${i + 1}번째 화면 사진 설명"><p>${act('first', '광고 사진으로', i + 1)}${act('remove', '삭제', i + 1)}</p></div>`).join('')}</div>` : ''}</section>`;
     }
     const phonePicker = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
     phonePicker.addEventListener('change', () => { if (phonePicker.files.length) add([phonePicker.files[0]], true); phonePicker.value = ''; });
@@ -439,11 +460,11 @@
       place.classList.add('ad-card');
       place.classList.toggle('is-tall', innerWidth >= 720); // 넓은 화면의 계산기 아래에서는 사진이 위로 간다
       place.replaceChildren(partnerCard({ name: post.name || '이름', text: post.text || '한 줄 소개', url: draft.url, image: m, imagePc: pc }));
-      return { post, pc };
+      return { post, pc, m };
     }
     async function preview() {
-      const { post, pc } = await drawCard($('previewCard'));
-      $('previewPost').innerHTML = articleHtml(post, { url: draft.url, date: day(Date.now(), { year: 'numeric' }), photo: name => name === 'pc' ? pc : photos.list[name + 1].src });
+      const { post, ...main } = await drawCard($('previewCard'));
+      $('previewPost').innerHTML = articleHtml(post, { url: draft.url, date: day(Date.now(), { year: 'numeric' }), photo: name => main[name] || photos.list[name + 1].src });
       $('previewBox').showModal();
       $('previewBox').scrollTop = 0;
     }
@@ -483,12 +504,12 @@
     });
 
     const rest = () => { for (const node of [...forms, $('steps'), $('preview'), $('mine')]) node.hidden = true; history.replaceState(null, '', location.pathname); };
-    function finish({ id = '', status, why = [] }) {
+    function finish({ id = '', status, edit, why = [] }) {
       rest();
       $('done').hidden = false; $('done').dataset.state = status;
       $('done').innerHTML = status === 'wait'
-        ? `<span class="ad-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><h2 tabindex="-1">잘 받았어요</h2><p class="ad-lead">${day(Date.now() + 864e5)}까지 ${safe(draft.email)}로 결과를 알려 드릴게요. 이 화면을 다시 열면 지금 상태를 볼 수 있어요.</p><div class="ad-foot"><a class="btn" href="/partner/">확인</a></div>`
-        : `<span class="ad-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></span><h2 tabindex="-1">조금만 고쳐 주세요</h2><p class="ad-lead">고쳐서 다시 보내면 바로 다시 봐요.</p><ul>${why.map(text => `<li>${safe(text)}</li>`).join('')}</ul><div class="ad-foot"><button type="button" class="btn-ghost" data-go="3">사진 고치기</button><button type="button" class="btn" data-go="2">글 고치기</button></div><button type="button" class="ad-link mt" data-ask="${safe(id)}">고칠 것이 없으면 사람에게 심사받기</button>`;
+        ? `<span class="ad-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><h2 tabindex="-1">잘 받았어요</h2><p class="ad-lead">${day(Date.now() + 864e5)}까지 ${safe(draft.email)}로 결과를 알려 드릴게요. ${edit ? '그때까지는 지금 광고가 그대로 나와요.' : '이 화면을 다시 열면 지금 상태를 볼 수 있어요.'}</p><div class="ad-foot"><a class="btn" href="/partner/">확인</a></div>`
+        : `<span class="ad-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></span><h2 tabindex="-1">조금만 고쳐 주세요</h2><p class="ad-lead">고쳐서 다시 보내면 바로 다시 봐요.${edit ? ' 그때까지는 지금 광고가 그대로 나와요.' : ''}</p><ul>${why.map(text => `<li>${safe(text)}</li>`).join('')}</ul><div class="ad-foot"><button type="button" class="btn-ghost" data-go="3">사진 고치기</button><button type="button" class="btn" data-go="2">글 고치기</button></div><button type="button" class="ad-link mt" data-ask="${safe(id)}">고칠 것이 없으면 사람에게 심사받기</button>`;
       scrollTo(0, 0); $('done').querySelector('h2').focus({ preventScroll: true });
     }
 
@@ -498,12 +519,12 @@
     async function drawMine(items) {
       ads = items ??= (await call('mine', {})).items || [];
       $('mine').hidden = !items.length;
-      $('mine').innerHTML = items.map(({ id, name, status, at, done, why }) => `<article><h2><span class="season-tag">${STATE[status]}</span>${safe(name)}</h2>
-        <p>${why.length ? why.map(safe).join('\n') : { wait: `${day(at + 864e5)}까지 결과를 알려 드려요.`, live: daysLeft(done) < 0 ? `${AD_DAYS}일이 지났어요. 내리기 전까지는 그대로 나와요.` : `${day(adEnd(done), {})}까지 나와요. ${daysLeft(done) ? `${daysLeft(done)}일 남았어요.` : '오늘이 마지막 날이에요.'}` }[status] || ''}</p>
-        <p class="ad-actions">${status === 'live' ? `<a class="ad-link more-link" href="/partner/?ad=${id}">실린 글</a>` : ''}${status === 'off' ? '' : `<button type="button" class="ad-link" data-edit="${id}">고치기</button>`}${status === 'fix' && !done ? `<button type="button" class="ad-link" data-ask="${id}">사람에게 심사받기</button>` : ''}<button type="button" class="ad-link" data-stop="${id}">${{ live: '내리기', off: '지우기' }[status] || '취소하기'}</button></p></article>`).join('') + '<button type="button" class="ad-link" data-more>다른 사이트 광고 올리기</button>';
+      $('mine').innerHTML = items.map(({ id, name, status, edit, at, done, why }) => `<article><h2><span class="season-tag">${edit && status === 'wait' ? '수정 심사 중' : STATE[status]}</span>${safe(name)}</h2>
+        <p>${why.length ? why.map(safe).join('\n') : { wait: `${day(at + 864e5)}까지 결과를 알려 드려요.${edit ? ' 그때까지는 지금 광고가 그대로 나와요.' : ''}`, live: daysLeft(done) < 0 ? `${AD_DAYS}일이 지났어요. 내리기 전까지는 그대로 나와요.` : `${day(adEnd(done), {})}까지 나와요. ${daysLeft(done) ? `${daysLeft(done)}일 남았어요.` : '오늘이 마지막 날이에요.'}` }[status] || ''}</p>
+        <p class="ad-actions">${status === 'live' ? `<a class="ad-link more-link" href="/story/?id=${id}">실린 글</a>` : ''}${status === 'off' ? '' : `<button type="button" class="ad-link" data-edit="${id}">고치기</button>`}${status === 'fix' && !done ? `<button type="button" class="ad-link" data-ask="${id}">사람에게 심사받기</button>` : ''}<button type="button" class="ad-link" data-stop="${id}">${{ live: '내리기', off: '지우기' }[status] || '취소하기'}</button></p></article>`).join('') + '<button type="button" class="ad-link" data-more>다른 사이트 광고 올리기</button>';
     }
-    async function edit(button) { // 이 브라우저에 쓰던 글이 다른 광고의 것이면, 보냈던 글과 사진을 서버에서 다시 받는다
-      const ad = ads.find(one => one.id === button.dataset.edit), names = ['pc', 'm', ...ad.post.shots.keys()];
+    async function openEdit(id, button) { // 이 브라우저에 쓰던 글이 다른 광고의 것이면, 보냈던 글과 사진을 서버에서 다시 받는다
+      const ad = ads.find(one => one.id === id), names = ['pc', 'm', ...ad.post.shots.keys()];
       if (ad.url !== draft.url || !photos.list.length) {
         const got = await busy(button, '불러오는 중…', () => Promise.all(names.map(async name => {
           const res = await fetch(`${PARTNER_API}/partner/photo`, { method: 'POST', body: JSON.stringify({ key: draft.key, id: ad.id, name }) });
@@ -515,20 +536,43 @@
         Object.assign(draft, { url: ad.url, post: ad.post, site: { title: ad.name }, reached: 4 });
         $('url').value = ad.url; savePhotos(); fill(); drawPhotos(); drawSite();
       }
+      draft.edit = ad.edit || ad.status === 'live';
+      draft.reached = Math.max(draft.reached, 2);
+      history.replaceState(null, '', location.pathname);
       go(2);
     }
     $('main').addEventListener('click', async event => {
       const { go: step, ask, stop, more, edit: id } = event.target.dataset;
       if (more !== undefined && twice(event.target, '한 번 더 누르면 새로 시작해요')) return empty();
-      if (id) return edit(event.target);
+      if (id) return openEdit(id, event.target);
       if (step) return go(Math.min(step, draft.reached));
-      if (ask) { const out = await busy(event.target, '보내는 중…', () => call('ask', { id: ask })); if (!out.items) return showToast(out.error); if (!$('done').hidden) finish({ status: 'wait' }); else drawMine(out.items); showToast('사람에게 보냈어요. 하루 안에 볼게요.'); }
+      if (ask) { const out = await busy(event.target, '보내는 중…', () => call('ask', { id: ask })); if (!out.items) return showToast(out.error); if (!$('done').hidden) finish({ status: 'wait', edit: out.items.find(one => one.id === ask)?.edit }); else drawMine(out.items); showToast('사람에게 보냈어요. 하루 안에 볼게요.'); }
       if (stop && twice(event.target, '한 번 더 누르면 바로 지워져요')) { const out = await call('stop', { id: stop }); if (!out.items) return showToast(out.error); drawMine(out.items); if (!out.items.length && $('steps').hidden) go(1); }
     });
 
-    $('url').value = draft.url; $('email').value = draft.email;
+    // 실린 글의 '이 광고 고치기'로 온 경우. 내가 신청한 광고면 바로 열고, 아니면 주인인지 다시 확인한다. 확인될 때까지 쓰던 글은 그대로 둔다
+    async function startEdit(id) {
+      rest();
+      await drawMine();
+      if (ads.some(ad => ad.id === id && ad.status === 'live')) return openEdit(id, $('mine').querySelector(`[data-edit="${id}"]`));
+      try { claim = await partnerGet(`/${encodeURIComponent(id)}`); } catch (error) {
+        if ($('mine').hidden) go(1);
+        return showToast(error.message === '404' ? '내려간 광고예요. 새로 올릴 수 있어요.' : '광고를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.', { ms: 7000 });
+      }
+      save(); // 열쇠를 남겨야 코드를 넣고 돌아왔을 때도 같은 코드로 확인한다
+      history.replaceState(null, '', `?edit=${encodeURIComponent(id)}`); // 코드를 넣고 와서 새로 열어도 이어서 확인한다
+      forms[0].hidden = false; $('reset').hidden = true; $('code').hidden = false; say('proof');
+      $('title').textContent = '광고 고치기'; $('siteTitle').textContent = `${claim.name} 주인인지 확인할게요`; $('check').textContent = '확인하기';
+      $('siteLead').textContent = '신청했던 브라우저가 아니라서 다시 확인해요. 아래 코드를 이 사이트에 넣고 확인하면, 여기서 광고를 고치거나 내릴 수 있어요.';
+      $('url').value = claim.url; $('url').readOnly = true;
+      turn++; drawCode(new URL(claim.url));
+    }
+
+    const wanted = new URLSearchParams(location.search).get('edit');
+    $('url').value = draft.url; $('email').value = draft.email; $('memo').value = draft.memo || '';
     fill(); drawPhotos(); drawSite();
-    if (draft.sent && !location.hash) { // 보낸 적이 있으면 내 광고부터. 고치기를 누르면 단계가 열린다
+    if (wanted) startEdit(wanted);
+    else if (draft.sent && !location.hash) { // 보낸 적이 있으면 내 광고부터. 고치기를 누르면 단계가 열린다
       rest();
       await drawMine();
       if ($('mine').hidden) go(1);

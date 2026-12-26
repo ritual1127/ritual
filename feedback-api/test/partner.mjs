@@ -1,10 +1,10 @@
-// 광고: 사이트 주인 확인(속이려는 경우까지), 신청, AI 심사, 관리자 승인, 결과 메일, 매일 다시 보기. test.mjs가 불러서 돌린다.
+// 광고: 사이트 주인 확인(속이려는 경우까지), 신청, AI 심사, 관리자 승인, 고치기, 횟수와 리포트, 결과 메일, 매일 다시 보기. test.mjs가 불러서 돌린다.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { codeOf, headMetas, readSite, siteOf, visibleText } from '../src/partner-site.js';
+import { codeOf, headMetas, readMore, readSite, siteOf, visibleText } from '../src/partner-site.js';
 import { CONSENT, dailyPartner } from '../src/partner.js';
 import { CHECKS, rules } from '../src/partner-review.js';
-import { resultMail } from '../src/mail.js';
+import { PAGES, reportMail, resultMail } from '../src/mail.js';
 import { PARTS, adEnd, articleHtml, cleanPost, daysLeft } from '../../partner/article.js';
 
 Uint8Array.prototype.toBase64 ??= function () { return Buffer.from(this).toString('base64'); }; // Workers에는 있고 Node 24에는 아직 없다
@@ -162,20 +162,77 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     // ── 승인 ──
     const live = rows()[0].id;
     assert.deepEqual(await (await admin(`/${live}`, { body: { status: 'live' } })).json(), { ok: true });
-    const list = await get(''); assert.match(list.headers.get('Cache-Control'), /max-age=300/); assert.deepEqual((await list.json()).items.map(ad => [ad.id, ad.name, ad.url]), [[live, '하루플랜', HOME]]);
+    const list = await get(''); assert.equal(list.headers.get('Cache-Control'), 'public, max-age=60'); // 더 오래 두면 새 광고가 새로고침을 해야 나온다
+     assert.deepEqual((await list.json()).items.map(ad => [ad.id, ad.name, ad.url]), [[live, '하루플랜', HOME]]);
     const shown = await get(`/${live}/pc`); assert.deepEqual([shown.status, shown.headers.get('Content-Type'), shown.headers.get('X-Content-Type-Options')], [200, 'image/webp', 'nosniff']);
     assert.equal((await get(`/${live}/9`)).status, 404); assert.equal((await get(`/${live}/likes`)).status, 404);
     const open = await (await get(`/${live}`)).json(); assert.equal(open.post.about, POST.about); assert.ok(!/me@example|owner|consent/.test(JSON.stringify(open)));
-    // 고쳐서 다시 보내도 새 것을 실을 때까지는 먼저 것이 나온다
-    const renew = await send({ data: { post: { ...POST, text: '새 한 줄 소개' } } }); assert.equal((await (await get('')).json()).items[0].id, live); assert.equal(rows().length, 2);
-    await admin(`/${renew.id}`, { body: { status: 'live' } }); assert.deepEqual((await (await get('')).json()).items.map(ad => ad.text), ['새 한 줄 소개']); assert.equal(await stored(), 3);
+    // ── 횟수: 게시 중인 광고와 우리 화면만 세고, 누가 봤는지는 남기지 않는다 ──
+    const beat = (body, ua) => call(env, '/t', { body: { type: 'ad', path: '/', ...body }, ...(ua ? { ua } : {}) }), counts = (e = env) => e.DB.db.prepare('SELECT * FROM partner_stats ORDER BY kind, page').all().map(row => ({ ...row }));
+    const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1', events = env.DB.db.prepare('SELECT COUNT(*) AS n FROM events').get().n;
+    for (let i = 0; i < 3; i++) assert.equal((await beat({ kind: 'seen', ids: [live, live, 'zzzzzzzzzz'] }, PHONE)).status, 204); // 한 번에 같은 광고를 둘 보내도 하나로 센다
+    await beat({ kind: 'tap', ids: [live], path: '/rank/?x=1' }); await beat({ kind: 'read', ids: [live], path: '/story/' }); await beat({ kind: 'go', ids: [live], path: '/story/' });
+    for (const bad of [{ kind: 'x', ids: [live] }, { kind: 'tap', ids: live }, { kind: 'tap', ids: [{ toString: 1 }, `${live}'`] }, { kind: 'tap', ids: [live], path: '/없는곳/' }, { kind: 'tap', ids: [live], path: 'constructor' }, { kind: 'tap' }]) assert.equal((await beat(bad)).status, 204);
+    await beat({ kind: 'tap', ids: [live] }, 'Googlebot/2.1');
+    assert.deepEqual(counts().map(({ id, kind, page, device, n }) => [id === live, kind, page, device, n]), [[true, 'go', '/story/', 'desktop', 1], [true, 'read', '/story/', 'desktop', 1], [true, 'seen', '/', 'mobile', 3], [true, 'tap', '/rank/', 'desktop', 1]]);
+    assert.equal(env.DB.db.prepare('SELECT COUNT(*) AS n FROM events').get().n, events); assert.deepEqual(Object.keys(counts()[0]), ['id', 'day', 'kind', 'page', 'device', 'n']);
+    assert.deepEqual((await (await admin('', { method: 'GET' })).json()).items[0].count, { go: 1, read: 1, seen: 3, tap: 1 });
+    const report = await (await admin(`/${live}/report`, { method: 'GET' })).json(); assert.equal(report.to, 'me@example.kr'); assert.match(report.subject, /하루플랜 광고 리포트/);
+    for (const text of ['사이트로 간 횟수: 2', '카드가 보인 횟수: 3', '카드를 누른 비율: 33.3%', '소개 글을 연 횟수: 1', '수행평가 계산기: 3', '휴대폰: 3', '남은 기간: 90일', `/story/?id=${live}`]) assert.ok(report.text.includes(text), text);
+    assert.equal((await (await admin(`/${live}/report`, {})).json()).mail.startsWith('메일 열쇠가'), true); await assertAdminLocked(env, `/admin/partner/${live}/report`, 'GET'); await assertAdminLocked(env, `/admin/partner/${live}/report`, 'POST');
+
+    // ── 고치기: 고친 것이 통과할 때까지 먼저 것이 나오고, 통과하면 글과 사진만 바뀐다. 글 주소, 게시 기간, 횟수는 그대로다 ──
+    const before = rows()[0], items = async (key = KEY) => (await (await post('mine', { key })).json()).items, pic = async path => [...new Uint8Array(await (await get(path)).arrayBuffer())].slice(WEBP.length);
+    const shotOf = n => new Uint8Array([...WEBP, n]), renew = await send({ data: { email: 'new@example.kr', post: { ...POST, text: '새 한 줄 소개' } }, photos: { pc: shotOf(7) } }); assert.deepEqual([renew.status, renew.edit], ['wait', true]);
+    assert.deepEqual((await (await get('')).json()).items.map(ad => [ad.id, ad.text, ad.v]), [[live, POST.text, undefined]]); assert.equal(rows().length, 2); assert.equal((await get(`/${renew.id}`)).status, 404); assert.deepEqual(await pic(`/${live}/pc`), []);
+    assert.deepEqual((await items()).map(ad => [ad.id, ad.status, ad.edit]), [[renew.id, 'wait', true], [live, 'live', false]]);
+    // 고친 것을 돌려보내거나 취소해도 게시 중인 광고는 그대로다. 다시 고쳐 보내면 앞의 것만 지운다
+    await admin(`/${renew.id}`, { body: { status: 'fix', note: '사진을 바꿔 주세요.' } }); assert.deepEqual({ ...rows().find(row => row.id === live) }, { ...before });
+    const again = await send({ data: { email: 'new@example.kr', post: { ...POST, text: '더 새로운 소개' } }, photos: { pc: shotOf(8) } }); assert.equal(rows().length, 2); assert.equal(await stored(), 6);
+    await admin(`/${again.id}`, { body: { status: 'live' } }); const after = rows()[0];
+    assert.equal(rows().length, 1); assert.equal(await stored(), 3); assert.deepEqual([after.id, after.done, after.status, after.email, after.pics, after.mailed], [live, before.done, 'live', 'new@example.kr', again.id, null]); assert.ok(after.at >= before.done);
+    assert.deepEqual((await (await get('')).json()).items.map(ad => [ad.id, ad.text, ad.v, ad.at]), [[live, '더 새로운 소개', again.id, before.done]]); assert.deepEqual(await pic(`/${live}/pc?v=${again.id}`), [8]); assert.equal((await get(`/${again.id}/pc`)).status, 404);
+    assert.equal(counts().length, 4); assert.match(resultMail({ ...after, at: after.done + 1 }).subject, /고쳤어요$/); assert.ok(resultMail(after).html.includes(`/pc?v=${again.id}`));
+    // 고친 뒤에 또 고쳐도 사진이 남거나 엉키지 않는다
+    const third = await send({ photos: { pc: shotOf(9) } }); await admin(`/${third.id}`, { body: { status: 'live' } }); assert.deepEqual([rows().length, rows()[0].id, rows()[0].pics, await stored()], [1, live, third.id, 3]); assert.deepEqual(await pic(`/${live}/pc`), [9]);
+
+    env.DB.db.exec(`DELETE FROM events WHERE type = 'ad'`); // 하루 한도는 아래에서 따로 본다
+
+    // ── 다른 브라우저에서 고치기: 그 광고의 사이트에 지금 브라우저의 코드가 있어야만 넘어간다 ──
+    const kept = web[HOME], take = async (id, key = OTHER) => { const res = await post('claim', { id, key }); return { status: res.status, ...await res.json() }; }, theirs = `<meta name="gradecal-verify" content="${await codeOf(HOST, OTHER)}">`, evilHome = 'https://evil.example.net/';
+    const refused = async (label, more = {}) => { web = { [HOME]: kept, ...more }; const out = await take(live); assert.equal(out.how, '', label); assert.ok(!('items' in out), label); assert.ok(!/@example|하루플랜/.test(JSON.stringify(out)), label); assert.equal(rows()[0].owner, owned, label); }, owned = rows()[0].owner;
+    await refused('코드 없음'); await refused('본문에 적은 코드', { [HOME]: page('', theirs) }); await refused('주석 속 코드', { [HOME]: page(`<!-- ${theirs} -->`) }); await refused('다른 사이트의 코드', { [HOME]: page(`<meta name="gradecal-verify" content="${await codeOf('evil.example.net', OTHER)}">`) });
+    await refused('같은 사이트의 다른 화면', { [`${HOME}u/evil`]: page(theirs) }); await refused('다른 사이트로 넘어감', { [HOME]: move(evilHome), [evilHome]: page(theirs) }); await refused('올린 파일로 넘어감', { [`${HOME}gradecal-verify.txt`]: move('/files/1.txt'), [`${HOME}files/1.txt`]: await codeOf(HOST, OTHER) });
+    web = { [HOME]: page(theirs) };
+    for (const id of ['nope', '', 'zzzzzzzzzz', `${live}' OR '1'='1`]) assert.equal((await take(id)).status, 404, id); assert.equal((await take(live, 'x')).status, 400);
+    for (const what of ['stop', 'photo', 'ask']) assert.equal((await post(what, { id: live, key: OTHER, name: 'pc' })).status, 404, what); // 확인하기 전에는 코드가 있어도 아무것도 못 한다
+    const waiting = await send({ data: { key: OTHER }, photos: { pc: shotOf(5) } }); assert.deepEqual([waiting.status, waiting.edit], ['wait', true]); assert.equal(rows().find(row => row.id === live).owner, owned); // 고친 것을 보내기만 해서는 게시 중인 광고의 주인이 바뀌지 않는다
+    await post('stop', { id: waiting.id, key: OTHER }); assert.equal((await items(OTHER)).length, 0); assert.equal((await get(`/${live}`)).status, 200);
+    const taken = await take(live); assert.equal(taken.items.length, 1); assert.equal(taken.items[0].id, live); assert.ok(!/@example|owner/.test(JSON.stringify(taken))); // 앞사람의 이메일은 알려 주지 않는다
+    assert.notEqual(rows()[0].owner, owned); assert.deepEqual([rows()[0].how, rows()[0].done, rows()[0].email], ['meta', before.done, 'me@example.kr']); assert.deepEqual(await items(), []); // 앞서 쓰던 브라우저의 열쇠는 더 통하지 않는다
+    assert.equal((await post('stop', { id: live })).status, 404); assert.equal((await post('photo', { id: live, name: 'pc', key: OTHER })).status, 200);
+    web = { [HOME]: kept }; assert.equal((await take(live, KEY)).items.length, 1); // 원래 브라우저도 코드가 그대로면 되찾는다
+    // 운영자가 직접 넣은 광고(열쇠 없음)도 같은 방법으로만 넘어간다
+    env.DB.db.exec(`UPDATE partners SET owner = 'operator', how = '운영자', email = ''`); assert.deepEqual(await items(), []); assert.equal((await admin(`/${live}/report`, {})).status, 400); assert.equal((await take(live, KEY)).items.length, 1); env.DB.db.exec(`UPDATE partners SET email = 'me@example.kr'`);
+    // 내리면 고치려고 보내 둔 것과 횟수까지 사라진다
+    const left = await send({}); assert.equal(rows().length, 2); await post('stop', { id: live }); assert.deepEqual([rows().length, await stored(), counts().length], [0, 0, 0]); assert.equal((await post('stop', { id: left.id })).status, 404);
+
+    // 새로 실은 광고로 이어서 본다
+    const fresh = await send(); await admin(`/${fresh.id}`, { body: { status: 'live' } }); assert.equal(await stored(), 3);
     // 한 주소에 서비스가 둘이면(github.io/a/, /b/) 서로 지우지 않는다
     const [one, two] = [await send({ data: { url: `${HOME}a/` } }), await send({ data: { url: `${HOME}b/` } })]; assert.equal(rows().length, 3);
     for (const { id } of [one, two]) await admin(`/${id}`, { body: { status: 'live' } }); assert.equal((await (await get('')).json()).items.length, 3);
     for (const { id } of [one, two]) await post('stop', { id });
     // 신청한 브라우저에서만 내릴 수 있고, 내리면 사진까지 사라진다
-    assert.equal((await post('stop', { id: renew.id, key: OTHER })).status, 404); assert.equal(rows().length, 1);
-    assert.deepEqual((await (await post('stop', { id: renew.id })).json()).items, []); assert.equal(rows().length, 0); assert.equal(await stored(), 0);
+    assert.equal((await post('stop', { id: fresh.id, key: OTHER })).status, 404); assert.equal(rows().length, 1);
+    assert.deepEqual((await (await post('stop', { id: fresh.id })).json()).items, []); assert.equal(rows().length, 0); assert.equal(await stored(), 0);
+
+    // AI 초안에는 소개 화면과 llms.txt, 신청한 사람이 적어 준 것까지 넣는다. 다른 사이트로 넘어가는 것은 읽지 않는다
+    const rich = makeEnv(), told = []; rich.AI.run = async (model, input) => { told.push(input.messages[1].content); return { choices: [{ message: { content: JSON.stringify({ name: '하루플랜', text: '한 줄' }) } }] }; };
+    web = { [HOME]: page(tag, '<a href="/about">소개</a>'), [`${HOME}about`]: page('', '소개 화면의 글'), [`${HOME}llms.txt`]: () => new Response('# AI가 읽는 글', { headers: { 'Content-Type': 'text/plain' } }) };
+    assert.equal((await post('draft', { url: HOME, memo: '위젯도 있어요', post: { about: '대충 적은 소개' } }, rich)).status, 200); for (const text of ['소개 화면의 글', 'AI가 읽는 글', '위젯도 있어요', '대충 적은 소개']) assert.ok(told[0].includes(text), text);
+    web[`${HOME}about`] = move(evilHome); web[`${HOME}llms.txt`] = move(`${evilHome}llms.txt`); web[evilHome] = page('', '남의 글'); web[`${evilHome}llms.txt`] = web[evilHome]; asked = []; assert.ok(!(await readMore(siteOf(HOME), { long: '첫 화면', about: 'https://evil.example.net/about' })).includes('남의')); assert.ok(!(await readMore(siteOf(HOME), { long: '첫 화면', about: '/about' })).includes('남의')); assert.ok(!asked.some(({ url }) => url.startsWith(evilHome)));
+    web = { [HOME]: kept };
 
     // 하루 한도: 한 사이트 여덟 번, 한 사람 여덟 번(주소를 바꿔 가며 보내도), 모두 예순 번. 한꺼번에 보내도 넘지 못한다
     const busy = makeEnv(); busy.AI.run = env.AI.run;
@@ -193,7 +250,7 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     const evil = await send({ e: post2, data: { post: { ...POST, name: '<b>플랜</b>&"' } } });
     assert.match(mails[0].subject, /^\[광고 신청\] <b>플랜<\/b>&", 내일 \d\d:\d\d까지/); assert.deepEqual(mails[0].to, ['smilepea@naver.com']);
     assert.deepEqual(await (await admin2(`/${evil.id}`, { body: { status: 'live' } })).json(), { ok: true, mail: 'sent' });
-    assert.deepEqual(mails[1].to, ['me@example.kr']); assert.match(mails[1].subject, /실렸어요$/); assert.match(mails[1].html, new RegExp(`/partner/\\?ad=${evil.id}"`)); assert.ok(!mails[1].html.includes('<b>플랜')); assert.ok(mails[1].html.includes('&lt;b&gt;플랜&lt;/b&gt;&amp;&quot;')); assert.ok(mails[1].text.includes('실린 글 보기'));
+    assert.deepEqual(mails[1].to, ['me@example.kr']); assert.match(mails[1].subject, /실렸어요$/); assert.match(mails[1].html, new RegExp(`/story/\\?id=${evil.id}"`)); assert.ok(!mails[1].html.includes('<b>플랜')); assert.ok(mails[1].html.includes('&lt;b&gt;플랜&lt;/b&gt;&amp;&quot;')); assert.ok(mails[1].text.includes('실린 글 보기'));
     const posted = Date.UTC(2026, 11, 25, 7, 30); // 한국 시간 12월 25일 오후 4시 30분에 실으면 3월 25일까지
     assert.deepEqual([posted, posted + 8 * 36e5, adEnd(posted), adEnd(posted) + 864e5].map(now => daysLeft(posted, now)), [90, 89, 0, -1]); // 날짜는 한국 자정에 바뀐다
     assert.match(resultMail({ ...rows(post2)[0], status: 'live', done: posted }).text, /게시 기간: 90일, 2027년 3월 25일까지/);
@@ -205,7 +262,13 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     web[RESEND] = () => Response.json({ message: 'The domain is not verified.' }, { status: 403 });
     await admin2('/mail', { body: { auto: true } }); assert.match((await (await admin2(`/${evil.id}`, { body: { status: 'live' } })).json()).mail, /보내지 못했어요.*not verified/); assert.equal(rows(post2)[0].status, 'live'); // 메일이 안 가도 승인은 그대로
     await admin2(`/${evil.id}`, { body: { status: 'off' } }); assert.equal((await admin2(`/${evil.id}/mail`, {})).status, 400);
-    assert.ok(resultMail({ ...rows(post2)[0], status: 'live' }).html.length < 90_000); // Gmail은 102KB가 넘으면 자른다
+    // 고친 광고를 알리는 메일과 리포트도 글자로만 넣고, 너무 길지 않다(Gmail은 102KB가 넘으면 자른다)
+    const row = { ...rows(post2)[0], status: 'live' }, many = Object.keys(PAGES).flatMap(path => ['seen', 'tap', 'read', 'go'].flatMap(kind => [...Array(20).keys()].map(i => ({ day: `2026-12-${String(i + 5).padStart(2, '0')}`, kind, page: path, device: 'mobile', n: 1234 * (i + 1) })))), big = reportMail(row, many, Date.UTC(2026, 11, 24, 3));
+    for (const mail of [resultMail(row), resultMail({ ...row, at: row.done + 1 }), big, reportMail(row, [])]) { assert.ok(mail.html.length < 90_000, mail.subject); assert.ok(!mail.html.includes('<b>플랜')); assert.ok(!/undefined|NaN|null/.test(mail.html + mail.text), mail.subject); }
+    assert.match(big.text, /가장|12월 24일: /); assert.match(reportMail(row, []).text, /카드를 누른 비율: -/);
+    web[RESEND] = inbox; const mailed = mails.length, edited = await send({ e: post2, data: { post: { ...POST, name: '고친이름' } } }); assert.equal(edited.edit, false); // 내린 광고의 주소로 보내면 새 광고다
+    assert.match(mails.at(-1).subject, /^\[광고 신청\]/); await admin2(`/${edited.id}`, { body: { status: 'live' } }); await send({ e: post2, data: { post: { ...POST, name: '또고친이름' } } }).then(({ id }) => { assert.match(mails.at(-1).subject, /^\[광고 수정\]/); return admin2(`/${id}`, { body: { status: 'live' } }); });
+    assert.equal(mails.length, mailed + 4); assert.match(mails.at(-1).subject, /또고친이름 광고를 고쳤어요$/); assert.equal((await (await admin2(`/${edited.id}/report`, {})).json()).mail, 'sent'); assert.match(mails.at(-1).subject, /리포트/); await post('stop', { id: edited.id }, post2);
 
     // AI가 돌려보낸 것은 신청한 사람이 '사람에게 심사받기'를 눌렀을 때 운영자에게 알린다
     web[RESEND] = inbox;

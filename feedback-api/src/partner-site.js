@@ -102,9 +102,9 @@ async function inDns(site, code) {
   return Answer.some(a => a.type === 16 && String(a.name).toLowerCase().replace(/\.$/, '') === name && String(a.data).replace(/"\s*"|^"|"$/g, '').trim() === code);
 }
 
-// 화면 하나를 열어 <head>의 meta와 심사에 쓸 글을 읽는다. 열지 못하면 why에 이유가 들어간다.
+// 화면 하나를 열어 <head>의 meta와 심사에 쓸 글(text), AI 초안에 쓸 더 긴 글(long)을 읽는다. 열지 못하면 why에 이유가 들어간다.
 async function readPage(url, host) {
-  const out = { why: '', metas: [], title: '', desc: '', image: '', text: '' };
+  const out = { why: '', metas: [], title: '', desc: '', image: '', text: '', long: '', about: '' };
   try {
     const res = await open(url, to => to.host === host); // 다른 사이트로 넘어가면 그 사이트의 주인이 아니다
     if (!res.ok) { await res.body?.cancel(); return { ...out, why: `status ${res.status}` }; }
@@ -116,12 +116,24 @@ async function readPage(url, host) {
     out.title = line(find('og:title') || html.match(/<title[^>]*>?([^]*?)(?:<\/title|$)/i)?.[1] || '', 120);
     out.desc = line(find('og:description', 'description'), 300);
     out.image = decode(find('og:image', 'og:image:url', 'twitter:image'));
-    out.text = visibleText(html);
+    out.long = visibleText(html, 9000);
+    out.text = clip(out.long, 3000);
+    out.about = html.match(/\shref=["']([^"'#?\s]{0,100}\b(?:about|intro|introduce|features|guide)(?:\.html?)?\/?)["']/i)?.[1] || '';
   } catch (error) { out.why = error.message === 'moved' ? `moved ${error.to}` : 'down'; }
   return out;
 }
 
 export const lookAt = site => readPage(site.url, site.host);
+
+// AI 초안에 쓸 글을 같은 사이트에서 더 모은다: AI가 읽으라고 올려 둔 llms.txt와 소개 화면. 첫 화면이 자바스크립트로만 그려지는 곳은 첫 화면에 글이 거의 없다.
+export async function readMore(site, page) {
+  const about = URL.canParse(page.about, site.url) && siteOf(new URL(page.about, site.url).href), same = to => to.host === site.host;
+  const [note, more] = await Promise.all([
+    open(`${site.root}llms.txt`, same).then(async res => res.ok && /^text\/(?:plain|markdown)/i.test(res.headers.get('Content-Type') || '') ? clip(await read(res, 20_000), 7000) : (await res.body?.cancel(), '')).catch(() => ''),
+    about && same(about) && about.url !== site.url ? readPage(about.url, site.host) : { long: '' }
+  ]);
+  return [page.long, note, clip(more.long, 6000)].filter(Boolean).join('\n\n');
+}
 
 // 주인 확인까지 한 결과. how는 확인된 방법(meta·file·dns)이고, 확인되지 않으면 빈 값과 이유(why)를 준다.
 export async function readSite(site, key) {

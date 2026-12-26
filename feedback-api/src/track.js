@@ -1,5 +1,6 @@
 // 방문 통계 비컨(/t)과 문의하기(/contact)
 import { allowed, clip, cleanPath, deviceOf, ipOf, isBot, json, kstNow, noContent, readJson, refSite, visitorId } from './lib.js';
+import { countPartner } from './partner.js';
 
 const EVENT_TYPES = new Set(['view', 'calc', 'chat']);
 const LOCAL_ROUTES = new Set(['rule', 'faq']);
@@ -23,6 +24,7 @@ export async function handleTrack(request, env, ctx) {
   const ua = request.headers.get('User-Agent') || '';
   if (isBot(ua) || !(await allowed(env.TRACK_RL, `t:${ipOf(request)}`))) return noContent();
   const body = await readJson(request, 4096);
+  if (body?.type === 'ad') { ctx.waitUntil(countPartner(env, body, deviceOf(ua)).catch(error => console.error('track ad', error.message))); return noContent(); }
   if (!body || !EVENT_TYPES.has(body.type)) return noContent();
   const now = kstNow();
   const path = cleanPath(body.path);
