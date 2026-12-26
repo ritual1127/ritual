@@ -20,10 +20,11 @@ const visit = async (env, site, key) => await allowed(env.CHAT_RL, `h:${site.hos
 export async function handlePartner(request, env, ctx, url) {
   const [id, name] = url.pathname.split('/').slice(2);
   if (request.method === 'GET') {
-    if (!id) return cached(json({ items: (await all(env, `SELECT id, url, post, done, pics FROM partners WHERE status = 'live' ORDER BY done DESC LIMIT 60`)).map(card) }));
-    const row = await env.DB.prepare(`SELECT id, url, post, done, pics FROM partners WHERE id = ? AND status = 'live'`).bind(id).first();
+    // 광고 글 화면(?all)에는 새로 실린 순서로 전부, 계산기 아래 줄에는 아무거나 아홉 장만 준다. 몇백 팀이 실려도 계산기 화면은 무거워지지 않고 누구나 고르게 나온다
+    if (!id) return cached(json({ items: await all(env, `SELECT ${CARD} FROM partners WHERE status = 'live' ORDER BY ${url.searchParams.has('all') ? 'done DESC LIMIT 1000' : 'RANDOM() LIMIT 9'}`) }));
+    const row = await env.DB.prepare(`SELECT ${CARD}, pics, post FROM partners WHERE id = ? AND status = 'live'`).bind(id).first();
     if (!row) return notFound();
-    return name ? photo(env, row, name, 'public, max-age=86400') : cached(json({ ...card(row), post: JSON.parse(row.post) }));
+    return name ? photo(env, row, name, 'public, max-age=86400') : cached(json({ ...row, pics: undefined, post: JSON.parse(row.post) }));
   }
   if (request.method !== 'POST') return null;
   if (!(await allowed(env.CHAT_RL, `p:${ipOf(request)}`))) return json({ error: '잠시 뒤에 다시 눌러 주세요.' }, 429);
@@ -44,7 +45,9 @@ export async function handlePartner(request, env, ctx, url) {
   return image ? new Response(image.body, { headers: { 'Content-Type': image.type, 'Cache-Control': 'no-store' } }) : notFound();
 }
 
-const card = ({ id, url, post, done, pics }) => { const { name, text, kind } = JSON.parse(post); return { id, url, name, text, kind: kind?.[0], at: done, v: pics || undefined }; }; // v: 사진이 바뀌면 주소도 바뀌게 붙이는 값
+// 카드에 쓰는 칸만 꺼낸다. 본문을 풀지 않아서 몇백 편을 한 번에 줘도 가볍다. v: 사진이 바뀌면 주소도 바뀌게 붙이는 값
+// 열 때마다 게시 중인 줄을 다 읽는다. 300팀이면 하루 8천 번까지 D1 무료 한도(500만 줄) 안이다. 그보다 많아지면 1분짜리 캐시를 둔다
+const CARD = `id, url, done AS at, pics AS v, post ->> '$.name' AS name, post ->> '$.text' AS text, post ->> '$.kind[0]' AS kind, post ->> '$.price[0]' AS price, post ->> '$.join[0]' AS "join"`;
 // 1분만 그대로 쓴다. 더 오래 두면 새로 실은 광고가 새로고침을 해야 나온다
 const cached = res => (res.headers.set('Cache-Control', 'public, max-age=60'), res);
 
@@ -130,9 +133,9 @@ async function swap(env, live, edit) {
 
 // 신청자에게는 AI가 '사람이 봐야 한다'고 남긴 메모까지는 보여 주지 않고, 고칠 점만 알려 준다
 async function mine(env, key) {
-  const rows = await all(env, `SELECT id, at, url, post, ai, status, note, done, pics, EXISTS (SELECT 1 FROM partners AS live WHERE live.status = 'live' AND live.url = partners.url AND live.id != partners.id) AS edit
-    FROM partners WHERE owner = ? ORDER BY at DESC LIMIT 10`, await ownerOf(key));
-  return json({ items: rows.map(row => ({ ...card(row), at: row.at, status: row.status, edit: Boolean(row.edit), done: row.done, post: JSON.parse(row.post), why: row.note ? [row.note] : row.status === 'fix' ? reasons(JSON.parse(row.ai)) : [] })) });
+  const rows = await all(env, `SELECT ${CARD}, partners.at AS sent, post, ai, status, note, done, EXISTS (SELECT 1 FROM partners AS live WHERE live.status = 'live' AND live.url = partners.url AND live.id != partners.id) AS edit
+    FROM partners WHERE owner = ? ORDER BY sent DESC LIMIT 10`, await ownerOf(key));
+  return json({ items: rows.map(({ sent, post, ai, note, ...row }) => ({ ...row, at: sent, edit: Boolean(row.edit), post: JSON.parse(post), why: note ? [note] : row.status === 'fix' ? reasons(JSON.parse(ai)) : [] })) });
 }
 
 // 신청했던 브라우저가 아닌 곳에서 게시 중인 광고를 고칠 때: 그 광고의 주소를 다시 열어 지금 브라우저의 인증 코드가 있으면 관리할 브라우저를 바꾼다.

@@ -18,7 +18,7 @@
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../icon-192.png?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20270101">
+  <link rel="stylesheet" href="../styles.css?v=20270102">
   <script src="../site-nav.js?v=20261226b"></script>
   <script src="../assistant.js?v=20270101" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"광고 글","url":"https://gradecal.kr/story/","inLanguage":"ko-KR","isPartOf":{"@id":"https://gradecal.kr/#website"}}</script>
@@ -49,18 +49,27 @@
   </header>
 
   <main id="main" class="page">
-    <a class="back-link" id="back" href="/partner/">← 광고·제휴</a>
-    <div id="home">
+    <a class="back-link" id="back" href="/story/" hidden>← 광고 글</a>
+    <div class="story-top" data-list>
       <header class="page-head"><h1>광고 글</h1></header>
       <p class="partner-lead">성적 계산기에 실린 서비스를 한 편씩 소개해요. 모두 광고이고, 누가 쓴 글인지는 글마다 맨 위에 적어 두었어요.</p>
+      <form class="school-search" role="search" id="find"><input class="input" type="search" name="q" aria-label="광고 글 찾기" placeholder="이름이나 하는 일로 찾기" maxlength="40" enterkeyhint="search" autocomplete="off"></form>
     </div>
-    <article id="article" hidden></article>
+    <article id="article" hidden><p class="partner-lead" role="status">불러오는 중이에요.</p></article>
     <section id="more">
-      <h2 id="moreTitle" hidden>다른 서비스도 있어요</h2>
-      <p id="state" role="status">불러오는 중이에요.</p>
+      <h2 id="moreTitle" hidden>이어서 볼 글</h2>
+      <div class="story-kinds" id="kinds" role="group" aria-label="분류" data-list><button type="button" class="chip chip-btn" data-key="kind" value="" aria-pressed="true">전체 <small></small></button></div>
+      <div class="story-count" data-list>
+        <p class="sr-only" id="state" role="status">불러오는 중이에요.</p>
+        <button type="button" class="ad-link" id="reset" hidden>조건 지우기</button>
+        <span class="chip-grid" id="facts" role="group" aria-label="조건" hidden><button type="button" class="chip chip-btn" data-key="price" value="무료">무료</button><button type="button" class="chip chip-btn" data-key="join" value="가입 없이">가입 없이</button></span>
+      </div>
+      <div class="story-lead" id="lead" data-list></div>
       <div class="partner-list story-list is-tall" id="list"></div>
-      <p class="story-foot"><a class="more-link" href="/partner/">내 서비스 소개하기</a><a class="more-link" id="edit" hidden>이 광고 고치기</a></p>
+      <p class="story-next" id="next" data-list hidden><button type="button" class="btn-ghost">글 더 보기</button><span id="seen"></span></p>
+      <p class="story-foot"><a class="more-link" id="same" hidden></a><a class="more-link" href="/partner/">내 서비스 소개하기</a><a class="more-link" id="edit" hidden>이 광고 고치기</a></p>
     </section>
+  </main>
   </main>
 
   <footer class="site-footer">
@@ -70,31 +79,102 @@
     <p class="copyright">© 2026 성적 계산기</p>
   </footer>
 
-  <script src="../partner.js?v=20270101" data-preview></script>
+  <script src="../partner.js?v=20270102" data-preview></script>
   <script type="module">
-    import { articleHtml } from '../partner/article.js?v=20270101';
-    const $ = id => document.getElementById(id), id = new URLSearchParams(location.search).get('id'), list = partnerGet().then(({ items }) => items);
-    if (id !== null) {
-      $('home').hidden = true; $('back').href = '/story/'; $('back').textContent = '← 광고 글';
-      $('more').classList.add('story-more'); $('list').classList.remove('story-list');
+    import { FACTS, articleHtml, findAds, nextAds } from '../partner/article.js?v=20270102';
+    const $ = id => document.getElementById(id), id = new URLSearchParams(location.search).get('id'), ads = partnerGet('?all').then(({ items }) => items);
+    if (id) read(); else browse();
+
+    // 글 한 편. 다 읽으면 이어서 볼 글을 보여 준다
+    async function read() {
+      const box = $('article'), others = ads.catch(() => []);
+      document.querySelectorAll('[data-list]').forEach(part => part.remove());
+      $('more').classList.add('story-more');
+      $('back').hidden = box.hidden = false;
+      $('back').addEventListener('click', event => { // 목록에서 왔으면 뒤로 간다. 고른 분류와 보던 자리가 그대로다
+        const { referrer } = document;
+        if (history.length < 2 || !referrer.startsWith(`${location.origin}/story/`) || /[?&]id=/.test(referrer) || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        history.back();
+      });
+      let kind;
       try {
         const ad = await partnerGet(`/${encodeURIComponent(id)}`), date = new Date(ad.at).toLocaleDateString('ko-KR', { dateStyle: 'long', timeZone: 'Asia/Seoul' });
-        $('article').innerHTML = articleHtml(ad.post, { url: ad.url, date, photo: name => partnerPhoto(ad, name) });
+        kind = ad.kind;
+        box.innerHTML = articleHtml(ad.post, { url: ad.url, date, photo: name => partnerPhoto(ad, name) });
         document.title = `${ad.name}, ${ad.text} - 성적 계산기 광고`;
         $('edit').href = `/partner/new/?edit=${ad.id}`; $('edit').hidden = false;
         partnerTell('read', [ad.id]);
-        partnerTap($('article'), '.btn', 'go', () => ad.id);
+        partnerTap(box, '.btn', 'go', () => ad.id);
       } catch (error) {
-        $('article').innerHTML = `<p class="partner-lead">${error.message === '404' ? '내려간 광고예요.' : '글을 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.'}</p>`;
+        box.innerHTML = `<p class="partner-lead">${error.message === '404' ? '내려간 광고예요.' : '글을 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.'}</p>`;
       }
-      $('article').hidden = false;
+      const next = nextAds(await others, id, kind);
+      $('list').append(...next.slice(0, 6).map(ad => partnerCard(ad, true)));
+      $('moreTitle').hidden = !next.length;
+      if (kind && next.filter(ad => ad.kind === kind).length > 6) Object.assign($('same'), { textContent: `${kind} 글 모두 보기`, href: `/story/?kind=${encodeURIComponent(kind)}`, hidden: false });
     }
-    try {
-      const others = (await list).filter(ad => ad.id !== id);
-      $('list').append(...others.slice(0, id === null ? 60 : 6).map(ad => partnerCard(ad, true)));
-      $('moreTitle').hidden = id === null || !others.length;
-      $('state').textContent = others.length || id !== null ? '' : '아직 실린 광고가 없어요.';
-    } catch { $('state').textContent = id === null ? '광고를 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.' : ''; }
+
+    // 목록. 고른 분류와 조건은 주소에, 찾는 말과 펼친 만큼과 보던 자리는 이 탭의 방문 기록에만 남긴다. 글을 읽고 돌아와도 그대로다
+    async function browse() {
+      const STEP = 24, word = $('find').q, kindButtons = $('kinds').children;
+      let items, pick, rest, total, n;
+      $('lead').innerHTML = PARTNER_WAIT; $('list').innerHTML = PARTNER_WAIT.repeat(3);
+      $('find').addEventListener('submit', event => { event.preventDefault(); word.blur(); });
+      try { items = await ads; } catch {
+        $('lead').replaceChildren(); $('list').replaceChildren();
+        $('state').className = '';
+        $('state').textContent = '광고를 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.';
+        return;
+      }
+      $('kinds').insertAdjacentHTML('beforeend', FACTS.kind.options.filter(kind => items.some(ad => ad.kind === kind)).map(kind => `<button type="button" class="chip chip-btn" data-key="kind" value="${kind}">${kind} <small></small></button>`).join(''));
+      const small = $('facts').hidden = items.length <= 12; // 한눈에 다 보일 때는 거를 것도, 따로 셀 것도 없다
+
+      function draw() {
+        const by = { q: word.value, ...Object.fromEntries(['kind', 'price', 'join'].map(key => [key, pick.get(key) || ''])) }, { fits, found } = findAds(items, by);
+        const plain = !Object.values(by).some(value => value.trim()); // 아무것도 고르지 않았으면 맨 앞 글을 크게 보여 준다
+        rest = plain ? found.slice(1) : found; total = found.length;
+        $('lead').replaceChildren(...found.slice(0, plain ? 1 : 0).map(ad => partnerCard(ad, true, true)));
+        $('lead').querySelector('b')?.before(Object.assign(document.createElement('small'), { textContent: '새로 올라온 글' }));
+        $('list').replaceChildren(); more(0);
+        $('more').querySelectorAll('[data-key]').forEach(button => button.setAttribute('aria-pressed', by[button.dataset.key] === button.value));
+        for (const button of kindButtons) button.lastElementChild.textContent = button.value ? fits.filter(ad => ad.kind === button.value).length : fits.length;
+        $('state').textContent = total ? `글 ${total}편` : items.length ? '맞는 글이 없어요.' : '아직 실린 광고가 없어요.';
+        $('state').classList.toggle('sr-only', plain && small && total > 0);
+        $('reset').hidden = plain || total > 0;
+      }
+      function more(from) { // 끝없이 이어지면 바닥글에 닿을 수 없어서 눌러서 더 본다
+        const cards = rest.slice(from, n).map(ad => partnerCard(ad, true));
+        $('list').append(...cards);
+        $('next').hidden = n >= rest.length;
+        $('seen').textContent = `${total}편 가운데 ${total - rest.length + n}편`;
+        return cards[0];
+      }
+      const slide = () => { $('kinds').scrollLeft = $('kinds').querySelector('[aria-pressed="true"]')?.offsetLeft - 64; }; // 고른 분류가 잘리지 않고, 앞쪽에 더 있다는 것도 보이게 조금 남긴다
+      const keep = () => history.replaceState({ n, y: scrollY, q: word.value }, '');
+      function open() {
+        const { n: count = STEP, y = 0, q = '' } = history.state ?? { q: word.value };
+        pick = new URLSearchParams(location.search); word.value = q; n = count;
+        draw(); slide();
+        if (y) scrollTo(0, y);
+      }
+      function go(change) { // 뒤로 가면 풀리고, 주소를 보내면 같은 목록이 열린다
+        keep(); change(); n = STEP;
+        history.pushState({ q: word.value }, '', `${pick}` ? `?${pick}` : location.pathname);
+        draw(); slide();
+        if (scrollY > $('more').offsetTop) $('more').scrollIntoView();
+      }
+      $('more').addEventListener('click', ({ target }) => {
+        const button = target.closest('button'), key = button?.dataset.key;
+        if (key) go(() => button.value && (key === 'kind' || pick.get(key) !== button.value) ? pick.set(key, button.value) : pick.delete(key));
+        else if (button === $('reset')) go(() => { pick = new URLSearchParams(); word.value = ''; });
+        else if (button) { const from = n; n += STEP; more(from).focus({ preventScroll: true }); }
+      });
+      word.addEventListener('input', () => { n = STEP; draw(); });
+      addEventListener('popstate', open);
+      addEventListener('pagehide', keep);
+      open();
+    }
   </script>
 </body>
 </html>

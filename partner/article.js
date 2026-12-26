@@ -68,6 +68,19 @@ export function plainPost(post) {
 
 export const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+// 광고 글 목록에서 찾기. 적은 낱말이 모두 들어 있는 글만 남기고 띄어쓰기는 따지지 않는다. fits는 분류를 고르기 전(분류마다 몇 편인지 센다), found는 고른 분류까지
+const squash = text => text.toLowerCase().replace(/\s/g, '');
+export function findAds(items, { q = '', kind, price, join }) {
+  const words = q.trim().split(/\s+/).map(squash), about = ad => squash([ad.name, ad.text, ad.kind, ad.price, ad.join, ad.url.split('/')[2]].join(' '));
+  const fits = items.filter(ad => (!price || ad.price === price) && (!join || ad.join === join) && words.every(word => about(ad).includes(word)));
+  return { fits, found: kind ? fits.filter(ad => ad.kind === kind) : fits };
+}
+// 다 읽고 나서 볼 글. 목록에서 그다음 글부터 돌되 같은 분류를 앞에 둔다. 이어서 눌러도 방금 본 글이 다시 앞에 나오지 않는다
+export function nextAds(items, id, kind) {
+  const at = items.findIndex(ad => ad.id === id);
+  return [...items.slice(at + 1), ...items.slice(0, Math.max(at, 0))].sort((a, b) => (b.kind === kind) - (a.kind === kind));
+}
+
 // 글 한 편의 모양: 제목, 큰 사진, 서비스 카드(넓은 화면에서는 옆에 붙어 따라온다), 본문. 화면 사진은 글 사이사이에 나눠 넣는다.
 // 신청한 사람이 적은 글자는 모두 글자로만 들어간다. photo(이름)은 사진 주소를 준다: 'pc'(큰 사진), 'm'(카드 사진), 0, 1, 2…(화면 사진)
 export function articleHtml(post, { url, date, photo }) {

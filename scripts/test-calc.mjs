@@ -216,6 +216,14 @@ for (const name of names) {
   }
 }
 
+// 광고 글 목록: 낱말 찾기, 거르기, 분류마다 세기, 다 읽고 이어서 볼 글
+const { findAds, nextAds } = await import('../partner/article.js');
+const stories = [['a', '픽셀 경제 타이쿤', '게임·놀이', '무료', '가입 필요'], ['b', '기출콕', '공부·시험', '일부 유료', '가입 없이'], ['c', 'A Tiny Cup', '공부·시험', '무료', '가입 없이'], ['d', '옛 광고', null, '무료', '가입 없이']]
+  .map(([id, name, kind, price, join]) => ({ id, name, kind, price, join, text: '한 줄 소개', url: `https://${id}.example.com/x` })), ids = list => list.map(ad => ad.id).join('');
+for (const [want, by] of [['abcd', {}], ['a', { q: '픽셀경제' }], ['a', { q: ' 타이쿤  픽셀 ' }], ['c', { q: 'tiny' }], ['', { q: '픽셀 기출' }], ['bc', { kind: '공부·시험' }], ['c', { kind: '공부·시험', price: '무료' }], ['bcd', { join: '가입 없이' }], ['b', { q: 'b.example' }], ['', { kind: '없는 분류' }]]) assert.equal(ids(findAds(stories, by).found), want, JSON.stringify(by));
+assert.equal(ids(findAds(stories, { kind: '공부·시험', price: '무료' }).fits), 'acd'); // 분류마다 몇 편인지는 분류를 고르기 전 것으로 센다
+assert.deepEqual([['b', '공부·시험'], ['c', '공부·시험'], ['a', '게임·놀이'], ['없음', undefined]].map(([id, kind]) => ids(nextAds(stories, id, kind))), ['cda', 'bda', 'bcd', 'abcd']);
+
 // 제휴 광고 한 줄(partner.js): 시작하는 팀을 고르게 돌린다. 글의 틀과 신청·심사는 feedback-api/test.mjs가 본다
 const pctx = vm.createContext({});
 vm.runInContext(fs.readFileSync(new URL('../partner.js', import.meta.url), 'utf8'), pctx);

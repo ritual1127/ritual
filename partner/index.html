@@ -18,7 +18,7 @@
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../icon-192.png?v=6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="../styles.css?v=20270101">
+  <link rel="stylesheet" href="../styles.css?v=20270102">
   <script>{ const id = new URLSearchParams(location.search).get('ad'); if (id) location.replace(`/story/?id=${encodeURIComponent(id)}`); } // 글은 /story/로 옮겼다. 예전 주소로 와도 그대로 열린다</script>
   <script src="../site-nav.js?v=20261226b"></script>
   <script src="../assistant.js?v=20270101" defer></script>
@@ -58,6 +58,7 @@
       <section class="topic" aria-labelledby="listTitle" id="listBox" hidden>
         <div class="topic-head"><h2 id="listTitle">실린 광고</h2></div>
         <div class="partner-list is-tall" id="list"></div>
+        <a class="more-link" id="all" href="/story/" hidden>광고 글 모두 보기</a>
       </section>
 
       <section class="topic" aria-labelledby="wayTitle">
@@ -92,7 +93,7 @@
         <h2>받지 않는 광고</h2>
         <p>도박, 성인, 술·담배, 대출·투자 권유, 과제나 시험을 대신 해 주는 서비스는 받지 않아요. 실린 뒤에도 사이트를 다시 열어 보고, 이런 내용으로 바뀌었으면 바로 내려요.</p>
         <h2>어디에 나오나요</h2>
-        <p>도구 8개 화면의 계산기 바로 아래에 나와요. PC에서는 세 장이 나란히(급식·시간표는 두 장씩), 휴대폰에서는 한 장씩 보이고, 남은 광고는 5초마다 옆으로 넘어가요. 숫자를 넣는 동안에는 멈춰 있어요. 카드와 글에는 모두 광고라고 적어요.</p>
+        <p>도구 8개 화면의 계산기 바로 아래에 나와요. PC에서는 세 장이 나란히(급식·시간표는 두 장씩), 휴대폰에서는 한 장씩 보이고, 남은 광고는 5초마다 옆으로 넘어가요. 숫자를 넣는 동안에는 멈춰 있어요. 아홉 개보다 많아지면 화면을 열 때마다 아홉 개씩 골고루 골라 보여 줘요. 소개 글은 <a href="/story/">광고 글</a>에 모아 두고, 이름이나 분류로 찾을 수 있어요. 카드와 글에는 모두 광고라고 적어요.</p>
         <a class="more-link" href="/service-intro.pdf">서비스 소개서(PDF) 보기</a>
       </section>
     </div>
@@ -105,11 +106,12 @@
     <p class="copyright">© 2026 성적 계산기</p>
   </footer>
 
-  <script src="../partner.js?v=20270101" data-preview></script>
+  <script src="../partner.js?v=20270102" data-preview></script>
   <script>
-    partnerGet().then(({ items }) => {
-      document.getElementById('list').append(...items.map(ad => partnerCard(ad, true)));
+    partnerGet('?all').then(({ items }) => {
+      document.getElementById('list').append(...items.slice(0, 9).map(ad => partnerCard(ad, true, true)));
       document.getElementById('listBox').hidden = !items.length;
+      document.getElementById('all').hidden = items.length <= 9;
     }).catch(() => {});
   </script>
 </body>

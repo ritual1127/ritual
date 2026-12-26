@@ -1,5 +1,5 @@
 // 광고 한 줄. 계산기가 끝나고 설명이 나오기 전에 나온다. 휴대폰은 한 장씩, 넓은 화면은 세 장(급식·시간표처럼 좁은 쪽은 두 장)이 나란히 보이고, 남은 카드는 5초마다 옆으로 넘어간다.
-// 게시 중인 광고는 서버에서 받는다(feedback-api/src/partner.js). 자리는 처음부터 잡아 두고 받는 대로 채운다. 늘 세 장이 되게 우리 계산기 카드로 채우고 맨 뒤에 빈자리 카드를 붙인다. 세 팀이 차면 둘 다 빠진다.
+// 게시 중인 광고는 서버에서 받는다(feedback-api/src/partner.js). 아홉 팀을 넘으면 서버가 열 때마다 아홉 팀을 골라 준다. 자리는 처음부터 잡아 두고 받는 대로 채운다. 늘 세 장이 되게 우리 계산기 카드로 채우고 맨 뒤에 빈자리 카드를 붙인다. 세 팀이 차면 둘 다 빠진다.
 // 끝내 못 받으면 우리 카드만 보여 준다. 광고 화면들도 partnerCard로 카드를 그리고 partnerGet으로 받는다.
 const PARTNER_API = (typeof window !== 'undefined' && window.SITE_API) || 'https://seongjeok-feedback-api.smilepea.workers.dev';
 
@@ -31,9 +31,12 @@ function partnersFrom(list, random = Math.random()) {
 // 사진 주소. 광고를 고치면 v가 바뀌어서 브라우저에 남은 옛 사진이 나오지 않는다.
 const partnerPhoto = ({ id, v }, name) => `${PARTNER_API}/partner/${id}/${name}${v ? `?v=${v}` : ''}`;
 
-// 누르면 광고한 사이트가 열린다. 목록(post)에서는 소개 글이 열린다.
-function partnerCard(ad, post) {
-  const { id, name, text, kind, url, image = partnerPhoto(ad, post ? 'pc' : 'm'), imagePc = partnerPhoto(ad, 'pc') } = ad;
+// 받는 동안 자리를 잡아 두는 빈 카드
+const PARTNER_WAIT = '<span class="partner is-wait"><span class="partner-text"><b>&nbsp;</b><span>&nbsp;</span><i>&nbsp;</i></span><span class="partner-pic"></span></span>';
+
+// 누르면 광고한 사이트가 열린다. 글 목록(post)에서는 소개 글이 열리고 분류·요금·가입을 함께 적는다. wide는 휴대폰에서도 넓은 사진을 쓴다.
+function partnerCard(ad, post, wide) {
+  const { id, name, text, url, image = partnerPhoto(ad, 'm'), imagePc = partnerPhoto(ad, 'pc') } = ad;
   const card = document.createElement('a');
   card.className = 'partner';
   if (id) card.dataset.ad = id;
@@ -41,13 +44,17 @@ function partnerCard(ad, post) {
   else { if (/^https:\/\//.test(url)) card.href = url; Object.assign(card, { target: '_blank', rel: 'sponsored noopener' }); }
   card.innerHTML = `<span class="partner-text"><b></b><span></span><i>${post ? '글 읽기' : '보러 가기'}</i></span><picture class="partner-pic"><source media="(min-width: 720px)"><img alt="" loading="lazy"></picture>`;
   card.querySelector('b').textContent = name;
-  if (post && kind) card.querySelector('b').append(' ', Object.assign(document.createElement('small'), { textContent: kind }));
   card.querySelector('b + span').textContent = text;
-  const wide = card.querySelector('source'), pic = card.querySelector('img');
-  if (post) wide.media = 'all'; // 목록은 휴대폰에서도 사진이 위에 넓게 들어간다
-  wide.srcset = imagePc;
+  if (post) {
+    const facts = document.createElement('small');
+    facts.append(...[ad.kind, ad.price, ad.join].filter(Boolean).map(fact => Object.assign(document.createElement('span'), { textContent: fact })));
+    card.querySelector('b + span').after(facts);
+  }
+  const big = card.querySelector('source'), pic = card.querySelector('img');
+  if (wide) big.media = 'all';
+  big.srcset = imagePc;
   pic.src = image;
-  pic.addEventListener('error', () => setTimeout(() => { wide.srcset = `${imagePc}#2`; pic.src = `${image}#2`; }, 2000), { once: true }); // 사진이 끊기면 한 번 더 받는다
+  pic.addEventListener('error', () => setTimeout(() => { big.srcset = `${imagePc}#2`; pic.src = `${image}#2`; }, 2000), { once: true }); // 사진이 끊기면 한 번 더 받는다
   return card;
 }
 
@@ -79,7 +86,7 @@ function partnerRow(place) {
   box.className = 'partners is-still';
   box.setAttribute('aria-label', '광고');
   box.innerHTML = `<div class="partners-head"><span class="season-tag">광고</span><span class="partners-free">서로 알리려고 무료로 실어요</span><span class="partners-dots" aria-hidden="true"></span>
-    <button type="button" class="partners-play"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button></div><div class="partners-row" aria-busy="true">${'<span class="partner is-wait"><span class="partner-text"><b>&nbsp;</b><span>&nbsp;</span><i>&nbsp;</i></span><span class="partner-pic"></span></span>'.repeat(3)}</div>`;
+    <button type="button" class="partners-play"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button></div><div class="partners-row" aria-busy="true">${PARTNER_WAIT.repeat(3)}</div>`;
   const row = box.querySelector('.partners-row'), play = box.querySelector('.partners-play'), dots = box.querySelector('.partners-dots'), waiting = () => row.hasAttribute('aria-busy');
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

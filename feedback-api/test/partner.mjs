@@ -184,7 +184,7 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     // ── 고치기: 고친 것이 통과할 때까지 먼저 것이 나오고, 통과하면 글과 사진만 바뀐다. 글 주소, 게시 기간, 횟수는 그대로다 ──
     const before = rows()[0], items = async (key = KEY) => (await (await post('mine', { key })).json()).items, pic = async path => [...new Uint8Array(await (await get(path)).arrayBuffer())].slice(WEBP.length);
     const shotOf = n => new Uint8Array([...WEBP, n]), renew = await send({ data: { email: 'new@example.kr', post: { ...POST, text: '새 한 줄 소개' } }, photos: { pc: shotOf(7) } }); assert.deepEqual([renew.status, renew.edit], ['wait', true]);
-    assert.deepEqual((await (await get('')).json()).items.map(ad => [ad.id, ad.text, ad.v]), [[live, POST.text, undefined]]); assert.equal(rows().length, 2); assert.equal((await get(`/${renew.id}`)).status, 404); assert.deepEqual(await pic(`/${live}/pc`), []);
+    assert.deepEqual((await (await get('')).json()).items.map(ad => [ad.id, ad.text, ad.v]), [[live, POST.text, null]]); assert.equal(rows().length, 2); assert.equal((await get(`/${renew.id}`)).status, 404); assert.deepEqual(await pic(`/${live}/pc`), []);
     assert.deepEqual((await items()).map(ad => [ad.id, ad.status, ad.edit]), [[renew.id, 'wait', true], [live, 'live', false]]);
     // 고친 것을 돌려보내거나 취소해도 게시 중인 광고는 그대로다. 다시 고쳐 보내면 앞의 것만 지운다
     await admin(`/${renew.id}`, { body: { status: 'fix', note: '사진을 바꿔 주세요.' } }); assert.deepEqual({ ...rows().find(row => row.id === live) }, { ...before });
@@ -229,6 +229,11 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     const [one, two] = [await send({ data: { url: `${HOME}a/` } }), await send({ data: { url: `${HOME}b/` } })]; assert.equal(rows().length, 3);
     for (const { id } of [one, two]) await admin(`/${id}`, { body: { status: 'live' } }); assert.equal((await (await get('')).json()).items.length, 3);
     for (const { id } of [one, two]) await post('stop', { id });
+    // 많이 실리면 계산기 아래 줄에는 아홉 장만 섞어서 주고, 광고 글 화면(?all)에는 새로 실린 순서로 전부 준다. 거르는 데 쓰는 칸만 들어 있고 본문과 신청자 정보는 없다
+    env.DB.db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 99) INSERT INTO partners (id, at, url, host, how, owner, email, consent, post, status, done) SELECT 'copy' || i, at, url || i, host, how, owner, email, consent, post, 'live', done - i FROM partners, n WHERE id = '${fresh.id}'`);
+    const few = (await (await get('')).json()).items, whole = (await (await get('?all')).json()).items; assert.deepEqual([few.length, new Set(few.map(ad => ad.id)).size], [9, 9]); assert.deepEqual([whole.length, whole[0].id, whole[1].id, whole[99].id], [100, fresh.id, 'copy1', 'copy99']);
+    assert.deepEqual(whole[0], { id: fresh.id, url: HOME, at: rows().find(row => row.id === fresh.id).done, v: null, name: POST.name, text: POST.text, kind: POST.kind[0], price: POST.price[0], join: POST.join[0] });
+    env.DB.db.exec(`DELETE FROM partners WHERE id LIKE 'copy%'`);
     // 신청한 브라우저에서만 내릴 수 있고, 내리면 사진까지 사라진다
     assert.equal((await post('stop', { id: fresh.id, key: OTHER })).status, 404); assert.equal(rows().length, 1);
     assert.deepEqual((await (await post('stop', { id: fresh.id })).json()).items, []); assert.equal(rows().length, 0); assert.equal(await stored(), 0);
