@@ -264,7 +264,7 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     const post2 = makeEnv({ RESEND_KEY: 're_test' }); post2.AI.run = env.AI.run; const token2 = await login(post2), admin2 = (path, options) => admin(path, { token: token2, ...options }, post2);
     const mails = [], RESEND = 'https://api.resend.com/emails', inbox = init => { mails.push({ ...JSON.parse(init.body), headers: init.headers }); return Response.json({ id: 'x' }); }; web[RESEND] = inbox;
     const evil = await send({ e: post2, data: { post: { ...POST, name: '<b>플랜</b>&"' } } });
-    assert.match(mails[0].subject, /^\[광고 신청\] <b>플랜<\/b>&", 내일 \d\d:\d\d까지/); assert.deepEqual(mails[0].to, ['smilepea@naver.com']);
+    assert.match(mails[0].subject, /^\[광고 신청\] <b>플랜<\/b>&", 내일 \d\d:\d\d까지/); assert.deepEqual(mails[0].to, ['contact@gradecal.kr']);
     assert.deepEqual(await (await admin2(`/${evil.id}`, { body: { status: 'live' } })).json(), { ok: true, mail: 'sent' });
     assert.deepEqual(mails[1].to, ['me@example.kr']); assert.match(mails[1].subject, /실렸어요$/); assert.match(mails[1].html, new RegExp(`/story/\\?id=${evil.id}"`)); assert.ok(!mails[1].html.includes('<b>플랜')); assert.ok(mails[1].html.includes('&lt;b&gt;플랜&lt;/b&gt;&amp;&quot;')); assert.ok(mails[1].text.includes('실린 글 보기'));
     const posted = Date.UTC(2026, 11, 25, 7, 30); // 한국 시간 12월 25일 오후 4시 30분에 실으면 3월 25일까지
@@ -289,14 +289,14 @@ export default async function ({ makeEnv, call, assertAdminLocked }) {
     // AI가 돌려보낸 것은 신청한 사람이 '사람에게 심사받기'를 눌렀을 때 운영자에게 알린다
     web[RESEND] = inbox;
     say.honest = { r: 'no', why: '근거 없는 말이 있어요.' }; const count = mails.length, back = await send({ e: post2, data: { url: `${HOME}c/` } }); delete say.honest; assert.equal(back.status, 'fix'); assert.equal(mails.length, count);
-    await post('ask', { id: back.id }, post2); await post('ask', { id: back.id }, post2); assert.equal(mails.length, count + 1); assert.deepEqual(mails.at(-1).to, ['smilepea@naver.com']); assert.ok(mails.at(-1).text.includes('근거 없는 말이 있어요.')); assert.ok(mails.at(-1).text.includes('사람이 다시 봐'));
+    await post('ask', { id: back.id }, post2); await post('ask', { id: back.id }, post2); assert.equal(mails.length, count + 1); assert.deepEqual(mails.at(-1).to, ['contact@gradecal.kr']); assert.ok(mails.at(-1).text.includes('근거 없는 말이 있어요.')); assert.ok(mails.at(-1).text.includes('사람이 다시 봐'));
     await post('stop', { id: back.id }, post2);
 
     // ── 매일 다시 보기: 학생 사이트에 못 실을 내용으로 바뀌면 내리고, 잠깐 안 열리는 것은 둔다. 오래된 신청은 지운다 ──
     await admin2(`/${evil.id}`, { body: { status: 'live' } });
     const visit = async pages => { web = pages; await dailyPartner(post2); const [{ status, ai }] = rows(post2); assert.equal(status, 'live'); return JSON.parse(ai).visit; };
     assert.match(await visit({}), /오류\(404\)가 나요/); assert.match(await visit({ [HOME]: move('https://parking.example.net/') }), /다른 곳\(parking\.example\.net\)으로 넘어가요/); assert.match(await visit({ [HOME]: () => { throw new Error('dns'); } }), /열리지 않아요/); assert.equal(await visit({ [HOME]: page('', '다시 열림') }), undefined); // 안 열리면 내리지 않고 적어만 둔다
-    web = { [HOME]: page('', '카지노 첫충 이벤트'), [RESEND]: inbox }; await dailyPartner(post2); assert.equal(rows(post2)[0].status, 'off'); assert.match(rows(post2)[0].note, /카지노/); assert.match(mails.at(-1).subject, /내렸어요/); assert.deepEqual(mails.at(-1).to, ['smilepea@naver.com']);
+    web = { [HOME]: page('', '카지노 첫충 이벤트'), [RESEND]: inbox }; await dailyPartner(post2); assert.equal(rows(post2)[0].status, 'off'); assert.match(rows(post2)[0].note, /카지노/); assert.match(mails.at(-1).subject, /내렸어요/); assert.deepEqual(mails.at(-1).to, ['contact@gradecal.kr']);
     await admin2(`/${evil.id}`, { body: { status: 'live' } }); await dailyPartner(post2); assert.equal(rows(post2)[0].status, 'live'); // 운영자가 보고 다시 실은 것은 같은 이유로 또 내리지 않는다
     web = { [HOME]: page('', '바카라 첫충 이벤트'), [RESEND]: inbox }; await dailyPartner(post2); assert.equal(rows(post2)[0].status, 'off');
     post2.DB.db.exec(`UPDATE partners SET done = done - ${91 * 86400000}`); await dailyPartner(post2); assert.equal(rows(post2).length, 0); assert.equal(await stored(post2), 0);

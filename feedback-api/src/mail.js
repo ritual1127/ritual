@@ -3,7 +3,7 @@ import { AD_DAYS, adEnd, daysLeft, safe } from '../../partner/article.js';
 import { dayOffset, kstNow } from './lib.js';
 
 const SITE = 'https://gradecal.kr', API = 'https://seongjeok-feedback-api.smilepea.workers.dev';
-const OWNER = 'smilepea@naver.com', FROM = '성적 계산기 <ad@gradecal.kr>';
+const OWNER = 'contact@gradecal.kr', FROM = `성적 계산기 <${OWNER}>`;
 
 // 보내면 빈 글, 못 보내면 이유. once가 같으면 하루 안에 두 번 눌러도 한 통만 간다.
 export async function sendMail(env, { to, subject, html, text }, once) {

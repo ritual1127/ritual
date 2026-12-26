@@ -30,7 +30,7 @@ async function buildVapidAuthHeader(aud, env) {
   const claims = {
     aud,
     exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60,
-    sub: "mailto:smilepea@naver.com",
+    sub: "mailto:contact@gradecal.kr",
   };
   const unsigned = `${base64urlEncodeString(JSON.stringify(header))}.${base64urlEncodeString(JSON.stringify(claims))}`;
   const key = await importVapidPrivateKey(env);
